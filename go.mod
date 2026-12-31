@@ -7,6 +7,7 @@ require (
 	github.com/jmoiron/sqlx v1.4.0
 	github.com/mitchellh/go-homedir v1.1.0
 	github.com/wailsapp/wails/v2 v2.17.8
+	github.com/wailsapp/wails/v3 v3.2.0
 	golang.org/x/mod v0.44.0
 	golang.org/x/text v0.45.0
 	golift.io/datacounter v1.0.4
