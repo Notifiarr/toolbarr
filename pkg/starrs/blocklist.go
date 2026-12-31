@@ -30,7 +30,7 @@ func (s *Starrs) BlockList(config *AppConfig, pageSize, page int, sortKey, sortD
 
 	list, err := s.blockList(config, params)
 	if err != nil {
-		msg := s.log.Translate("Getting block lists: %v", err.Error())
+		msg := s.log.Translate("Getting block lists: %v", apiErrText(err))
 		s.log.Wails.Error(msg)
 
 		return nil, errors.New(msg)
@@ -65,13 +65,26 @@ func (s *Starrs) DeleteBlockList(config *AppConfig, listID int64) (any, error) {
 	s.log.Tracef("Call:DeleteBlockList(%s, %s, %v)", config.App, config.Name, listID)
 
 	if err := s.deleteBlockList(config, listID); err != nil {
-		msg := s.log.Translate("Deleting %s block list: %d: %v", config.Name, listID, err.Error())
+		msg := s.log.Translate("Deleting %s block list: %d: %v", config.Name, listID, apiErrText(err))
 		s.log.Wails.Error(msg)
 
 		return nil, errors.New(msg)
 	}
 
 	return s.log.Translate("Deleted %s block list with ID %d.", config.Name, listID), nil
+}
+
+func (s *Starrs) DeleteBlockLists(config *AppConfig, listIDs []int64) (any, error) {
+	s.log.Tracef("Call:DeleteBlockLists(%s, %s, %v)", config.App, config.Name, listIDs)
+
+	if err := s.deleteBlockLists(config, listIDs); err != nil {
+		msg := s.log.Translate("Deleting %s block lists: %v: %v", config.Name, listIDs, apiErrText(err))
+		s.log.Wails.Error(msg)
+
+		return nil, errors.New(msg)
+	}
+
+	return s.log.Translate("Deleted %d %s block list items.", len(listIDs), config.Name), nil
 }
 
 func (s *Starrs) deleteBlockList(config *AppConfig, listID int64) error {
@@ -96,6 +109,31 @@ func (s *Starrs) deleteBlockList(config *AppConfig, listID int64) error {
 		return sonarr.New(instance.Config).DeleteBlockListContext(s.ctx, listID)
 	case starr.Whisparr:
 		return sonarr.New(instance.Config).DeleteBlockListContext(s.ctx, listID)
+	default:
+		return fmt.Errorf("%w: missing app", starr.ErrRequestError)
+	}
+}
+
+func (s *Starrs) deleteBlockLists(config *AppConfig, listIDs []int64) error {
+	instance, err := s.newAPIinstance(config)
+	if err != nil {
+		return err
+	}
+
+	end := time.Now().Add(waitTime)
+	defer func() { time.Sleep(time.Until(end)) }()
+
+	switch starr.App(config.App) {
+	case starr.Lidarr:
+		return lidarr.New(instance.Config).DeleteBlockListsContext(s.ctx, listIDs)
+	case starr.Radarr:
+		return radarr.New(instance.Config).DeleteBlockListsContext(s.ctx, listIDs)
+	case starr.Readarr:
+		return readarr.New(instance.Config).DeleteBlockListsContext(s.ctx, listIDs)
+	case starr.Sonarr:
+		return sonarr.New(instance.Config).DeleteBlockListsContext(s.ctx, listIDs)
+	case starr.Whisparr:
+		return sonarr.New(instance.Config).DeleteBlockListsContext(s.ctx, listIDs)
 	default:
 		return fmt.Errorf("%w: missing app", starr.ErrRequestError)
 	}

@@ -21,7 +21,7 @@ func (s *Starrs) MetadataProfiles(config *AppConfig) (any, error) {
 
 	profiles, err := s.metadataProfiles(config)
 	if err != nil {
-		msg := s.log.Translate("Getting metadata profiles: %v", err.Error())
+		msg := s.log.Translate("Getting metadata profiles: %v", apiErrText(err))
 		s.log.Wails.Error(msg)
 
 		return nil, errors.New(msg)
@@ -51,7 +51,7 @@ func (s *Starrs) QualityProfiles(config *AppConfig) (any, error) {
 
 	profiles, err := s.qualityProfiles(config)
 	if err != nil {
-		msg := s.log.Translate("Getting quality profiles: %v", err.Error())
+		msg := s.log.Translate("Getting quality profiles: %v", apiErrText(err))
 		s.log.Wails.Error(msg)
 
 		return nil, errors.New(msg)
@@ -86,7 +86,7 @@ func (s *Starrs) DeleteQualityProfile(config *AppConfig, profileID int64) (any, 
 	s.log.Tracef("Call:DeleteQualityProfile(%s, %s, %v)", config.App, config.Name, profileID)
 
 	if err := s.deleteQualityProfile(config, profileID); err != nil {
-		msg := s.log.Translate("Deleting %s quality profile: %d: %v", config.Name, profileID, err.Error())
+		msg := s.log.Translate("Deleting %s quality profile: %d: %v", config.Name, profileID, apiErrText(err))
 		s.log.Wails.Error(msg)
 
 		return nil, errors.New(msg)
@@ -210,13 +210,7 @@ func (s *Starrs) updateQualityProfileReply(
 		return &DataReply{Msg: msg, Data: data}, nil
 	}
 
-	reqError := &starr.ReqError{}
-
-	if errors.As(err, &reqError) && reqError.Msg != "" {
-		err = fmt.Errorf("%s: %s", reqError.Name, reqError.Msg)
-	}
-
-	msg := s.log.Translate("Updating %s quality profile: %s (%d): %s", name, profile, profileID, err.Error())
+	msg := s.log.Translate("Updating %s quality profile: %s (%d): %s", name, profile, profileID, apiErrText(err))
 	s.log.Wails.Error(msg)
 
 	return nil, errors.New(msg)

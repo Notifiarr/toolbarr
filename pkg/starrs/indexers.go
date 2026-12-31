@@ -20,10 +20,10 @@ func (s *Starrs) Indexers(config *AppConfig) (any, error) {
 
 	indexers, err := s.indexers(config)
 	if err != nil {
-		msg := s.log.Translate("Getting indexers: %v", err.Error())
+		msg := s.log.Translate("Getting indexers: %v", apiErrText(err))
 		s.log.Wails.Error(msg)
 
-		return "", errors.New(msg)
+		return nil, errors.New(msg)
 	}
 
 	return indexers, nil
@@ -57,7 +57,7 @@ func (s *Starrs) DeleteIndexer(config *AppConfig, indexerID int64) (any, error) 
 	s.log.Tracef("Call:DeleteIndexer(%s, %s, %v)", config.App, config.Name, indexerID)
 
 	if err := s.deleteIndexer(config, indexerID); err != nil {
-		msg := s.log.Translate("Deleting %s indexer: %d: %v", config.Name, indexerID, err.Error())
+		msg := s.log.Translate("Deleting %s indexer: %d: %v", config.Name, indexerID, apiErrText(err))
 		s.log.Wails.Error(msg)
 
 		return nil, errors.New(msg)
@@ -167,13 +167,7 @@ func (s *Starrs) testIndexerReply(
 		return msg, nil
 	}
 
-	reqError := &starr.ReqError{}
-
-	if errors.As(err, &reqError) && reqError.Msg != "" {
-		err = fmt.Errorf("%s: %s", reqError.Name, reqError.Msg)
-	}
-
-	msg := s.log.Translate("Testing %s indexer: %s (%d): %s", name, indexerName, indexerID, err.Error())
+	msg := s.log.Translate("Testing %s indexer: %s (%d): %s", name, indexerName, indexerID, apiErrText(err))
 	s.log.Wails.Error(msg)
 
 	return "", errors.New(msg)
@@ -285,13 +279,7 @@ func (s *Starrs) updateIndexerReply(
 		return &DataReply{Msg: msg, Data: data}, nil
 	}
 
-	reqError := &starr.ReqError{}
-
-	if errors.As(err, &reqError) && reqError.Msg != "" {
-		err = fmt.Errorf("%s: %s", reqError.Name, reqError.Msg)
-	}
-
-	msg := s.log.Translate("Updating %s indexer: %s (%d): %s", name, indexerName, indexerID, err.Error())
+	msg := s.log.Translate("Updating %s indexer: %s (%d): %s", name, indexerName, indexerID, apiErrText(err))
 	s.log.Wails.Error(msg)
 
 	return nil, errors.New(msg)

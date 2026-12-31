@@ -103,6 +103,30 @@ func TestJoinPathAddsSeparator(t *testing.T) {
 	}
 }
 
+func TestUpdateRootFolderRewritesLidarrPaths(t *testing.T) {
+	dbPath := writeLidarrFixture(t)
+	starrs := &Starrs{log: logs.New()}
+	sql, err := starrs.newSQL(&AppConfig{DBPath: dbPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sql.Close()
+
+	msg, err := starrs.updateRootFolder(AppTables("Lidarr"), sql, `/media/Music/`, `/mnt/music/`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if msg == "" {
+		t.Fatal("expected a result message")
+	}
+
+	assertQuery(t, sql.conn, `SELECT Path FROM RootFolders WHERE Id=1`, `/mnt/music/`)
+	assertQuery(t, sql.conn, `SELECT Path FROM Artists WHERE Id=1`, `/mnt/music/+44`)
+	assertQuery(t, sql.conn, `SELECT Path FROM TrackFiles WHERE Id=1`, `/mnt/music/+44/Album/track.mp3`)
+	assertQuery(t, sql.conn, `SELECT RootFolderPath FROM ImportLists WHERE Id=1`, `/mnt/music`)
+}
+
 func TestUpdateRootFolderRewritesRadarrPaths(t *testing.T) {
 	dbPath := writeRadarrFixture(t)
 	starrs := &Starrs{log: logs.New()}
@@ -146,6 +170,37 @@ func TestUpdateRootFolderLeavesSimilarRootAlone(t *testing.T) {
 	}
 
 	assertQuery(t, sql.conn, `SELECT Path FROM Movies WHERE Id=2`, `F:\Films2\Other`)
+}
+
+func writeLidarrFixture(t *testing.T) string {
+	t.Helper()
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "lidarr.db")
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	stmts := []string{
+		`CREATE TABLE RootFolders (Id INTEGER PRIMARY KEY, Path TEXT UNIQUE)`,
+		`CREATE TABLE Artists (Id INTEGER PRIMARY KEY, Path TEXT)`,
+		`CREATE TABLE TrackFiles (Id INTEGER PRIMARY KEY, Path TEXT, OriginalFilePath TEXT)`,
+		`CREATE TABLE ImportLists (Id INTEGER PRIMARY KEY, Name TEXT, RootFolderPath TEXT)`,
+		`INSERT INTO RootFolders (Id, Path) VALUES (1, '/media/Music/')`,
+		`INSERT INTO Artists (Id, Path) VALUES (1, '/media/Music/+44')`,
+		`INSERT INTO TrackFiles (Id, Path, OriginalFilePath) VALUES (1, '/media/Music/+44/Album/track.mp3', 'track.mp3')`,
+		`INSERT INTO ImportLists (Id, Name, RootFolderPath) VALUES (1, 'list', '/media/Music')`,
+	}
+
+	for _, stmt := range stmts {
+		if _, err := db.Exec(stmt); err != nil {
+			t.Fatalf("%s: %v", stmt, err)
+		}
+	}
+
+	return path
 }
 
 func writeRadarrFixture(t *testing.T) string {

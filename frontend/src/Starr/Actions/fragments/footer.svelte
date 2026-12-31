@@ -21,6 +21,7 @@
     add,
     fixFieldValues,
   } from '../methods'
+  import { DeleteBlockLists } from '/wailsjs/go/starrs/Starrs'
   import type { Instance } from '/src/libs/config'
   import ConfigModal from './configModal.svelte'
   let {
@@ -95,19 +96,40 @@
     goodMsg = badMsg = ''
     updating = true
 
-    for (var idx = info.length - 1; idx >= 0; idx--) {
-      if (!selected[info[idx].id]) continue // Not selected.
-      selected[info[idx].id] = false
-      await remove[tab.id][instance.App](instance, info[idx].id).then(
+    if (tab.id == 'BlockLists') {
+      const ids = info
+        .filter((item: any) => selected[item.id])
+        .map((item: any) => item.id)
+      await DeleteBlockLists(instance, ids).then(
         (msg: string) => {
           goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: msg } })}</li>`
-          selected[info[idx].id] = false
-          form.splice(idx, 1)
-          info.splice(idx, 1)
-          ondelete?.()
+          for (var idx = info.length - 1; idx >= 0; idx--) {
+            if (!selected[info[idx].id]) continue
+            selected[info[idx].id] = false
+            form.splice(idx, 1)
+            info.splice(idx, 1)
+            ondelete?.()
+          }
         },
-        (err: string) => showError(idx, err),
+        (err: string) => {
+          badMsg += `<li>${$_('instances.ErrorMsg', { values: { msg: err } })}</li>`
+        },
       )
+    } else {
+      for (var idx = info.length - 1; idx >= 0; idx--) {
+        if (!selected[info[idx].id]) continue // Not selected.
+        selected[info[idx].id] = false
+        await remove[tab.id][instance.App](instance, info[idx].id).then(
+          (msg: string) => {
+            goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: msg } })}</li>`
+            selected[info[idx].id] = false
+            form.splice(idx, 1)
+            info.splice(idx, 1)
+            ondelete?.()
+          },
+          (err: string) => showError(idx, err),
+        )
+      }
     }
 
     Object.keys(selected).forEach(k => (selected[k] = false))

@@ -19,10 +19,10 @@ func (s *Starrs) Exclusions(config *AppConfig) (any, error) {
 
 	exclusion, err := s.exclusions(config)
 	if err != nil {
-		msg := s.log.Translate("Getting import list exclusions: %v", err.Error())
+		msg := s.log.Translate("Getting import list exclusions: %v", apiErrText(err))
 		s.log.Wails.Error(msg)
 
-		return "", errors.New(msg)
+		return nil, errors.New(msg)
 	}
 
 	return exclusion, nil
@@ -54,7 +54,7 @@ func (s *Starrs) DeleteExclusion(config *AppConfig, exclusionID int64) (any, err
 	s.log.Tracef("Call:DeleteExclusion(%s, %s, %+v)", config.App, config.Name, exclusionID)
 
 	if err := s.deleteExclusion(config, exclusionID); err != nil {
-		msg := s.log.Translate("Deleting %s import list exclusion: %d: %v", config.Name, exclusionID, err.Error())
+		msg := s.log.Translate("Deleting %s import list exclusion: %d: %v", config.Name, exclusionID, apiErrText(err))
 		s.log.Wails.Error(msg)
 
 		return nil, errors.New(msg)
@@ -178,13 +178,10 @@ func (s *Starrs) updateExclusionReply(
 		return &DataReply{Msg: msg, Data: data}, nil
 	}
 
-	reqError := &starr.ReqError{}
-
-	if errors.As(err, &reqError) && reqError.Msg != "" {
-		err = fmt.Errorf("%s: %s", reqError.Name, reqError.Msg)
-	}
-
-	msg := s.log.Translate("Updating %s import list exclusion: %s (%d): %s", name, exclusionName, exclusionID, err.Error())
+	msg := s.log.Translate(
+		"Updating %s import list exclusion: %s (%d): %s",
+		name, exclusionName, exclusionID, apiErrText(err),
+	)
 	s.log.Wails.Error(msg)
 
 	return nil, errors.New(msg)

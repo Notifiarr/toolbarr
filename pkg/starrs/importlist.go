@@ -19,7 +19,7 @@ func (s *Starrs) ImportLists(config *AppConfig) (any, error) {
 
 	list, err := s.importList(config)
 	if err != nil {
-		msg := s.log.Translate("Getting import list: %v", err.Error())
+		msg := s.log.Translate("Getting import list: %v", apiErrText(err))
 		s.log.Wails.Error(msg)
 
 		return nil, errors.New(msg)
@@ -54,7 +54,7 @@ func (s *Starrs) DeleteImportList(config *AppConfig, listID int64) (any, error) 
 	s.log.Tracef("Call:DeleteImportList(%s, %s, %v)", config.App, config.Name, listID)
 
 	if err := s.deleteImportList(config, listID); err != nil {
-		msg := s.log.Translate("Deleting %s import list: %d: %v", config.Name, listID, err.Error())
+		msg := s.log.Translate("Deleting %s import list: %d: %v", config.Name, listID, apiErrText(err))
 		s.log.Wails.Error(msg)
 
 		return nil, errors.New(msg)
@@ -148,13 +148,7 @@ func (s *Starrs) testImportListReply(name, listName string, listID int64, err er
 		return msg, nil
 	}
 
-	reqError := &starr.ReqError{}
-
-	if errors.As(err, &reqError) && reqError.Msg != "" {
-		err = fmt.Errorf("%s: %s", reqError.Name, reqError.Msg)
-	}
-
-	msg := s.log.Translate("Testing %s import list: %s (%d): %s", name, listName, listID, err.Error())
+	msg := s.log.Translate("Testing %s import list: %s (%d): %s", name, listName, listID, apiErrText(err))
 	s.log.Wails.Error(msg)
 
 	return "", errors.New(msg)
@@ -253,13 +247,7 @@ func (s *Starrs) updateImportListReply(
 		return &DataReply{Msg: msg, Data: data}, nil
 	}
 
-	reqError := &starr.ReqError{}
-
-	if errors.As(err, &reqError) && reqError.Msg != "" {
-		err = fmt.Errorf("%s: %s", reqError.Name, reqError.Msg)
-	}
-
-	msg := s.log.Translate("Updating %s import list: %s (%d): %s", name, listName, listID, err.Error())
+	msg := s.log.Translate("Updating %s import list: %s (%d): %s", name, listName, listID, apiErrText(err))
 	s.log.Wails.Error(msg)
 
 	return nil, errors.New(msg)

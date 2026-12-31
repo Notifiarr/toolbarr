@@ -28,6 +28,7 @@
 
   let rawOpen = $state(false)
   let info: any = $state(undefined)
+  let loadError = $state('')
   let prevTab = $state(tab)
   let prevInstance = $state(instanceFingerprint(instance))
   // These are only used for pageable content.
@@ -36,6 +37,11 @@
   let pageSize = $state(10)
   let sortKey = $state('date')
   let sortDir: boolean = $state(false)
+  let infoReady = $derived.by(() => {
+    if (!info) return false
+    if (tab?.pageData) return Array.isArray(info.records)
+    return Array.isArray(info)
+  })
 
   // update info when tab or instance changes.
   $effect(() => {
@@ -68,6 +74,7 @@
     prevTab = tab
     if (!force) updating = true
     info = undefined
+    loadError = ''
 
     if (tab.pageData) {
       await tab
@@ -78,7 +85,10 @@
             prevInstance = fingerprint
             pages = Math.ceil(info.totalRecords / info.pageSize)
           },
-          (err: any) => toast('error', err),
+          (err: any) => {
+            loadError = String(err)
+            toast('error', err)
+          },
         )
     } else if (tab.data) {
       await tab.data(instance).then(
@@ -86,7 +96,10 @@
           info = rep
           prevInstance = fingerprint
         },
-        (err: any) => toast('error', err),
+        (err: any) => {
+          loadError = String(err)
+          toast('error', err)
+        },
       )
     }
 
@@ -102,7 +115,7 @@
   {/if}
 
   <CardBody>
-    {#if info}
+    {#if infoReady}
       <div id="container" class={$conf.Dark ? 'dark-mode' : ''}>
         <!-- We have all the pieces we need. Load the selected tab's component. -->
         {#if !tab.pageData}
@@ -148,7 +161,15 @@
           {starrApp}
           name={instance ? instance.Name : '***'} />
       </Card>
-    {:else if !info}
+    {:else if loadError}
+      <Card body color="danger">
+        <T id="instances.LoadFailed" {starrApp} />
+        <div class="mt-2">{loadError}</div>
+        <Button class="mt-2" size="sm" color="light" onclick={() => update(true)}>
+          {$_('words.Retry')}
+        </Button>
+      </Card>
+    {:else if !infoReady}
       <Loading />
     {/if}
   </CardBody>

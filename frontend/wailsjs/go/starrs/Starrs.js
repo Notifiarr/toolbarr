@@ -126,6 +126,10 @@ export function DeleteBlockList(arg1, arg2) {
   return window['go']['starrs']['Starrs']['DeleteBlockList'](arg1, arg2);
 }
 
+export function DeleteBlockLists(arg1, arg2) {
+  return window['go']['starrs']['Starrs']['DeleteBlockLists'](arg1, arg2);
+}
+
 export function DeleteDownloader(arg1, arg2) {
   return window['go']['starrs']['Starrs']['DeleteDownloader'](arg1, arg2);
 }

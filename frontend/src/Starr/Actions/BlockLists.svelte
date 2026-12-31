@@ -43,7 +43,7 @@
   let caret = $derived(sortDir ? 'caret-up' : 'caret-down')
   let all = $state(false)
   let selected: { [key: string]: boolean } = $state({})
-  const initialRecords = JSON.stringify(info.records)
+  const initialRecords = JSON.stringify(info?.records ?? [])
   let str: string = $state(initialRecords)
   let form: any = $state(JSON.parse(initialRecords))
 
@@ -95,6 +95,18 @@
         </span>
         <Icon name={sortKey == 'sourceTitle' ? caret : ''} />
       </th>
+      <th class="d-none d-md-table-cell">
+        <span
+          class="link"
+          id="indexer"
+          onkeyup={sort}
+          onclick={sort}
+          role="link"
+          tabindex="-4">
+          {$_('words.Indexer')}
+        </span>
+        <Icon name={sortKey == 'indexer' ? caret : ''} />
+      </th>
       <th>{$_('words.Quality')}</th>
       <th>
         <span
@@ -116,7 +128,13 @@
       {#if list}
         <SelectRow {updating} bind:selected id={info.records[idx].id} item={list}>
           <!-- This sub page contains the content specific to each app. -->
-          <BlockList {idx} {list} {starrApp} {qualityProfiles} {metadataProfiles} />
+          <BlockList
+            {idx}
+            {list}
+            {starrApp}
+            {instance}
+            {qualityProfiles}
+            {metadataProfiles} />
         </SelectRow>
       {/if}
     {/each}

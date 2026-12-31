@@ -6,23 +6,38 @@
     CardFooter,
     CardHeader,
     CardTitle,
-    Spinner,
+    Button,
   } from '@sveltestrap/sveltestrap'
   import T, { _ } from '/src/libs/Translate.svelte'
   import { MigratorInfo } from '/wailsjs/go/starrs/Starrs'
   import { toast } from '/src/libs/funcs'
   import { conf } from '/src/libs/config'
+  import Loading from '/src/Starr/loading.svelte'
   import Form from './Form.svelte'
+  import { untrack } from 'svelte'
   let { starrApp, instance = $bindable(), showTitle } = $props()
 
   let info: any = $state()
-  $effect(() => {
+  let loadError = $state('')
+
+  function loadInfo() {
+    info = undefined
+    loadError = ''
     if (instance && instance.DBPath) {
       MigratorInfo(instance).then(
         rep => (info = rep),
-        err => toast('error', err),
+        err => {
+          loadError = String(err)
+          toast('error', err)
+        },
       )
     }
+  }
+
+  $effect(() => {
+    const current = instance
+    const path = instance?.DBPath
+    if (current || path) untrack(() => loadInfo())
   })
 </script>
 
@@ -43,13 +58,16 @@
       {:else if info}
         <!-- We have all the pieces we need. Load the form component. -->
         <Form {instance} {info} />
-      {:else}
-        <Card body color="secondary">
-          <span>
-            <Spinner size="sm" color="info" />
-            <h5 style="display:inline-block">{$_('words.Loading')} ...</h5>
-          </span>
+      {:else if loadError}
+        <Card body color="danger">
+          <T id="instances.LoadFailed" {starrApp} />
+          <div class="mt-2">{loadError}</div>
+          <Button class="mt-2" size="sm" color="light" onclick={loadInfo}>
+            {$_('words.Retry')}
+          </Button>
         </Card>
+      {:else}
+        <Loading />
       {/if}
     {:else}
       <Card body color="danger">

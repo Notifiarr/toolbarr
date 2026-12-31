@@ -21,7 +21,7 @@ func (s *Starrs) Downloaders(config *AppConfig) (any, error) {
 
 	downloaders, err := s.downloaders(config)
 	if err != nil {
-		msg := s.log.Translate("Getting download clients: %v", err.Error())
+		msg := s.log.Translate("Getting download clients: %v", apiErrText(err))
 		s.log.Wails.Error(msg)
 
 		return nil, errors.New(msg)
@@ -58,7 +58,7 @@ func (s *Starrs) DeleteDownloader(config *AppConfig, clientID int64) (any, error
 	s.log.Tracef("Call:DeleteDownloader(%s, %s, %v)", config.App, config.Name, clientID)
 
 	if err := s.deleteDownloader(config, clientID); err != nil {
-		msg := s.log.Translate("Deleting %s download client: %d: %v", config.Name, clientID, err.Error())
+		msg := s.log.Translate("Deleting %s download client: %d: %v", config.Name, clientID, apiErrText(err))
 		s.log.Wails.Error(msg)
 
 		return nil, errors.New(msg)
@@ -165,13 +165,7 @@ func (s *Starrs) testDownloadClientReply(
 		return msg, nil
 	}
 
-	reqError := &starr.ReqError{}
-
-	if errors.As(err, &reqError) && reqError.Msg != "" {
-		err = fmt.Errorf("%s: %s", reqError.Name, reqError.Msg)
-	}
-
-	msg := s.log.Translate("Testing %s download client: %s (%d): %s", name, clientName, clientID, err.Error())
+	msg := s.log.Translate("Testing %s download client: %s (%d): %s", name, clientName, clientID, apiErrText(err))
 	s.log.Wails.Error(msg)
 
 	return "", errors.New(msg)
@@ -283,13 +277,7 @@ func (s *Starrs) updateDownloadClientReply(
 		return &DataReply{Msg: msg, Data: data}, nil
 	}
 
-	reqError := &starr.ReqError{}
-
-	if errors.As(err, &reqError) && reqError.Msg != "" {
-		err = fmt.Errorf("%s: %s", reqError.Name, reqError.Msg)
-	}
-
-	msg := s.log.Translate("Updating %s download client: %s (%d): %s", name, clientName, clientID, err.Error())
+	msg := s.log.Translate("Updating %s download client: %s (%d): %s", name, clientName, clientID, apiErrText(err))
 	s.log.Wails.Error(msg)
 
 	return nil, errors.New(msg)

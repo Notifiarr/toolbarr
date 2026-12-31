@@ -17,7 +17,7 @@ func (s *Starrs) Tags(config *AppConfig) (map[int]string, error) {
 
 	tags, err := s.tags(config)
 	if err != nil {
-		msg := s.log.Translate("Getting tags: %v", err.Error())
+		msg := s.log.Translate("Getting tags: %v", apiErrText(err))
 		s.log.Wails.Error(msg)
 
 		return nil, errors.New(msg)
