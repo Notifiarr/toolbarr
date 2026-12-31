@@ -183,7 +183,21 @@ func (i *Input) openConfigFile() (*Config, error) {
 		return nil, fmt.Errorf("decoding config file:  %s: %w", i.File, err)
 	}
 
-	return i.newConfig(i.setDefaults(&settings)), nil
+	migrate := settingsHavePlainSecrets(&settings)
+	if err = decryptSettings(i.File, &settings); err != nil {
+		return nil, fmt.Errorf("decrypting config file: %s: %w", i.File, err)
+	}
+
+	config := i.newConfig(i.setDefaults(&settings))
+	if migrate {
+		if _, err = config.Write(config.Settings()); err != nil {
+			return nil, fmt.Errorf("encrypting config file: %s: %w", i.File, err)
+		}
+	} else {
+		_ = os.Chmod(i.File, mnd.Mode0600)
+	}
+
+	return config, nil
 }
 
 // setDefaults only needs to handle "new" things that get added later.

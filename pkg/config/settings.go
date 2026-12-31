@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/Notifiarr/toolbarr/pkg/logs"
+	"github.com/Notifiarr/toolbarr/pkg/mnd"
 	"github.com/Notifiarr/toolbarr/pkg/starrs"
 )
 
@@ -65,15 +66,22 @@ func (c *Config) Write(settings *Settings) (*Settings, error) {
 
 	settings.File = c.file
 
-	cnfOpen, err := os.Create(c.file)
+	stored := cloneForDisk(settings)
+	if err := encryptSettings(c.file, stored); err != nil {
+		return nil, fmt.Errorf("encrypting config file: %s: %w", c.file, err)
+	}
+
+	cnfOpen, err := os.OpenFile(c.file, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mnd.Mode0600)
 	if err != nil {
 		return nil, fmt.Errorf("creating config file: %s: %w", c.file, err)
 	}
 	defer cnfOpen.Close()
 
-	if err = gob.NewEncoder(cnfOpen).Encode(settings); err != nil {
+	if err = gob.NewEncoder(cnfOpen).Encode(stored); err != nil {
 		return nil, fmt.Errorf("encoding config file: %s: %w", c.file, err)
 	}
+
+	_ = cnfOpen.Chmod(mnd.Mode0600)
 
 	return c.Update(settings), nil
 }
