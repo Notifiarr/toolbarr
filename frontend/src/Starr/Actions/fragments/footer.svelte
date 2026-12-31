@@ -277,7 +277,7 @@
   </Collapse>
   <Loading isOpen={updating} />
 
-  <Collapse isOpen={!updating}>
+  {#if !updating}
     {#if instance.App == 'Whisparr'}
       <Card color="warning" class="p-1">
         Toolbarr has not been tested with {instance.App}. Make a backup and save with
@@ -332,7 +332,7 @@
         <T id="instances.DeleteSelected" count={selectedCount} />
       </Button>
     </Fade>
-  </Collapse>
+  {/if}
 </div>
 
 <style>
