@@ -23,6 +23,7 @@
   import Settings from '/src/Settings/Index.svelte'
   import Applogo from '/src/libs/Applogo.svelte'
   import { ToastContainer, FlatToast } from 'svelte-toasts'
+  import type { ToastProps } from 'svelte-toasts/types/common'
   import { app, conf, AllStarrs } from '/src/libs/config'
   import ConfigInput from '/src/libs/Input.svelte'
   import bgVint from '/src/assets/images/vintage-background.png'
@@ -71,7 +72,11 @@
 </svelte:head>
 
 <!-- This gets used by any toast from any page. -->
-<ToastContainer placement="bottom-right" let:data><FlatToast {data} /></ToastContainer>
+<ToastContainer placement="bottom-right">
+  {#snippet children({ data }: { data: ToastProps })}
+    <FlatToast {data} />
+  {/snippet}
+</ToastContainer>
 
 <!-- This if statement prevents the app from loading until the config and locale is retrieved from the backend. -->
 {#if Object.keys($conf).length > 0 && $isReady == true}

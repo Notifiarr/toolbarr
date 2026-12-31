@@ -28,8 +28,10 @@
 
   let all: boolean = $state(false)
   str = JSON.stringify(info)
-  form = JSON.parse(str)
-  let starrApp = $state(instance.App)
+  const parsedForm = JSON.parse(str)
+  let reactiveForm = $state(parsedForm)
+  form = reactiveForm
+  let starrApp = $derived(instance.App)
 
   // The module can only reference itself after mounting itself.
   onMount(() => {
@@ -59,7 +61,7 @@
   {#each info as exclusion, idx}
     {#if exclusion}
       <!-- When deleting an exclusion, this protects an error condition. -->
-      {@const loopid = footer ? exclusion.id : idx}
+      {const loopid = $derived(footer ? exclusion.id : idx)}
       <SelectRow {updating} bind:selected id={loopid} item={exclusion}>
         {#if starrApp == 'Sonarr' || starrApp == 'Whisparr'}
           <TDInput {idx} {info} {updating} bind:form field="tvdbId" type="number" />

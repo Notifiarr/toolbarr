@@ -159,7 +159,7 @@
       </Col>
       <Col md="6">
         <h3>{$_('words.Attribution')}</h3>
-        <p>
+        <ul>
           <li>
             <T
               id="aboutPage.CreatedbyGoLift"
@@ -178,12 +178,12 @@
               svelteURL="https://svelte.dev"
               wailsURL="https://wails.io" />
           </li>
-        </p>
+        </ul>
       </Col>
     </Row>
 
     <!-- version update card at the bottom of the About page -->
-    {#if Object.keys(app).length > 0}
+    {#if Object.keys($app).length > 0}
       <Col md="6">
         <h3>{$_('aboutPage.AppInfo')}</h3>
         <!-- following line shows an error but actually works. -->

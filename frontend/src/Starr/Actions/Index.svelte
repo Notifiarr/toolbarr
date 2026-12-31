@@ -27,11 +27,15 @@
   let showTitle = $state(true)
   let tab = $state(startTab)
 
-  // Start with default instance.
-  let instance = $state($conf.Instances[starrApp][$conf.Instance[starrApp]])
+  let selectedIndex = $state(-1)
+  let instances = $derived($conf.Instances[starrApp] ?? [])
+  let instance = $derived(
+    instances[Number(selectedIndex)] ?? instances[$conf.Instance[starrApp]],
+  )
   $effect(() => {
-    if (!instance || !$conf.Instances[starrApp].includes(instance)) {
-      instance = $conf.Instances[starrApp][$conf.Instance[starrApp]]
+    const idx = Number(selectedIndex)
+    if (idx < 0 || idx >= instances.length) {
+      selectedIndex = $conf.Instance[starrApp] ?? 0
     }
   })
 
@@ -45,7 +49,7 @@
 <svelte:window bind:innerWidth={width} />
 
 <Accordion>
-  <AccordionItem active ontoggle={() => (showTitle = !showTitle)}>
+  <AccordionItem active on:toggle={() => (showTitle = !showTitle)}>
     <!-- This is the page title. It's collapsible. -->
     {#snippet header()}<span style="width:95%;">
         <Applogo style="float:right" size="25px" app={starrApp} />
@@ -58,10 +62,13 @@
     <FormGroup>
       <InputGroup>
         <InputGroupText class="setting-name">{$_('words.Instance')}</InputGroupText>
-        <Input invalid={!instance || !instance.URL} type="select" bind:value={instance}>
-          {#if $conf.Instances != undefined && $conf.Instances[starrApp]}
-            {#each $conf.Instances[starrApp] as i}
-              <option value={i}>{i.Name}: {i.URL}</option>
+        <Input
+          invalid={!instance || !instance.URL}
+          type="select"
+          bind:value={selectedIndex}>
+          {#if instances.length}
+            {#each instances as i, idx (idx)}
+              <option value={idx}>{i.Name}: {i.URL}</option>
             {/each}
           {:else}
             <option disabled>- {$_('instances.noInstancesConfigured')} -</option>
@@ -86,9 +93,7 @@
           href="/"
           onclick={e => {
             e.preventDefault()
-            return () => {
-              menuOpen = !menuOpen
-            }
+            menuOpen = !menuOpen
           }}>
           <Fa class="toggle" pull="left" icon={menuOpen ? faCaretRight : faCaretLeft} />
         </a>

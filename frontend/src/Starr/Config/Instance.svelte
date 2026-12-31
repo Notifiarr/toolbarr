@@ -24,32 +24,62 @@
   import { TestInstance } from '/wailsjs/go/starrs/Starrs'
   import { toast } from '/src/libs/funcs'
   import T, { _ } from '/src/libs/Translate.svelte'
-  let {
-    starrApp,
-    index,
-    instance = $bindable({
+  import { untrack } from 'svelte'
+
+  function blankInstance(appName: StarrApp, idx: number): Instance {
+    return {
       Key: '',
       User: '',
       Pass: '',
       DBPath: '',
-      App: starrApp,
-      Name: starrApp + (index + 1),
-      URL: `http://127.0.0.1:${port[starrApp as keyof typeof port]}/${starrApp.toLowerCase()}`,
+      App: appName,
+      Name: appName + (idx + 1),
+      URL: `http://127.0.0.1:${port[appName as keyof typeof port]}/${appName.toLowerCase()}`,
       SSL: false,
       Form: false,
       Timeout: 120000000000,
-    }),
+    }
+  }
+
+  let {
+    starrApp,
+    index,
+    instance: sourceInstance = undefined,
     defaultInstance = $bindable(false),
     newInstance = false,
+  }: {
+    starrApp: StarrApp
+    index: number
+    instance?: Instance
+    defaultInstance?: boolean
+    newInstance?: boolean
   } = $props()
 
-  let isDefault = $state(defaultInstance)
+  // Copy into $state so bind:value writes to a reactive object.
+  let source = untrack(() => sourceInstance)
+  let instance: Instance = $state(
+    untrack(() =>
+      sourceInstance ? { ...sourceInstance } : blankInstance(starrApp, index),
+    ),
+  )
+  let isDefault = $state(untrack(() => defaultInstance))
   let info: string = $state('')
   let testOK = $state(false)
   let passLocked = $state(true)
-  let keyLocked = $state(!newInstance)
+  let keyLocked = $state(untrack(() => !newInstance))
 
-  let reset: Instance = $state({ ...instance } as Instance)
+  let reset: Instance = $state(untrack(() => ({ ...instance }) as Instance))
+
+  $effect(() => {
+    const next = sourceInstance
+    if (next !== source) {
+      source = next
+      untrack(() => {
+        instance = next ? { ...next } : blankInstance(starrApp, index)
+        reset = { ...instance } as Instance
+      })
+    }
+  })
 
   function pickDbFile(start?: string) {
     PickFile(start ? start : $app.Home ? $app.Home : '/', 'sqlite3 (*.db)', '*.db').then(

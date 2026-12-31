@@ -7,11 +7,12 @@
 <!-- This allows us to open an external link in a browser. -->
 <script lang="ts">
   import { BrowserOpenURL } from '/wailsjs/runtime/runtime'
-  let { href, children = undefined } = $props()
+  let { href } = $props()
   const openUrl = (e: MouseEvent) => {
     e.preventDefault()
     BrowserOpenURL(href)
   }
 </script>
 
-<a href="#top" onclick={openUrl}>{@render children?.()}</a>
+<!-- Custom elements project light-DOM children through a slot, not a snippet. -->
+<a {href} onclick={openUrl}><slot></slot></a>

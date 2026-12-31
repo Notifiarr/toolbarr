@@ -205,7 +205,7 @@
             href="/"
             onclick={e => {
               e.preventDefault()
-              return () => (invalidModals[table] = false)
+              invalidModals[table] = false
             }}>
             <Fa pull="right" icon={faClose} color="red" />
           </a>

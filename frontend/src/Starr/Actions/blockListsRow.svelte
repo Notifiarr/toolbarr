@@ -33,23 +33,22 @@
     )
   }
 
-  let item: any = $state()
-  let name: string | undefined = $state()
-  if (starrApp == 'Lidarr') {
-    item = list.artist
-    name = list.artist.artistName
-  } else if (starrApp == 'Radarr') {
-    item = list.movie
-    name = list.movie.title
-  } else if (starrApp == 'Readarr') {
-    item = list.author
-    name = list.author.authorName
-  } else if (starrApp == 'Sonarr') {
-    item = list.series
-    name = list.series.title
-  }
+  let item: any = $derived.by(() => {
+    if (starrApp == 'Lidarr') return list.artist
+    if (starrApp == 'Radarr') return list.movie
+    if (starrApp == 'Readarr') return list.author
+    if (starrApp == 'Sonarr') return list.series
+    return undefined
+  })
+  let name: string | undefined = $derived.by(() => {
+    if (starrApp == 'Lidarr') return list.artist?.artistName
+    if (starrApp == 'Radarr') return list.movie?.title
+    if (starrApp == 'Readarr') return list.author?.authorName
+    if (starrApp == 'Sonarr') return list.series?.title
+    return undefined
+  })
 
-  let id = $state(`blRecord${starrApp}${idx}`)
+  let id = $derived(`blRecord${starrApp}${idx}`)
   let width = $state(0)
   let maxTDlen = $derived(width < 1000 ? 30 : width < 1400 ? 50 : 80)
 </script>

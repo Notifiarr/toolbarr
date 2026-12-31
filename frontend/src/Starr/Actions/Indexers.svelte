@@ -25,8 +25,10 @@
   let isOpen: { [key: number]: boolean } = $state({})
   let all = $state(false)
   str = fixFieldValues(info)
-  form = JSON.parse(str)
-  let starrApp = $state(instance.App)
+  const parsedForm = JSON.parse(str)
+  let reactiveForm = $state(parsedForm)
+  form = reactiveForm
+  let starrApp = $derived(instance.App)
 </script>
 
 <Table bordered>
@@ -48,7 +50,7 @@
   {#each info as indexer, idx}
     {#if indexer}
       <!-- When deleting an indexer, this protects an error condition. -->
-      {@const loopid = tab ? indexer.id : idx}
+      {const loopid = $derived(tab ? indexer.id : idx)}
       <SelectRow {updating} bind:selected id={loopid} item={indexer}>
         <td
           class={JSON.stringify(form[idx]) != JSON.stringify(info[idx])
@@ -59,7 +61,7 @@
             style="padding-left:0"
             onclick={e => {
               e.preventDefault()
-              return () => (isOpen[idx] = !updating)
+              isOpen[idx] = !updating
             }}>
             {indexer.name}
           </a>
