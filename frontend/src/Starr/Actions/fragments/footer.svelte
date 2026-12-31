@@ -100,11 +100,13 @@
       const ids = info
         .filter((item: any) => selected[item.id])
         .map((item: any) => item.id)
-      await DeleteBlockLists(instance, ids).then(
+      const submitted = new Set(ids)
+      const requestInstance = instance
+      await DeleteBlockLists(requestInstance, ids).then(
         (msg: string) => {
           goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: msg } })}</li>`
           for (var idx = info.length - 1; idx >= 0; idx--) {
-            if (!selected[info[idx].id]) continue
+            if (!submitted.has(info[idx].id)) continue
             selected[info[idx].id] = false
             form.splice(idx, 1)
             info.splice(idx, 1)

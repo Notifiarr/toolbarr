@@ -37,6 +37,7 @@
   let pageSize = $state(10)
   let sortKey = $state('date')
   let sortDir: boolean = $state(false)
+  let loadSeq = 0
   let infoReady = $derived.by(() => {
     if (!info) return false
     if (tab?.pageData) return Array.isArray(info.records)
@@ -71,38 +72,53 @@
     const fingerprint = instanceFingerprint(instance)
     if (prevInstance === fingerprint && prevTab === tab && force !== true) return
 
-    prevTab = tab
-    if (!force) updating = true
+    const seq = ++loadSeq
+    const requestTab = tab
+    const requestInstance = instance
+    const retrying = force === true && (!!loadError || !info)
+    prevTab = requestTab
+    if (!force || retrying) updating = true
     info = undefined
     loadError = ''
 
-    if (tab.pageData) {
-      await tab
-        .pageData(instance, pageSize, page, sortKey, sortDir ? 'ascending' : 'descending')
+    if (requestTab.pageData) {
+      await requestTab
+        .pageData(
+          requestInstance,
+          pageSize,
+          page,
+          sortKey,
+          sortDir ? 'ascending' : 'descending',
+        )
         .then(
           (rep: any) => {
+            if (seq !== loadSeq) return
             info = rep
             prevInstance = fingerprint
             pages = Math.ceil(info.totalRecords / info.pageSize)
           },
           (err: any) => {
+            if (seq !== loadSeq) return
             loadError = String(err)
             toast('error', err)
           },
         )
-    } else if (tab.data) {
-      await tab.data(instance).then(
+    } else if (requestTab.data) {
+      await requestTab.data(requestInstance).then(
         (rep: any) => {
+          if (seq !== loadSeq) return
           info = rep
           prevInstance = fingerprint
         },
         (err: any) => {
+          if (seq !== loadSeq) return
           loadError = String(err)
           toast('error', err)
         },
       )
     }
 
+    if (seq !== loadSeq) return
     updating = false
   }
 </script>

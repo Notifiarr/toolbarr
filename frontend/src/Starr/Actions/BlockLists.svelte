@@ -51,14 +51,15 @@
     if (starrApp == 'Lidarr') return 'artists.sortName'
     if (starrApp == 'Radarr') return 'movieMetadata.sortTitle'
     if (starrApp == 'Readarr') return 'authorMetadata.sortName'
-    if (starrApp == 'Sonarr') return 'series.sortTitle'
+    if (starrApp == 'Sonarr' || starrApp == 'Whisparr') return 'series.sortTitle'
     return ''
   })
   let cv = $derived.by(() => {
     if (starrApp == 'Lidarr') return $_('configvalues.ArtistName')
     if (starrApp == 'Radarr') return $_('configvalues.MovieTitle')
     if (starrApp == 'Readarr') return $_('configvalues.AuthorName')
-    if (starrApp == 'Sonarr') return $_('configvalues.SeriesTitle')
+    if (starrApp == 'Sonarr' || starrApp == 'Whisparr')
+      return $_('configvalues.SeriesTitle')
     return ''
   })
 

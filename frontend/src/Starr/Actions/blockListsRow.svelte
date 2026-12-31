@@ -51,14 +51,14 @@
     if (starrApp == 'Lidarr') return list.artist
     if (starrApp == 'Radarr') return list.movie
     if (starrApp == 'Readarr') return list.author
-    if (starrApp == 'Sonarr') return list.series
+    if (starrApp == 'Sonarr' || starrApp == 'Whisparr') return list.series
     return undefined
   })
   let name: string | undefined = $derived.by(() => {
     if (starrApp == 'Lidarr') return list.artist?.artistName
     if (starrApp == 'Radarr') return list.movie?.title
     if (starrApp == 'Readarr') return list.author?.authorName
-    if (starrApp == 'Sonarr') return list.series?.title
+    if (starrApp == 'Sonarr' || starrApp == 'Whisparr') return list.series?.title
     return undefined
   })
 
@@ -71,8 +71,7 @@
     if (starrApp == 'Lidarr' && item.foreignArtistId)
       return `${base}/artist/${item.foreignArtistId}`
     if (starrApp == 'Radarr' && item.titleSlug) return `${base}/movie/${item.titleSlug}`
-    if (starrApp == 'Readarr' && (item.titleSlug || item.foreignAuthorId))
-      return `${base}/author/${item.titleSlug || item.foreignAuthorId}`
+    if (starrApp == 'Readarr' && item.titleSlug) return `${base}/author/${item.titleSlug}`
     if ((starrApp == 'Sonarr' || starrApp == 'Whisparr') && item.titleSlug)
       return `${base}/series/${item.titleSlug}`
     return ''
