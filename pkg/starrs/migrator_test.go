@@ -54,6 +54,43 @@ func TestPathInRootMixedSeparators(t *testing.T) {
 	}
 }
 
+func TestPathInRootFilesystemRoot(t *testing.T) {
+	t.Parallel()
+
+	if !pathInRoot("/movies/x", "/") {
+		t.Fatal("POSIX root / should match absolute paths")
+	}
+
+	got, ok := rewriteRootPath("/movies/x", "/", "/mnt/films/")
+	if !ok {
+		t.Fatal("expected filesystem root rewrite")
+	}
+
+	if got != "/mnt/films/movies/x" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestUpdateRootFolderRewritesRelativePathFromForwardSlashWindowsRoot(t *testing.T) {
+	dbPath := writeRadarrFixture(t)
+	starrs := &Starrs{log: logs.New()}
+	sql, err := starrs.newSQL(&AppConfig{DBPath: dbPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sql.Close()
+
+	if _, err := sql.conn.Exec(`UPDATE RootFolders SET Path='F:/Films/' WHERE Id=1`); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := starrs.updateRootFolder(AppTables("Radarr"), sql, `F:/Films/`, `/mnt/films/`); err != nil {
+		t.Fatal(err)
+	}
+
+	assertQuery(t, sql.conn, `SELECT RelativePath FROM MovieFiles WHERE Id=1`, `Season/Die Hard.mkv`)
+}
+
 func TestJoinPathAddsSeparator(t *testing.T) {
 	t.Parallel()
 

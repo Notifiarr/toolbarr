@@ -475,11 +475,11 @@ func (s *Starrs) emit(event string, data any) {
 	wr.EventsEmit(s.ctx, event, data)
 }
 
-func (s *Starrs) rewriteRelativePaths(sql *sqlConn, oldPath, newPath string) (int64, error) {
-	oldSlash := pickSlash(oldPath)
+func (s *Starrs) rewriteRelativePaths(sql *sqlConn, _, newPath string) (int64, error) {
 	newSlash := pickSlash(newPath)
-	if oldSlash == newSlash {
-		return 0, nil
+	otherSlash := `/`
+	if newSlash == `/` {
+		otherSlash = `\`
 	}
 
 	ctx := s.ctx
@@ -501,11 +501,11 @@ func (s *Starrs) rewriteRelativePaths(sql *sqlConn, oldPath, newPath string) (in
 		}
 
 		for _, entry := range rows {
-			if !strings.Contains(entry.Path, oldSlash) {
+			if !strings.Contains(entry.Path, otherSlash) {
 				continue
 			}
 
-			update := strings.ReplaceAll(entry.Path, oldSlash, newSlash)
+			update := convertSlashes(entry.Path, newSlash)
 			rep, err := sql.UpdateByID(table, "RelativePath", update, entry.ID)
 			if err != nil {
 				return rowsAffected, err
@@ -523,19 +523,29 @@ func slashNorm(path string) string {
 	return strings.ReplaceAll(path, `\`, `/`)
 }
 
-func trimSlash(path string) string {
-	return strings.TrimRight(path, `/\`)
-}
-
 func convertSlashes(path, slash string) string {
 	return strings.ReplaceAll(slashNorm(path), `/`, slash)
 }
 
+func rootPrefix(path string) string {
+	normalized := slashNorm(path)
+	trimmed := strings.TrimRight(normalized, "/")
+	if trimmed == "" && strings.HasPrefix(normalized, "/") {
+		return "/"
+	}
+
+	return trimmed
+}
+
 func pathInRoot(item, folder string) bool {
 	itemN := slashNorm(item)
-	folderN := slashNorm(trimSlash(folder))
+	folderN := rootPrefix(folder)
 	if folderN == "" {
 		return false
+	}
+
+	if folderN == "/" {
+		return strings.HasPrefix(itemN, "/")
 	}
 
 	return itemN == folderN || strings.HasPrefix(itemN, folderN+"/")
@@ -546,24 +556,33 @@ func rewriteRootPath(path, oldPath, newPath string) (string, bool) {
 		return "", false
 	}
 
-	oldN := slashNorm(trimSlash(oldPath))
+	oldN := rootPrefix(oldPath)
 	pathN := slashNorm(path)
 	newSlash := pickSlash(newPath)
-	newTrim := convertSlashes(trimSlash(newPath), newSlash)
+	newPrefix := rootPrefix(newPath)
 	keepSlash := strings.HasSuffix(path, "/") || strings.HasSuffix(path, `\`)
 
 	if pathN == oldN {
-		if keepSlash {
-			return newTrim + newSlash, true
+		if keepSlash && newPrefix != "/" {
+			return convertSlashes(newPrefix, newSlash) + newSlash, true
 		}
 
-		return newTrim, true
+		if newPrefix == "/" {
+			return "/", true
+		}
+
+		return convertSlashes(newPrefix, newSlash), true
 	}
 
-	rest := strings.TrimPrefix(pathN, oldN+"/")
+	rest := strings.TrimPrefix(pathN, oldN)
+	rest = strings.TrimPrefix(rest, "/")
 	rest = strings.ReplaceAll(rest, `/`, newSlash)
 
-	return newTrim + newSlash + rest, true
+	if newPrefix == "/" {
+		return "/" + rest, true
+	}
+
+	return convertSlashes(newPrefix, newSlash) + newSlash + rest, true
 }
 
 func joinPath(dir, base string) string {
