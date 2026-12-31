@@ -66,16 +66,14 @@ func (a *App) Version() Version {
 		BuildDate: version.BuildDate,
 		GoVersion: runtime.Version(),
 		Started:   version.Started.Round(time.Second).String(),
-		Info: Info{
-			Title:     mnd.Title,
-			Name:      mnd.Name,
-			IsWindows: mnd.IsWindows,
-			IsLinux:   mnd.IsLinux,
-			IsMac:     mnd.IsMac,
-			Exe:       exec,
-			Home:      user.HomeDir,
-			Username:  user.Name,
-		},
+		Title:     mnd.Title,
+		Name:      mnd.Name,
+		IsWindows: mnd.IsWindows,
+		IsLinux:   mnd.IsLinux,
+		IsMac:     mnd.IsMac,
+		Exe:       exec,
+		Home:      user.HomeDir,
+		Username:  user.Name,
 	}
 }
 

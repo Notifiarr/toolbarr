@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/Notifiarr/toolbarr/pkg/logs"
 	"github.com/Notifiarr/toolbarr/pkg/mnd"
 	"github.com/Notifiarr/toolbarr/pkg/starrs"
 	"github.com/Notifiarr/toolbarr/pkg/translations"
@@ -94,24 +93,20 @@ func (i *Input) newConfig(settings *Settings) *Config {
 
 	if settings == nil {
 		settings = &Settings{
-			File: i.File,
-			LogConfig: logs.LogConfig{
-				Name:  i.Name,
-				Path:  filepath.Join(home, "."+i.Name),
-				Size:  4,
-				Mode:  "0640",
-				Files: 10,
-				Lang:  language.English.String(),
-			},
-			Default: Default{
-				Instance: map[string]int{
-					starr.Lidarr.String():   0,
-					starr.Prowlarr.String(): 0,
-					starr.Radarr.String():   0,
-					starr.Readarr.String():  0,
-					starr.Sonarr.String():   0,
-					starr.Whisparr.String(): 0,
-				},
+			File:  i.File,
+			Name:  i.Name,
+			Path:  filepath.Join(home, "."+i.Name),
+			Size:  4,
+			Mode:  "0640",
+			Files: 10,
+			Lang:  language.English.String(),
+			Instance: map[string]int{
+				starr.Lidarr.String():   0,
+				starr.Prowlarr.String(): 0,
+				starr.Radarr.String():   0,
+				starr.Readarr.String():  0,
+				starr.Sonarr.String():   0,
+				starr.Whisparr.String(): 0,
 			},
 			Instances: starrs.Instances{
 				starr.Lidarr.String():   []starrs.AppConfig{},
