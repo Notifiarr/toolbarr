@@ -26,9 +26,10 @@ const unstableURL = "https://unstable.golift.io"
 // Pass in revision only, no version.
 func CheckUnstable(ctx context.Context, app string, revision string) (*Update, error) {
 	uri := fmt.Sprintf("%s/%s/%s.%s.installer.exe", unstableURL, strings.ToLower(app), app, runtime.GOARCH)
-	if runtime.GOOS == "linux" {
+	switch runtime.GOOS {
+	case "linux":
 		uri = fmt.Sprintf("%s/%s/%s.%s.gz", unstableURL, strings.ToLower(app), app, runtime.GOARCH)
-	} else if runtime.GOOS == "darwin" {
+	case "darwin":
 		uri = fmt.Sprintf("%s/%s/%s.dmg", unstableURL, strings.ToLower(app), app)
 	}
 
@@ -70,7 +71,7 @@ func GetUnstable(ctx context.Context, uri string) (*UnstableFile, error) {
 		return nil, fmt.Errorf("decoding unstable response: %w", err)
 	}
 
-	release.Time, _ = time.Parse(time.RFC1123, resp.Header.Get("last-modified"))
+	release.Time, _ = time.Parse(time.RFC1123, resp.Header.Get("Last-Modified"))
 	release.File = uri
 
 	return &release, nil

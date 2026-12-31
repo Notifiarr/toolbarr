@@ -97,7 +97,7 @@ func (s *Starrs) newAPIinstance(config *AppConfig) (*instance, error) {
 			return nil, err
 		}
 
-		instance.Config.APIKey = data.Key
+		instance.APIKey = data.Key
 	}
 
 	return instance, nil

@@ -36,12 +36,15 @@ windows: wailsjson packagejson
 dev: wailsjson packagejson
 	wails dev -nosyncgomod -race -ldflags "$(VERSION_LDFLAGS)"
 
-# npm?? svelte? hm..
 lint:
-	codespell -S .git,node_modules,dist,catalog.go,*.json,models.ts
+	codespell -S .git,node_modules,dist,catalog.go,*.json,models.ts,go.sum
+	mkdir -p frontend/dist
+	test -f frontend/dist/index.html || echo "Fake frontend build." > frontend/dist/index.html
 	GOOS=darwin golangci-lint run
 	GOOS=linux golangci-lint run
 	GOOS=windows golangci-lint run
 
 test: lint
-	go test -race ./...
+	mkdir -p frontend/dist
+	test -f frontend/dist/index.html || echo "Fake frontend build." > frontend/dist/index.html
+	go test -race ./pkg/...

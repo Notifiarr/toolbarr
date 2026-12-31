@@ -3,13 +3,13 @@ package local
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"io"
 	"os/exec"
 	"time"
 )
 
-var ErrUnsupported = fmt.Errorf("unsupported OS")
+var ErrUnsupported = errors.New("unsupported OS")
 
 const timeout = 15 * time.Second
 
