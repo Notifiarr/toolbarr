@@ -6,12 +6,39 @@ on:
       - main
     tags:
       - v*
+permissions:
+  contents: read
 jobs:
+  require-secrets:
+    name: require secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Fail if publishing secrets are missing
+        env:
+          CHANNEL: ${{ startsWith(github.ref, 'refs/tags/v') && 'release' || github.ref_name }}
+          CODESIGN_URL: ${{ secrets.CODESIGN_URL }}
+          CODESIGN_CLIENT_CERT: ${{ secrets.CODESIGN_CLIENT_CERT }}
+          CODESIGN_CLIENT_KEY: ${{ secrets.CODESIGN_CLIENT_KEY }}
+          MACOS_SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
+          MACOS_SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}
+          MACOS_NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+          GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
+          PACKAGECLOUD_TOKEN: ${{ secrets.PACKAGECLOUD_TOKEN }}
+          UNSTABLE_UPLOAD_KEY: ${{ secrets.UNSTABLE_UPLOAD_KEY }}
+        run: bash .github/scripts/require_secrets.sh
+
   package:
+    needs: require-secrets
     strategy:
       matrix:
         platform: [macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.platform }}
+    permissions:
+      contents: read
+      id-token: write
     outputs:
       version: ${{ steps.version.outputs.version }}
       revision: ${{ steps.version.outputs.revision }}
@@ -29,7 +56,9 @@ jobs:
         with:
           node-version: '26'
       - name: Installs Wails
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@latest
+        run: |
+          WAILS_VERSION=$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)
+          go install "github.com/wailsapp/wails/v2/cmd/wails@${WAILS_VERSION}"
 
       - name: Inject Version Info
         id: version
@@ -53,16 +82,20 @@ jobs:
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
           echo "revision=${REVISION}" >> $GITHUB_OUTPUT
 
-      - name: Build macOS
+      - name: Import signing certificate and notary credentials
         if: runner.os == 'macOS' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/unstable')
         env:
-          APPLE_SIGNING_KEY: ${{ secrets.APPLE_SIGNING_KEY }}
-          AC_USERNAME: ${{ secrets.AC_USERNAME }}
-          AC_PASSWORD: ${{ secrets.AC_PASSWORD }}
-          AC_PROVIDER: ${{ secrets.AC_PROVIDER }}
+          MACOS_SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
+          MACOS_SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}
+          MACOS_NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+        run: bash .github/scripts/macos_keychain.sh
+
+      - name: Build macOS
+        if: runner.os == 'macOS' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/unstable')
         run: |
           wails build -m -trimpath -platform darwin/universal -webview2 embed -ldflags='${{ env.VERSION_LDFLAGS }}'
-          brew install Bearer/tap/gon
           build/darwin/makedmg.sh
 
       - name: Build Linux AMD64
@@ -70,10 +103,10 @@ jobs:
         shell: bash
         run: |
           sudo apt update
-          sudo apt install -y libgtk-3-0 libwebkit2gtk-4.0-dev nsis osslsigncode rpm fakeroot zip debsigs gnupg jq
+          sudo apt install -y libgtk-3-dev libwebkit2gtk-4.1-dev nsis rpm fakeroot zip debsigs gnupg jq
           sudo gem install --no-document fpm
           go mod vendor
-          wails build -trimpath -platform linux/amd64 -webview2 embed -o toolbarr.amd64 -ldflags='${{ env.VERSION_LDFLAGS }}'
+          wails build -trimpath -platform linux/amd64 -tags webkit2_41 -webview2 embed -o toolbarr.amd64 -ldflags='${{ env.VERSION_LDFLAGS }}'
 
       # This one sucked to figure out, and it's slow, but it works!
       # - name: Build Linux ARM
@@ -86,18 +119,32 @@ jobs:
       #     commands: |
       #       echo "update_initramfs=no" >> /etc/initramfs-tools/update-initramfs.conf
       #       apt update
-      #       apt install -y libgtk-3-0 libwebkit2gtk-4.0-dev gcc wget
+      #       apt install -y libgtk-3-dev libwebkit2gtk-4.1-dev gcc wget
       #       wget https://go.dev/dl/go1.20.2.linux-arm64.tar.gz
       #       tar -C /usr/local -xzf go1.20.2.linux-arm64.tar.gz
       #       PATH=$PATH:/usr/local/go/bin
       #       GOFLAGS="-trimpath -mod=readonly" GOARCH=arm64 \
       #         go build -o build/bin/toolbarr.arm64 -ldflags='${{ env.VERSION_LDFLAGS }}' .
 
+      - name: Install golift codesign
+        if: runner.os == 'Linux'
+        env:
+          GOBIN: ${{ runner.temp }}/codesign-bin
+        run: |
+          set -euo pipefail
+          mkdir -p "${GOBIN}"
+          go install golift.io/codesign/cmd/codesign@v1.1.1
+          echo "${GOBIN}" >> "${GITHUB_PATH}"
+          echo "CODESIGN_BIN=${GOBIN}/codesign" >> "${GITHUB_ENV}"
+
       - name: Build Windows
         if: runner.os == 'Linux'
         env:
-          EXE_SIGNING_KEY: ${{ secrets.EXE_SIGNING_KEY }}
-          EXE_SIGNING_KEY_PASSWORD: ${{ secrets.EXE_SIGNING_KEY_PASSWORD }}
+          CODESIGN_URL: ${{ secrets.CODESIGN_URL }}
+          CODESIGN_CLIENT_CERT: ${{ secrets.CODESIGN_CLIENT_CERT }}
+          CODESIGN_CLIENT_KEY: ${{ secrets.CODESIGN_CLIENT_KEY }}
+          CODESIGN_NAME: Toolbarr
+          CODESIGN_WEBSITE: https://notifiarr.com
         run: |
           wails build -s -m -trimpath -platform windows/amd64 -nsis -webview2 embed -o Toolbarr.amd64.exe -ldflags='${{ env.VERSION_LDFLAGS }}'
           wails build -s -m -trimpath -platform windows/arm64 -nsis -webview2 embed -o Toolbarr.arm64.exe -ldflags='${{ env.VERSION_LDFLAGS }}'
@@ -126,8 +173,8 @@ jobs:
           # cp build/bin/toolbarr.arm64 pkg/rpm/aarch64/usr/bin/toolbarr
           # cp build/bin/toolbarr.arm64 pkg/deb/arm64/usr/bin/toolbarr
           RPMVERSION=$(echo ${{ env.VERSION }} | tr -- - _)
-          eval fpm -s dir -t rpm ${PACKAGE_ARGS} -a x86_64 -v ${RPMVERSION} -C pkg/rpm/x86_64
-          eval fpm -s dir -t deb ${PACKAGE_ARGS} -a amd64 -v ${{ env.VERSION }} -C pkg/deb/amd64
+          eval fpm -s dir -t rpm ${PACKAGE_ARGS} --depends gtk3 --depends webkit2gtk4.1 -a x86_64 -v ${RPMVERSION} -C pkg/rpm/x86_64
+          eval fpm -s dir -t deb ${PACKAGE_ARGS} --depends libgtk-3-0 --depends libwebkit2gtk-4.1-0 -a amd64 -v ${{ env.VERSION }} -C pkg/deb/amd64
           # eval fpm -s dir -t rpm ${PACKAGE_ARGS} -a aarch64 -v ${RPMVERSION} -C pkg/rpm/aarch64
           # eval fpm -s dir -t deb ${PACKAGE_ARGS} -a arm64 -v ${{ env.VERSION }} -C pkg/deb/arm64
           rpmsign --key-id="${KEYID}" --resign toolbarr-${RPMVERSION}-${REVISION}.x86_64.rpm

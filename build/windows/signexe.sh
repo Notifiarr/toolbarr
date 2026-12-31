@@ -2,23 +2,58 @@
 
 set -e -o pipefail
 
-# https://blog.synapp.nz/2017/06/16/code-signing-a-windows-application-on-linux-on-windows/
-# https://stackoverflow.com/a/29073957/1142
+# Authenticode-sign a Windows PE via golift/codesign (YubiKey-backed signerd).
+# Wails calls this from postBuildHooks and NSIS finalize, after the CLI is
+# installed into a temp GOBIN (never /usr/bin/codesign).
+#
+# Local snapshots skip when CODESIGN_URL is unset. GitHub Actions must fail
+# closed — the release contract is an Authenticode-signed Windows binary.
+#
+# Prefer CODESIGN_BIN, then GOBIN/codesign, then GOPATH/bin, then PATH
+# entries that are not Apple's /usr/bin/codesign.
+
+function pick_codesign() {
+  if [ -n "${CODESIGN_BIN:-}" ]; then
+    echo "${CODESIGN_BIN}"
+    return
+  fi
+  if [ -n "${GOBIN:-}" ] && [ -x "${GOBIN}/codesign" ]; then
+    echo "${GOBIN}/codesign"
+    return
+  fi
+  gopath="$(go env GOPATH 2>/dev/null || true)"
+  if [ -n "${gopath}" ] && [ -x "${gopath}/bin/codesign" ]; then
+    echo "${gopath}/bin/codesign"
+    return
+  fi
+  while IFS= read -r p; do
+    case "$p" in
+      /usr/bin/codesign|/bin/codesign) continue ;;
+    esac
+    echo "$p"
+    return
+  done < <(type -a -p codesign 2>/dev/null || true)
+  return 1
+}
+
 function sign() {
-  if [ -z "${EXE_SIGNING_KEY}" ] || [ -z "${EXE_SIGNING_KEY_PASSWORD}" ]; then
-    echo "Skipped ${FILE} .." >&2
+  if [ -z "${CODESIGN_URL:-}" ]; then
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then
+      echo "CODESIGN_URL unset; refusing to ship an unsigned Windows binary in CI" >&2
+      exit 1
+    fi
+    echo "Skipped signing ${FILE} (CODESIGN_URL unset) .." >&2
     exit 0
   fi
 
-  rm -f "${FILE}.signed"
-  echo "${EXE_SIGNING_KEY}" | base64 -d | \
-  osslsigncode sign -pkcs12 /dev/stdin \
-    -pass "${EXE_SIGNING_KEY_PASSWORD}" \
-    -n "Toolbarr" \
-    -i "https://www.golift.io" \
-    -t "http://timestamp.comodoca.com/authenticode" \
-    -in "${FILE}" -out "${FILE}.signed" \
-    && cp "${FILE}.signed" "${FILE}" >> /tmp/pwd >&2
+  bin="$(pick_codesign)" || {
+    echo "CODESIGN_URL is set but golift codesign CLI not found (set CODESIGN_BIN)" >&2
+    exit 1
+  }
+
+  CODESIGN_NAME="${CODESIGN_NAME:-Toolbarr}" \
+  CODESIGN_WEBSITE="${CODESIGN_WEBSITE:-https://notifiarr.com}" \
+  "${bin}" -- "${FILE}"
   echo "Signed ${FILE} .." >&2
 }
 
