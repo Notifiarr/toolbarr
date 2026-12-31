@@ -42,7 +42,7 @@
     const currentTab = tab
     const currentInstance = instance
     const isHidden = hidden
-    if (currentTab && currentInstance && !isHidden) untrack(() => update(true))
+    if (currentTab && currentInstance && !isHidden) untrack(() => update(!info))
   })
 
   async function update(force: boolean | CustomEvent) {

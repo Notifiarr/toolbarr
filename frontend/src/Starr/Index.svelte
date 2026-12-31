@@ -12,6 +12,14 @@
   // event, which Svelte 5 does not deliver here, so watch the active nav link.
   let tab: string | number = $state('Config')
   let root: HTMLDivElement | undefined = $state()
+  // Mount Actions and Database on first visit, then keep them alive so tab
+  // switches do not discard the selected instance, tool, or unsaved edits.
+  let actionsReady = $state(false)
+  let databaseReady = $state(false)
+  $effect(() => {
+    if (tab == 'Actions') actionsReady = true
+    if (tab == 'Database') databaseReady = true
+  })
   const tabIds = $derived(
     starrApp == 'Prowlarr' ? ['Config', 'Actions'] : ['Config', 'Actions', 'Database'],
   )
@@ -46,11 +54,15 @@
         </TabPane>
       {/if}
     </TabContent>
-    {#if tab == 'Actions'}
-      <Actions hidden={false} {starrApp} />
+    {#if actionsReady}
+      <div style={tab == 'Actions' ? '' : 'display:none'}>
+        <Actions hidden={tab != 'Actions'} {starrApp} />
+      </div>
     {/if}
-    {#if tab == 'Database'}
-      <Database hidden={false} {starrApp} />
+    {#if databaseReady}
+      <div style={tab == 'Database' ? '' : 'display:none'}>
+        <Database hidden={tab != 'Database'} {starrApp} />
+      </div>
     {/if}
   </div>
 </BackgroundLogo>
