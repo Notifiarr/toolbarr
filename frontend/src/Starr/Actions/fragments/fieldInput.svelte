@@ -1,17 +1,20 @@
 <script lang="ts">
-  export let info: any
-  export let form: any
-  export let idx: number
-  export let item: any
-  export let itemIdx: number
-  export let disabled = false
-
   import { _ } from '/src/libs/Translate.svelte'
   import { Input, InputGroup, InputGroupText, Tooltip } from '@sveltestrap/sveltestrap'
+  let {
+    info = $bindable(),
+    form = $bindable(),
+    idx,
+    item,
+    itemIdx,
+    disabled = false,
+  } = $props()
 
-  let input: HTMLElement
+  let input: any = $state()
   // changed.
-  $: invalid = info[idx].fields[itemIdx].value != form[idx].fields[itemIdx].value
+  let invalid = $derived(
+    info[idx].fields[itemIdx].value != form[idx].fields[itemIdx].value,
+  )
 </script>
 
 {#if item.helpText}
@@ -20,8 +23,9 @@
 
 <div id="input" bind:this={input}>
   <InputGroup>
-    <InputGroupText class="setting-name"
-      >{item.label ? item.label : item.name}</InputGroupText>
+    <InputGroupText class="setting-name">
+      {item.label ? item.label : item.name}
+    </InputGroupText>
 
     {#if item.type == 'select' || item.type == 'tagSelect'}
       {#if item.selectOptions && typeof item.value != 'object'}
@@ -45,8 +49,9 @@
               <option value={val}>{val}</option>
             {/each}
           {:else}
-            <option value={info[idx].fields[itemIdx].value}
-              >{info[idx].fields[itemIdx].value}</option>
+            <option value={info[idx].fields[itemIdx].value}>
+              {info[idx].fields[itemIdx].value}
+            </option>
           {/if}
         </select>
       {/if}<!-- /if (item.selectOptions) -->

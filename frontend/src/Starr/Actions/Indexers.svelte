@@ -1,12 +1,4 @@
 <script lang="ts">
-  export let tab: Tab | undefined
-  export let info: any
-  export let instance: Instance
-  export let updating: boolean
-  export let selected: { [key: string]: boolean } = {} // Rows selected by key: ID.
-  export let str = '' // Used for equivalence comparison.
-  export let form: any = undefined // Form changes go here.
-
   import type { Tab } from './fragments/tabs.svelte'
   import { _ } from '/src/libs/Translate.svelte'
   import Footer from './fragments/footer.svelte'
@@ -20,12 +12,21 @@
   import { fixFieldValues } from './methods'
   import { Table, Tooltip, Icon } from '@sveltestrap/sveltestrap'
   import type { Instance } from '/src/libs/config'
+  let {
+    tab = $bindable(),
+    info = $bindable(),
+    instance = $bindable(),
+    updating = $bindable(),
+    selected = $bindable({}),
+    str = $bindable(''),
+    form = $bindable(undefined),
+  } = $props()
 
-  let isOpen: { [key: number]: boolean } = {} // Modal toggle control.
-  let all = false // Toggle for select-all link.
+  let isOpen: { [key: number]: boolean } = $state({})
+  let all = $state(false)
   str = fixFieldValues(info)
   form = JSON.parse(str)
-  let starrApp = instance.App
+  let starrApp = $state(instance.App)
 </script>
 
 <Table bordered>
@@ -56,7 +57,12 @@
           <a
             href="/"
             style="padding-left:0"
-            on:click|preventDefault={() => (isOpen[idx] = !updating)}>{indexer.name}</a>
+            onclick={e => {
+              e.preventDefault()
+              return () => (isOpen[idx] = !updating)
+            }}>
+            {indexer.name}
+          </a>
           <ConfigModal
             {info}
             {form}

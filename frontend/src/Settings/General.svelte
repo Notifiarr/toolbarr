@@ -7,8 +7,8 @@
   import Fa from 'svelte-fa'
   import T, { _ } from '/src/libs/Translate.svelte'
 
-  let langHelp = false
-  let langs: { [key: string]: string }
+  let langHelp = $state(false)
+  let langs: { [key: string]: string } = $state({})
   const update = () => Languages().then(v => (langs = v))
   update()
 </script>
@@ -16,7 +16,7 @@
 <p>{$_('general_application_settings')}</p>
 
 <InputGroup>
-  <ConfigInput on:change={update} type="select" id="Lang">
+  <ConfigInput onchange={update} type="select" id="Lang">
     {#if langs != undefined && $conf.Lang != undefined}
       <option value={$conf.Lang}>{langs[$conf.Lang]}</option>
       {#each Object.keys(langs) as $id}
@@ -27,7 +27,7 @@
     {/if}
   </ConfigInput>
   <Button
-    on:click={e => {
+    onclick={e => {
       e.preventDefault()
       langHelp = !langHelp
     }}>

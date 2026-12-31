@@ -1,6 +1,4 @@
 <script lang="ts">
-  export let hidden = false
-
   import Fa from 'svelte-fa'
   import { faGithub, faDiscord } from '@fortawesome/free-brands-svg-icons'
   import { faGear } from '@fortawesome/free-solid-svg-icons'
@@ -26,13 +24,15 @@
   import { app, conf } from '/src/libs/config'
   import { toast, onOnce, onInterval } from '/src/libs/funcs'
   import T, { _ } from '/src/libs/Translate.svelte'
+  let { hidden = $bindable(false) } = $props()
 
-  let update = { Downloading: '', Checked: false, Failed: '', Downloaded: '' }
+  let update = $state({ Downloading: '', Checked: false, Failed: '', Downloaded: '' })
 
-  let release = { Outdate: false, FilePath: '', Current: '', Size: '' }
+  let release = $state({ Outdate: false, FilePath: '', Current: '', Size: '' })
 
-  let progress = 0.0
-  let msg = $_('aboutPage.justWaitin')
+  let progress = $state(0.0)
+  let msg = $state($_('aboutPage.justWaitin'))
+  let timer = $state(0)
 
   function checkUpdate(e: MouseEvent) {
     e.preventDefault()
@@ -103,20 +103,23 @@
     )
   }
 
-  $: timer = new Date().getTime() / 1000 - ($app.StartTime ? $app.StartTime : 0)
+  $effect(() => {
+    timer = new Date().getTime() / 1000 - ($app.StartTime ? $app.StartTime : 0)
+  })
   onInterval(() => {
     timer = new Date().getTime() / 1000 - ($app.StartTime ? $app.StartTime : 0)
   }, 1)
   /* All of this is to create a "running" timer. */
-  $: days = Math.floor(timer / 86400)
-  $: hours = Math.floor((timer - days * 86400) / 3600)
-  $: minutes = Math.floor((timer - days * 86400 - hours * 3600) / 60)
-  $: seconds = Math.floor(timer - days * 86400 - hours * 3600 - minutes * 60)
-  $: uptime =
+  let days = $derived(Math.floor(timer / 86400))
+  let hours = $derived(Math.floor((timer - days * 86400) / 3600))
+  let minutes = $derived(Math.floor((timer - days * 86400 - hours * 3600) / 60))
+  let seconds = $derived(Math.floor(timer - days * 86400 - hours * 3600 - minutes * 60))
+  let uptime = $derived(
     (days > 0 ? days + 'd ' : '') +
-    (hours > 0 ? hours + 'h ' : '') +
-    (minutes > 0 ? minutes + 'm ' : '') +
-    (seconds > 0 ? seconds + 's ' : '')
+      (hours > 0 ? hours + 'h ' : '') +
+      (minutes > 0 ? minutes + 'm ' : '') +
+      (seconds > 0 ? seconds + 's ' : ''),
+  )
 </script>
 
 <BGLogo {hidden} url="golift">
@@ -128,24 +131,28 @@
         <h3>{$_('words.Development')}</h3>
         <Table responsive>
           <tr>
-            <td style="width:180px;"
-              ><open-browser href="https://github.com/Notifiarr/toolbarr"
-                ><Fa icon={faGithub} /> {$app.Title} GitHub</open-browser
-              ></td>
+            <td style="width:180px;">
+              <open-browser href="https://github.com/Notifiarr/toolbarr">
+                <Fa icon={faGithub} />
+                {$app.Title} GitHub
+              </open-browser>
+            </td>
             <td>{$_('aboutPage.Visitthesausagefactory')}</td>
           </tr>
           <tr>
-            <td
-              ><open-browser href="https://notifiarr.com/discord"
-                ><Fa fw icon={faDiscord} /> Notifiarr Discord</open-browser
-              ></td>
+            <td>
+              <open-browser href="https://notifiarr.com/discord">
+                <Fa fw icon={faDiscord} /> Notifiarr Discord
+              </open-browser>
+            </td>
             <td>{$_('aboutPage.Foryournotificationsneeds')}</td>
           </tr>
           <tr>
-            <td
-              ><open-browser href="https://golift.io/discord"
-                ><Fa fw icon={faDiscord} /> Go Lift Discord</open-browser
-              ></td>
+            <td>
+              <open-browser href="https://golift.io/discord">
+                <Fa fw icon={faDiscord} /> Go Lift Discord
+              </open-browser>
+            </td>
             <td>{$_('aboutPage.Codecookincollaborators')}</td>
           </tr>
         </Table>
@@ -182,75 +189,92 @@
         <!-- following line shows an error but actually works. -->
         <Card color={$conf.Dark ? 'secondary' : 'light'} body>
           <Table responsive>
-            <tr
-              ><td>{$_('words.Version')}</td><td
-                >v{$app.Version}-{$app.Revision} ({$app.GoVersion})</td
-              ></tr>
+            <tr>
+              <td>{$_('words.Version')}</td><td>
+                v{$app.Version}-{$app.Revision} ({$app.GoVersion})
+              </td>
+            </tr>
             <tr><td>{$_('words.Branch')}</td><td>{$app.Branch}</td></tr>
-            <tr
-              ><td>{$_('words.Created')}</td><td
-                >{$app.BuildDate} {$_('words.by')} {$app.BuildUser}</td
-              ></tr>
+            <tr>
+              <td>{$_('words.Created')}</td><td>
+                {$app.BuildDate}
+                {$_('words.by')}
+                {$app.BuildUser}
+              </td>
+            </tr>
             <tr>
               <td>{$_('words.Running')}</td>
-              <Tooltip target="runningTime" placement="top"
-                >{$_('aboutPage.RunningSince')}:<br />{$app.Started}</Tooltip>
+              <Tooltip target="runningTime" placement="top">
+                {$_('aboutPage.RunningSince')}:<br />{$app.Started}
+              </Tooltip>
               <td id="runningTime">{uptime}</td>
             </tr>
-            <tr
-              ><td colspan="2">
+            <tr>
+              <td colspan="2">
                 {#if update.Failed}
                   <Button block disabled size="sm" color="danger">{update.Failed}</Button>
                 {:else if update.Downloading}
-                  <Button block disabled size="sm" color="danger"
-                    >{update.Downloading}
-                    <Fa spin primaryColor="yellow" icon={faGear} /></Button>
+                  <Button block disabled size="sm" color="danger">
+                    {update.Downloading}
+                    <Fa spin primaryColor="yellow" icon={faGear} />
+                  </Button>
                 {:else if update.Downloaded}
                   <Tooltip target="installButton">{release.FilePath}</Tooltip>
-                  <Tooltip target="folderButton"
-                    >{release.FilePath.split(/[\\/]/)
+                  <Tooltip target="folderButton">
+                    {release.FilePath.split(/[\\/]/)
                       .slice(0, -1)
-                      .join($app.IsWindows ? '\\' : '/')}</Tooltip>
+                      .join($app.IsWindows ? '\\' : '/')}
+                  </Tooltip>
                   <Button
                     id="installButton"
                     style="width:49%"
                     outline
-                    on:click={installUpdate}
+                    onclick={installUpdate}
                     size="sm"
-                    color="primary">{update.Downloaded}</Button>
+                    color="primary">
+                    {update.Downloaded}
+                  </Button>
                   <Button
                     id="folderButton"
                     style="width:49%"
                     outline
-                    on:click={openFolder}
+                    onclick={openFolder}
                     size="sm"
-                    color="info">{$_('aboutPage.OpenFolder')}</Button>
+                    color="info">
+                    {$_('aboutPage.OpenFolder')}
+                  </Button>
                 {:else if release.Outdate}
                   {#if $app.IsLinux}
-                    <Button block outline disabled size="sm" color="warning"
-                      >{$_('aboutPage.UpdateAvailable')} v{release.Current}</Button>
+                    <Button block outline disabled size="sm" color="warning">
+                      {$_('aboutPage.UpdateAvailable')} v{release.Current}
+                    </Button>
                   {:else}
                     <Button
                       block
                       outline
-                      on:click={downloadUpdate}
+                      onclick={downloadUpdate}
                       size="sm"
-                      color="warning"
-                      >{$_('words.Download')}: v{release.Current} ({release.Size})</Button>
+                      color="warning">
+                      {$_('words.Download')}: v{release.Current} ({release.Size})
+                    </Button>
                   {/if}
                 {:else if update.Checked}
-                  <Button block color="success" disabled size="sm"
-                    >{$_('aboutPage.Up-to-date')}
-                    {$_('words.Current')}: v{release.Current}</Button>
+                  <Button block color="success" disabled size="sm">
+                    {$_('aboutPage.Up-to-date')}
+                    {$_('words.Current')}: v{release.Current}
+                  </Button>
                 {:else}
-                  <Button block outline size="sm" color="info" on:click={checkUpdate}
-                    >{$_('aboutPage.Checkforupdate')}</Button>
+                  <Button block outline size="sm" color="info" onclick={checkUpdate}>
+                    {$_('aboutPage.Checkforupdate')}
+                  </Button>
                 {/if}
-              </td></tr>
+              </td>
+            </tr>
           </Table>
           {#if progress}
-            <Progress striped animated color="success" value={progress * 100}
-              >{(progress * 100).toFixed(0)}%</Progress>
+            <Progress striped animated color="success" value={progress * 100}>
+              {(progress * 100).toFixed(0)}%
+            </Progress>
           {:else}
             <Badge class="about-badge" color="dark">{msg}</Badge>
           {/if}

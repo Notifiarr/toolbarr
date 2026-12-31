@@ -1,8 +1,4 @@
 <script lang="ts">
-  export let starrApp: StarrApp
-  export let instance: Instance
-  export let showTitle: boolean | undefined
-
   import type { StarrApp, Instance } from '/src/libs/config'
   import {
     Card,
@@ -17,14 +13,17 @@
   import { toast } from '/src/libs/funcs'
   import { conf } from '/src/libs/config'
   import Form from './Form.svelte'
+  let { starrApp, instance = $bindable(), showTitle } = $props()
 
-  let info: any
-  $: if (instance && instance.DBPath) {
-    MigratorInfo(instance).then(
-      rep => (info = rep),
-      err => toast('error', err),
-    )
-  }
+  let info: any = $state()
+  $effect(() => {
+    if (instance && instance.DBPath) {
+      MigratorInfo(instance).then(
+        rep => (info = rep),
+        err => toast('error', err),
+      )
+    }
+  })
 </script>
 
 <Card color={$conf.Dark ? 'dark' : 'light'} class="mt-2">
@@ -38,11 +37,9 @@
     <p><T id="instances.MigratorDescription" {starrApp} /></p>
     {#if instance}
       {#if instance.DBPath == ''}
-        <Card body color="danger"
-          ><T
-            id="instances.NoDatabasePathConfigured"
-            {starrApp}
-            name={instance.Name} /></Card>
+        <Card body color="danger">
+          <T id="instances.NoDatabasePathConfigured" {starrApp} name={instance.Name} />
+        </Card>
       {:else if info}
         <!-- We have all the pieces we need. Load the form component. -->
         <Form {instance} {info} />
@@ -55,8 +52,9 @@
         </Card>
       {/if}
     {:else}
-      <Card body color="danger"
-        ><T id="instances.NoDatabasePathConfigured" {starrApp} name="***" /></Card>
+      <Card body color="danger">
+        <T id="instances.NoDatabasePathConfigured" {starrApp} name="***" />
+      </Card>
     {/if}
   </CardBody>
 

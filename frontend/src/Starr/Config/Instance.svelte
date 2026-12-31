@@ -1,22 +1,4 @@
 <script lang="ts">
-  export let starrApp: StarrApp
-  export let index: number
-  export let instance: Instance = {
-    // It's new.
-    Key: '',
-    User: '',
-    Pass: '',
-    DBPath: '',
-    App: starrApp,
-    Name: starrApp + (index + 1),
-    URL: `http://127.0.0.1:${port[starrApp]}/${starrApp.toLowerCase()}`,
-    SSL: false,
-    Form: false,
-    Timeout: 120000000000,
-  }
-  export let defaultInstance: boolean = false
-  export let newInstance: boolean = false
-
   import type { StarrApp, Instance } from '/src/libs/config'
   import {
     Input,
@@ -42,14 +24,32 @@
   import { TestInstance } from '/wailsjs/go/starrs/Starrs'
   import { toast } from '/src/libs/funcs'
   import T, { _ } from '/src/libs/Translate.svelte'
+  let {
+    starrApp,
+    index,
+    instance = $bindable({
+      Key: '',
+      User: '',
+      Pass: '',
+      DBPath: '',
+      App: starrApp,
+      Name: starrApp + (index + 1),
+      URL: `http://127.0.0.1:${port[starrApp as keyof typeof port]}/${starrApp.toLowerCase()}`,
+      SSL: false,
+      Form: false,
+      Timeout: 120000000000,
+    }),
+    defaultInstance = $bindable(false),
+    newInstance = false,
+  } = $props()
 
-  let isDefault = defaultInstance
-  let info: string = ''
-  let testOK = false
-  let passLocked = true
-  let keyLocked = !newInstance
+  let isDefault = $state(defaultInstance)
+  let info: string = $state('')
+  let testOK = $state(false)
+  let passLocked = $state(true)
+  let keyLocked = $state(!newInstance)
 
-  let reset: Instance = { ...instance }
+  let reset: Instance = $state({ ...instance } as Instance)
 
   function pickDbFile(start?: string) {
     PickFile(start ? start : $app.Home ? $app.Home : '/', 'sqlite3 (*.db)', '*.db').then(
@@ -101,7 +101,7 @@
       resp => {
         if (resp.List) $conf.Instances[starrApp] = resp.List
         if (resp.Msg) toast('success', resp.Msg)
-        if (instance) reset = { ...instance }
+        if (instance) reset = { ...instance } as Instance
         if (defaultInstance) $conf.Instance[starrApp] = index
         isDefault = defaultInstance
       },
@@ -119,12 +119,11 @@
       <Input type="text" hidden bind:value={instance.App} />
       <!-- Name -->
       <FormGroup floating>
-        <div
-          class="text-danger input-label"
-          slot="label"
-          style="display:{reset.Name != instance.Name ? 'block' : 'none'}">
-          {$_('words.Unsaved')}
-        </div>
+        {#snippet label()}<div
+            class="text-danger input-label"
+            style="display:{reset.Name != instance.Name ? 'block' : 'none'}">
+            {$_('words.Unsaved')}
+          </div>{/snippet}
         <InputGroup>
           <InputGroupText class="setting-name">{$_('words.Name')}</InputGroupText>
           <Input
@@ -137,12 +136,11 @@
       </FormGroup>
       <!-- URL -->
       <FormGroup floating>
-        <div
-          class="text-danger input-label"
-          slot="label"
-          style="display:{reset.URL != instance.URL ? 'block' : 'none'}">
-          {$_('words.Unsaved')}
-        </div>
+        {#snippet label()}<div
+            class="text-danger input-label"
+            style="display:{reset.URL != instance.URL ? 'block' : 'none'}">
+            {$_('words.Unsaved')}
+          </div>{/snippet}
         <InputGroup>
           <InputGroupText class="setting-name">{$_('words.URL')}</InputGroupText>
           <Input
@@ -153,17 +151,16 @@
       </FormGroup>
       <!-- API Key -->
       <FormGroup floating>
-        <div
-          class="text-danger input-label"
-          slot="label"
-          style="display:{reset.Key != instance.Key ? 'block' : 'none'}">
-          {$_('words.Unsaved')}
-        </div>
+        {#snippet label()}<div
+            class="text-danger input-label"
+            style="display:{reset.Key != instance.Key ? 'block' : 'none'}">
+            {$_('words.Unsaved')}
+          </div>{/snippet}
         <InputGroup>
           <InputGroupText class="setting-name">{$_('words.APIKey')}</InputGroupText>
           <Button
             color={keyLocked ? 'success' : 'danger'}
-            on:click={e => {
+            onclick={e => {
               e.preventDefault()
               keyLocked = !keyLocked
             }}>
@@ -179,12 +176,11 @@
       </FormGroup>
       <!-- Username -->
       <FormGroup floating>
-        <div
-          class="text-danger input-label"
-          slot="label"
-          style="display:{reset.User != instance.User ? 'block' : 'none'}">
-          {$_('words.Unsaved')}
-        </div>
+        {#snippet label()}<div
+            class="text-danger input-label"
+            style="display:{reset.User != instance.User ? 'block' : 'none'}">
+            {$_('words.Unsaved')}
+          </div>{/snippet}
         <InputGroup>
           <InputGroupText class="setting-name">{$_('words.Username')}</InputGroupText>
           <Input
@@ -205,18 +201,17 @@
       </FormGroup>
       <!-- Password -->
       <FormGroup floating>
-        <div
-          class="text-danger input-label"
-          slot="label"
-          style="display:{reset.Pass != instance.Pass ? 'block' : 'none'}">
-          {$_('words.Unsaved')}
-        </div>
+        {#snippet label()}<div
+            class="text-danger input-label"
+            style="display:{reset.Pass != instance.Pass ? 'block' : 'none'}">
+            {$_('words.Unsaved')}
+          </div>{/snippet}
         <InputGroup>
           <InputGroupText class="setting-name">{$_('words.Password')}</InputGroupText>
           <Button
             color={passLocked ? 'danger' : 'success'}
             outline
-            on:click={e => {
+            onclick={e => {
               e.preventDefault()
               passLocked = !passLocked
             }}>
@@ -234,44 +229,53 @@
       </FormGroup>
       <!-- Timeout -->
       <FormGroup floating>
-        <div
-          class="text-danger input-label"
-          slot="label"
-          style="display:{reset.Timeout != instance.Timeout ? 'block' : 'none'}">
-          {$_('words.Unsaved')}
-        </div>
+        {#snippet label()}<div
+            class="text-danger input-label"
+            style="display:{reset.Timeout != instance.Timeout ? 'block' : 'none'}">
+            {$_('words.Unsaved')}
+          </div>{/snippet}
         <InputGroup>
           <InputGroupText class="setting-name">{$_('words.Timeout')}</InputGroupText>
           <Input
             invalid={reset.Timeout != instance.Timeout}
             type="select"
             bind:value={instance.Timeout}>
-            <option value={30000000000}
-              ><T id="configvalues.CountSeconds" count={30} /></option>
-            <option value={45000000000}
-              ><T id="configvalues.CountSeconds" count={45} /></option>
-            <option value={60000000000}
-              ><T id="configvalues.CountMinutes" count={1} /></option>
-            <option value={120000000000}
-              ><T id="configvalues.CountMinutes" count={2} /></option>
-            <option value={180000000000}
-              ><T id="configvalues.CountMinutes" count={3} /></option>
-            <option value={240000000000}
-              ><T id="configvalues.CountMinutes" count={4} /></option>
-            <option value={300000000000}
-              ><T id="configvalues.CountMinutes" count={5} /></option>
+            <option value={30000000000}>
+              <T id="configvalues.CountSeconds" count={30} />
+            </option>
+            <option value={45000000000}>
+              <T id="configvalues.CountSeconds" count={45} />
+            </option>
+            <option value={60000000000}>
+              <T id="configvalues.CountMinutes" count={1} />
+            </option>
+            <option value={120000000000}>
+              <T id="configvalues.CountMinutes" count={2} />
+            </option>
+            <option value={180000000000}>
+              <T id="configvalues.CountMinutes" count={3} />
+            </option>
+            <option value={240000000000}>
+              <T id="configvalues.CountMinutes" count={4} />
+            </option>
+            <option value={300000000000}>
+              <T id="configvalues.CountMinutes" count={5} />
+            </option>
           </Input>
-          <InputGroupText id="default{index}{starrApp}"
-            >{$_('words.Default')}</InputGroupText>
-          <Tooltip target="default{index}{starrApp}"
-            >{$_('configtooltip.AfterRestarting')}</Tooltip>
-          <InputGroupText color="success"
-            ><Input
+          <InputGroupText id="default{index}{starrApp}">
+            {$_('words.Default')}
+          </InputGroupText>
+          <Tooltip target="default{index}{starrApp}">
+            {$_('configtooltip.AfterRestarting')}
+          </Tooltip>
+          <InputGroupText color="success">
+            <Input
               type="switch"
               id="default{index}{starrApp}switch"
               disabled={defaultInstance && isDefault}
               invalid={defaultInstance != isDefault}
-              bind:checked={defaultInstance} /></InputGroupText>
+              bind:checked={defaultInstance} />
+          </InputGroupText>
         </InputGroup>
       </FormGroup>
       <!-- DB file path -->
@@ -281,7 +285,7 @@
             style="text-align:left"
             class="setting-name"
             color="secondary"
-            on:click={e => {
+            onclick={e => {
               e.preventDefault()
               pickDbFile(instance?.DBPath)
             }}>
@@ -299,24 +303,31 @@
         </InputGroup>
       </FormGroup>
       <!-- action buttons -->
-      <Button class="actions" color="primary" on:click={saveInstance}
-        >{$_('words.Save')}</Button>
-      <Button class="actions" color="success" on:click={testInstance}
-        >{$_('words.Test')}</Button>
+      <Button class="actions" color="primary" onclick={saveInstance}>
+        {$_('words.Save')}
+      </Button>
+      <Button class="actions" color="success" onclick={testInstance}>
+        {$_('words.Test')}
+      </Button>
       {#if !newInstance}
-        <Button class="actions ml" color="warning" on:click={resetInstance}
-          >{$_('words.Reset')}</Button>
+        <Button class="actions ml" color="warning" onclick={resetInstance}>
+          {$_('words.Reset')}
+        </Button>
         <Button
           class="actions"
           disabled={newInstance}
           color="danger"
-          on:click={removeInstance}>{$_('words.Delete')}</Button>
+          onclick={removeInstance}>
+          {$_('words.Delete')}
+        </Button>
       {/if}
       <Alert
         fade={false}
         isOpen={info != ''}
         color={testOK ? 'success' : 'danger'}
-        dismissible>{@html info}</Alert>
+        dismissible>
+        {@html info}
+      </Alert>
     </Form>
   {/if}
 </div>

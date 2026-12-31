@@ -1,14 +1,4 @@
 <script lang="ts">
-  export let instance: Instance
-  export let info: any
-  export let form: any
-  export let str: string
-  export let updating: boolean
-  export let selected: { [key: string]: boolean }
-  export let tab: Tab
-  export let noForce = false
-  export let importable = false
-
   import type { Tab } from './tabs.svelte'
   import {
     Alert,
@@ -32,20 +22,28 @@
     fixFieldValues,
   } from '../methods'
   import type { Instance } from '/src/libs/config'
-  import { createEventDispatcher } from 'svelte'
   import ConfigModal from './configModal.svelte'
-
-  const dispatch = createEventDispatcher()
-  let badMsg = ''
-  let goodMsg = ''
-  $: selectedCount = count(selected) // How many items are selected.
-  $: unSaved = JSON.stringify(form) !== str // True when something changed.
-  let button: HTMLElement
-  let importing: { [key: string]: boolean } = {}
-
-  // Used by the importer.
-  let importData: any = undefined
-  let importForm: any = undefined
+  let {
+    instance = $bindable(),
+    info = $bindable(),
+    form = $bindable(),
+    str = $bindable(),
+    updating = $bindable(),
+    selected = $bindable(),
+    tab = $bindable(),
+    noForce = false,
+    importable = false,
+    onupdate = undefined,
+    ondelete = undefined,
+  } = $props()
+  let badMsg = $state('')
+  let goodMsg = $state('')
+  let selectedCount = $derived(count(selected))
+  let unSaved = $derived(JSON.stringify(form) !== str)
+  let button: any = $state()
+  let importing: { [key: string]: boolean } = $state({})
+  let importData: any = $state(undefined)
+  let importForm: any = $state(undefined)
 
   async function showError(idx: number, err: string) {
     form[idx] = JSON.parse(JSON.stringify(info[idx]))
@@ -60,11 +58,11 @@
     for (var idx = 0; idx < form.length; idx++) {
       if (JSON.stringify(form[idx]) == JSON.stringify(info[idx])) continue // not changed
       if (noForce) {
-        await update[tab.id][instance.App](instance, form[idx]).then(
+        await update[tab.id][instance.App](instance, form[idx], false).then(
           async (resp: any) => {
             goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: resp.Msg } })}</li>`
             form[idx] = JSON.parse(JSON.stringify(resp.Data))
-            dispatch('update')
+            onupdate?.()
             str = fixFieldValues(form)
           },
           async (err: string) => await showError(idx, err),
@@ -74,7 +72,7 @@
           async (resp: any) => {
             goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: resp.Msg } })}</li>`
             form[idx] = JSON.parse(JSON.stringify(resp.Data))
-            dispatch('update')
+            onupdate?.()
             str = fixFieldValues(form)
           },
           async (err: string) => await showError(idx, err),
@@ -106,7 +104,7 @@
           selected[info[idx].id] = false
           form.splice(idx, 1)
           info.splice(idx, 1)
-          dispatch('delete')
+          ondelete?.()
         },
         (err: string) => showError(idx, err),
       )
@@ -237,8 +235,7 @@
   disabled={$_('instances.CloseImportModal')}
   isOpen={importData != undefined}
   callback={addSelectedItems}>
-  <svelte:component
-    this={tab.component}
+  {@const DynTabcomponent = tab.component}<DynTabcomponent
     footer={false}
     {instance}
     bind:info={importData}
@@ -271,43 +268,44 @@
         {$_('configvalues.UnsavedChanges')}
       </span><br />
       <!-- Save and Force Save Buttons -->
-      <Button class="actions" color="success" on:click={() => updateItems(false)}>
+      <Button class="actions" color="success" onclick={() => updateItems(false)}>
         {$_(noForce ? 'words.Save' : 'instances.TestandSave')}
       </Button>
-      <Tooltip target={button}
-        ><T id="instances.ForceSaveDesc" starrApp={instance.App} /></Tooltip>
+      <Tooltip target={button}>
+        <T id="instances.ForceSaveDesc" starrApp={instance.App} />
+      </Tooltip>
       <span bind:this={button}>
         <Button
           disabled={noForce}
           class="actions"
           color="info"
-          on:click={() => updateItems(true)}>
+          onclick={() => updateItems(true)}>
           {$_('instances.ForceSave')}
         </Button>
       </span>
     </Fade>
 
     {#if importable}
-      <Button class="actions" color="warning" on:click={importItems}>
+      <Button class="actions" color="warning" onclick={importItems}>
         <T id="instances.ImportFile" />
       </Button>
     {/if}
 
     <Fade style="display:inline-block" isOpen={selectedCount > 0}>
       {#if importable}
-        <Button class="actions" color="secondary" on:click={exportItems}>
+        <Button class="actions" color="secondary" onclick={exportItems}>
           <T id="instances.ExportSelected" count={selectedCount} />
         </Button>
       {/if}
 
       <!-- Test and Delete Buttons-->
       {#if !noForce}
-        <Button class="actions" color="primary" on:click={testItem}>
+        <Button class="actions" color="primary" onclick={testItem}>
           <T id="instances.TestSelected" count={selectedCount} />
         </Button>
       {/if}
 
-      <Button class="actions" color="danger" on:click={deleteItem}>
+      <Button class="actions" color="danger" onclick={deleteItem}>
         <T id="instances.DeleteSelected" count={selectedCount} />
       </Button>
     </Fade>

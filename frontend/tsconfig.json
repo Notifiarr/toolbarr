@@ -12,7 +12,7 @@
      * `import type` instead of `import` for Types.
      */
     "isolatedModules": true,
-    "resolveJsonModule": false,
+    "resolveJsonModule": true,
     /**
      * To have warnings / errors of the Svelte compiler at the
      * correct position, enable source maps by default.
@@ -30,5 +30,5 @@
     "checkJs": true
   },
 
-  "include": ["./vite.config.js", "src/**/*.d.ts", "src/**/*.d.js", "src/**/*.svelte"]
+  "include": ["src/**/*.d.ts", "src/**/*.ts", "src/**/*.svelte"]
 }

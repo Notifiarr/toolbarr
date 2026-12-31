@@ -1,15 +1,4 @@
 <script lang="ts">
-  export let info: any
-  export let form: any
-  export let idx: number
-  export let field: string
-  export let applyAll: string = '' // Apply this setting to all import lists in {instance.Name}.
-  export let desc: string = '' // translation key
-  export let name: string = '' // translation key
-  export let starrApp: undefined | string = undefined
-  export let type: InputType
-  export let disabled = false
-
   import { _ } from '/src/libs/Translate.svelte'
   import Fa from 'svelte-fa'
   import { faGroupArrowsRotate } from '@fortawesome/free-solid-svg-icons'
@@ -21,10 +10,23 @@
     Tooltip,
   } from '@sveltestrap/sveltestrap'
   import type { InputType } from '@sveltestrap/sveltestrap'
+  let {
+    info = $bindable(),
+    form = $bindable(),
+    idx,
+    field,
+    applyAll = '',
+    desc = '',
+    name = '',
+    starrApp = undefined,
+    type,
+    disabled = false,
+    children = undefined,
+  } = $props()
 
   const vals = { values: { starrApp: starrApp } }
-  $: tooltip = desc ? $_(desc, vals) : $_(`instances.${field}Desc`, vals)
-  $: title = name ? $_(name) : $_(`instances.${field}Title`)
+  let tooltip = $derived(desc ? $_(desc, vals) : $_(`instances.${field}Desc`, vals))
+  let title = $derived(name ? $_(name) : $_(`instances.${field}Title`))
 
   function applyToAll(field: string, idx: number) {
     for (const listID in form) {
@@ -32,8 +34,8 @@
     }
   }
 
-  let input: HTMLElement
-  let button: HTMLElement
+  let input: any = $state()
+  let button: any = $state()
 </script>
 
 {#if form[idx][field] !== undefined}
@@ -53,14 +55,14 @@
           <option value={true}>{$_('configvalues.Enabled')}</option>
           <option value={false}>{$_('configvalues.Disabled')}</option>
         {/if}
-        <slot></slot>
+        {@render children?.()}
       </Input>
 
       {#if applyAll}
         <Tooltip target={button}>{applyAll}</Tooltip>
         <span bind:this={button}>
           <Button
-            on:click={() => {
+            onclick={() => {
               applyToAll(field, idx)
             }}>
             <Fa primaryColor="darkCyan" icon={faGroupArrowsRotate} />

@@ -11,21 +11,20 @@
     ButtonDropdown,
     Tooltip,
   } from '@sveltestrap/sveltestrap'
-  import { createEventDispatcher } from 'svelte'
   import T, { _ } from '/src/libs/Translate.svelte'
-
-  export let page: number = 1
-  export let pageSize: number = 25
-  export let pages: number = 1
-  export let records: number
-  export let total: number
-  export let updating: boolean = false
-
-  const dispatch = createEventDispatcher()
+  let {
+    page = $bindable(1),
+    pageSize = $bindable(25),
+    pages = 1,
+    records = $bindable(),
+    total,
+    updating = $bindable(false),
+    onupdate = undefined,
+  } = $props()
   const pageSizes = [15, 25, 35, 50, 100, 200, 500]
-  let endPage: number = 1
-  let pagePicker: boolean = false
-  let sizePicker: boolean = false
+  let endPage: number = $state(1)
+  let pagePicker: boolean = $state(false)
+  let sizePicker: boolean = $state(false)
 
   setPage(null, page)
 
@@ -39,7 +38,7 @@
     endPage = max(newPage < 4 ? 6 : newPage + 2 > pages ? pages : newPage + 2, pages)
     if (page == newPage) return
     page = newPage
-    dispatch('update', true)
+    onupdate?.(true)
   }
 
   function startPage(): number {
@@ -53,25 +52,27 @@
     if (newSize == pageSize) return
     page = 1 // need to start the page over too.
     pageSize = newSize
-    dispatch('update', true)
+    onupdate?.(true)
   }
 
   // If all the items on the page get deleted, go back 1 page and refresh.
-  $: if (records == 0 && total > 0) {
-    if (page > 1) page--
-    dispatch('update', true)
-  }
+  $effect(() => {
+    if (records == 0 && total > 0) {
+      if (page > 1) page--
+      onupdate?.(true)
+    }
+  })
 </script>
 
 <div id="container">
   <Pagination listClassName="mb-0" size="sm">
     <PaginationItem disabled={updating || page < 2}>
       <Tooltip target="first">{$_('paginate.FirstPage')}</Tooltip>
-      <PaginationLink id="first" first on:click={e => setPage(e, 1)} />
+      <PaginationLink id="first" first onclick={e => setPage(e, 1)} />
     </PaginationItem>
     <PaginationItem disabled={updating || page < 2}>
       <Tooltip target="previous">{$_('paginate.PreviousPage')}</Tooltip>
-      <PaginationLink id="previous" previous on:click={e => setPage(e, page - 1)} />
+      <PaginationLink id="previous" previous onclick={e => setPage(e, page - 1)} />
     </PaginationItem>
 
     {#each Array.from(Array(endPage + 1).keys()).slice(startPage()) as i}
@@ -79,7 +80,7 @@
         {#if page == i}
           <PaginationLink
             class="button"
-            on:click={e => {
+            onclick={e => {
               e.preventDefault()
               pagePicker = !pagePicker
             }}>
@@ -87,35 +88,37 @@
             <ButtonDropdown bind:isOpen={pagePicker}>
               <DropdownToggle id="page" tag="span" caret>{page}</DropdownToggle>
               <DropdownMenu>
-                <DropdownItem header
-                  ><T id="paginate.Pageof" {page} {pages} /></DropdownItem>
+                <DropdownItem header>
+                  <T id="paginate.Pageof" {page} {pages} />
+                </DropdownItem>
                 {#each Array.from(Array(pages + 1).keys()).slice(1) as i}
-                  <DropdownItem value={i} on:click={e => setPage(e, i)} active={page == i}
-                    >{i}</DropdownItem>
+                  <DropdownItem value={i} onclick={e => setPage(e, i)} active={page == i}>
+                    {i}
+                  </DropdownItem>
                 {/each}
               </DropdownMenu>
             </ButtonDropdown>
           </PaginationLink>
         {:else}
-          <PaginationLink on:click={e => setPage(e, i)}>{i}</PaginationLink>
+          <PaginationLink onclick={e => setPage(e, i)}>{i}</PaginationLink>
         {/if}
       </PaginationItem>
     {/each}
 
     <PaginationItem disabled={updating || page >= pages}>
       <Tooltip target="next">{$_('paginate.NextPage')}</Tooltip>
-      <PaginationLink id="next" next on:click={e => setPage(e, page + 1)} />
+      <PaginationLink id="next" next onclick={e => setPage(e, page + 1)} />
     </PaginationItem>
     <PaginationItem disabled={updating || page >= pages}>
       <Tooltip target="last"><T id="paginate.LastPage" {pages} /></Tooltip>
-      <PaginationLink id="last" last on:click={e => setPage(e, pages)} />
+      <PaginationLink id="last" last onclick={e => setPage(e, pages)} />
     </PaginationItem>
 
     <PaginationItem disabled={updating}>
       <Tooltip target="items">{$_('paginate.ItemsPerPage')}</Tooltip>
       <PaginationLink
         class="button"
-        on:click={e => {
+        onclick={e => {
           e.preventDefault()
           sizePicker = !sizePicker
         }}>
@@ -124,12 +127,14 @@
           <DropdownMenu>
             <DropdownItem header>{$_('paginate.ItemsPerPage')}</DropdownItem>
             {#if !pageSizes.includes(pageSize)}
-              <DropdownItem value={pageSize} on:click={setSize} active
-                >{pageSize}</DropdownItem>
+              <DropdownItem value={pageSize} onclick={setSize} active>
+                {pageSize}
+              </DropdownItem>
             {/if}
             {#each pageSizes as i}
-              <DropdownItem value={i} on:click={setSize} active={pageSize == i}
-                >{i}</DropdownItem>
+              <DropdownItem value={i} onclick={setSize} active={pageSize == i}>
+                {i}
+              </DropdownItem>
             {/each}
           </DropdownMenu>
         </ButtonDropdown>

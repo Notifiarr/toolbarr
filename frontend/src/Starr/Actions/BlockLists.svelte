@@ -1,11 +1,4 @@
 <script lang="ts">
-  export let info: any
-  export let instance: Instance
-  export let tab: Tab
-  export let updating = false
-  export let sortKey: string
-  export let sortDir: boolean
-
   import type { Tab } from './fragments/tabs.svelte'
   import type { Instance } from '/src/libs/config'
   import { toast } from '/src/libs/funcs'
@@ -15,39 +8,46 @@
   import SelectRow from './fragments/selectAllRow.svelte'
   import Footer from './fragments/footer.svelte'
   import { QualityProfiles, MetadataProfiles } from '/wailsjs/go/starrs/Starrs'
-  import { createEventDispatcher } from 'svelte'
   import BlockList from './blockListsRow.svelte'
+  let {
+    info = $bindable(),
+    instance = $bindable(),
+    tab = $bindable(),
+    updating = $bindable(false),
+    sortKey = $bindable(),
+    sortDir = $bindable(),
+    onupdate = undefined,
+  } = $props()
 
-  let qualityProfiles: any
-  let metadataProfiles: any
+  let qualityProfiles: any = $state()
+  let metadataProfiles: any = $state()
   // Fetch extra data to populate the modals.
-  $: if (instance && instance.URL != '') {
-    QualityProfiles(instance).then(
-      resp => (qualityProfiles = resp),
-      err => {
-        toast('error', err)
-      },
-    )
-    if (['Lidarr', 'Readarr'].includes(starrApp))
-      MetadataProfiles(instance).then(
-        resp => (metadataProfiles = resp),
+  $effect(() => {
+    if (instance && instance.URL != '') {
+      QualityProfiles(instance).then(
+        resp => (qualityProfiles = resp),
         err => {
           toast('error', err)
         },
       )
-  }
-
-  const dispatch = createEventDispatcher()
+      if (['Lidarr', 'Readarr'].includes(starrApp))
+        MetadataProfiles(instance).then(
+          resp => (metadataProfiles = resp),
+          err => {
+            toast('error', err)
+          },
+        )
+    }
+  })
   const starrApp = instance.App
   const caret = sortDir ? 'caret-up' : 'caret-down'
-  let all = false
-  let selected: { [key: string]: boolean } = {}
-  let str: string = JSON.stringify(info.records)
-  let form: any = JSON.parse(str)
+  let all = $state(false)
+  let selected: { [key: string]: boolean } = $state({})
+  let str: string = $state(JSON.stringify(info.records))
+  let form: any = $state(JSON.parse(str))
 
-  let id: string = ''
-  let cv: string = ''
-  // Set app-specific values.
+  let id: string = $state('')
+  let cv: string = $state('')
   if (starrApp == 'Lidarr') {
     id = 'artists.sortName'
     cv = $_('configvalues.ArtistName')
@@ -65,7 +65,7 @@
   function sort(e: any) {
     if (e.target && e.target.id == sortKey) sortDir = !sortDir
     sortKey = e.target.id
-    dispatch('update', true)
+    onupdate?.(true)
   }
 </script>
 
@@ -76,8 +76,9 @@
 
       <!-- App Specific -->
       <th>
-        <span class="link" {id} on:keyup={sort} on:click={sort} role="link" tabindex="-1"
-          >{cv}</span>
+        <span class="link" {id} onkeyup={sort} onclick={sort} role="link" tabindex="-1">
+          {cv}
+        </span>
         <Icon name={sortKey == id ? caret : ''} />
       </th>
 
@@ -86,10 +87,12 @@
         <span
           class="link"
           id="sourceTitle"
-          on:keyup={sort}
-          on:click={sort}
+          onkeyup={sort}
+          onclick={sort}
           role="link"
-          tabindex="-2">{$_('configvalues.SourceTitle')}</span>
+          tabindex="-2">
+          {$_('configvalues.SourceTitle')}
+        </span>
         <Icon name={sortKey == 'sourceTitle' ? caret : ''} />
       </th>
       <th>{$_('words.Quality')}</th>
@@ -97,10 +100,12 @@
         <span
           class="link"
           id="date"
-          on:keyup={sort}
-          on:click={sort}
+          onkeyup={sort}
+          onclick={sort}
           role="link"
-          tabindex="-3">{$_('words.Date')}</span>
+          tabindex="-3">
+          {$_('words.Date')}
+        </span>
         <Icon name={sortKey == 'date' ? caret : ''} />
       </th>
     </tr>
@@ -127,4 +132,4 @@
   bind:form
   bind:str
   bind:info={info.records}
-  on:delete={() => info.totalRecords--} />
+  ondelete={() => info.totalRecords--} />

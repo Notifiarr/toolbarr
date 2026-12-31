@@ -52,22 +52,22 @@ export function onInterval(callback: () => void, seconds: number) {
 }
 
 // onOnce sets a timer and expires it after one invocation.
-export function onOnce(callback: () => void, seconds: number) {
+export function onOnce(callback: () => void, seconds: number): number {
   const interval = setInterval(() => {
     clearInterval(interval)
     callback()
   }, seconds * 1000)
 
-  return interval
+  return interval as unknown as number
 }
 
 export function count(selected: Record<any, any>, key?: string): number {
   let counter = 0
 
   if (key) {
-    for (var k in selected) if (selected[k][key] === true) counter++
+    for (const k in selected) if (selected[k][key] === true) counter++
   } else {
-    for (var k in selected) if (selected[k] === true) counter++
+    for (const k in selected) if (selected[k] === true) counter++
   }
 
   return counter

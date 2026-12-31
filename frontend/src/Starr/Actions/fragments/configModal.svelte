@@ -1,15 +1,4 @@
 <script lang="ts">
-  export let form: any
-  export let isOpen = false
-  export let id: number | string
-  export let name: string
-  export let idx: number | string
-  export let info: any
-  export let str: string
-  export let disabled = ''
-  export let closeButton = $_('words.Close')
-  export let callback: VoidFunction | undefined = undefined
-
   import { _ } from '/src/libs/Translate.svelte'
   import {
     Badge,
@@ -19,6 +8,19 @@
     ModalFooter,
     ModalHeader,
   } from '@sveltestrap/sveltestrap'
+  let {
+    form = $bindable(),
+    isOpen = $bindable(false),
+    id,
+    name,
+    idx,
+    info = $bindable(),
+    str = $bindable(),
+    disabled = '',
+    closeButton = $_('words.Close'),
+    callback = undefined,
+    children = undefined,
+  } = $props()
 
   function reset(e: MouseEvent) {
     e.preventDefault()
@@ -39,7 +41,7 @@
   }
 </script>
 
-<svelte:window on:keyup={onkeyup} on:keydown={onkeydown} />
+<svelte:window {onkeyup} {onkeydown} />
 
 <Modal body size="lg" scrollable {isOpen}>
   <ModalHeader {toggle}>
@@ -48,7 +50,7 @@
   </ModalHeader>
 
   <ModalBody>
-    <slot></slot>
+    {@render children?.()}
   </ModalBody>
 
   <ModalFooter>
@@ -59,11 +61,11 @@
         size="sm"
         disabled={str == JSON.stringify(form)}
         color="warning"
-        on:click={reset}>
+        onclick={reset}>
         {$_('words.Reset')}
       </Button>
     {/if}
-    <Button size="sm" color="info" on:click={toggle}>
+    <Button size="sm" color="info" onclick={toggle}>
       {closeButton}
     </Button>
   </ModalFooter>

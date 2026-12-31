@@ -1,7 +1,4 @@
 <script lang="ts">
-  export let starrApp: StarrApp
-  export let hidden = true
-
   import { TabContent, TabPane } from '@sveltestrap/sveltestrap'
   import Actions from './Actions/Index.svelte'
   import Config from './Config/Index.svelte'
@@ -9,22 +6,27 @@
   import { _ } from '/src/libs/Translate.svelte'
   import BackgroundLogo from '/src/libs/BackgroundLogo.svelte'
   import type { StarrApp } from '/src/libs/config'
+  let { starrApp, hidden = $bindable(true) } = $props()
 
   // Keep track of the active tab.
-  let tab: string | number = 'Config'
+  let tab: string | number = $state('Config')
 </script>
 
 <BackgroundLogo {hidden} url="starr">
   <div class="container">
     <TabContent on:tab={e => (tab = e.detail)}>
-      <TabPane tabId="Config" tab={$_('words.Config')} active
-        ><Config {starrApp} /></TabPane>
-      <TabPane tabId="Actions" tab={$_('words.Actions')}
-        ><Actions hidden={tab != 'Actions'} {starrApp} /></TabPane>
-      <TabPane tabId="Database">
-        <span slot="tab">{@html $_('instances.DBTools')}</span>
-        <Database hidden={tab != 'Database'} {starrApp} />
+      <TabPane tabId="Config" tab={$_('words.Config')} active>
+        <Config {starrApp} />
       </TabPane>
+      <TabPane tabId="Actions" tab={$_('words.Actions')}>
+        <Actions hidden={tab != 'Actions'} {starrApp} />
+      </TabPane>
+      {#if starrApp != 'Prowlarr'}
+        <TabPane tabId="Database">
+          {#snippet tab()}{@html $_('instances.DBTools')}{/snippet}
+          <Database hidden={tab != 'Database'} {starrApp} />
+        </TabPane>
+      {/if}
     </TabContent>
   </div>
 </BackgroundLogo>

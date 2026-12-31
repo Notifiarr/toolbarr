@@ -1,6 +1,4 @@
 <script lang="ts">
-  export let hidden = false
-
   import {
     Button,
     Container,
@@ -23,10 +21,11 @@
   import { toast } from '/src/libs/funcs'
   import ConfigInput from '/src/libs/Input.svelte'
   import T, { _ } from '/src/libs/Translate.svelte'
+  let { hidden = $bindable(false) } = $props()
 
-  let activeTab = Logs
-  let confHelp = false
-  let confSpin = false
+  let activeTab: any = $state(Logs)
+  let confHelp = $state(false)
+  let confSpin = $state(false)
 
   function createWindowsShortcut(e: MouseEvent) {
     e.preventDefault()
@@ -44,10 +43,10 @@
         <p>{$_('main_application_settings')}</p>
         <Form class="Settings">
           <div
-            on:mouseenter={() => {
+            onmouseenter={() => {
               confSpin = true
             }}
-            on:mouseleave={() => {
+            onmouseleave={() => {
               confSpin = false
             }}
             role="link"
@@ -55,7 +54,7 @@
             <InputGroup>
               <ConfigInput locked type="text" id="File" placement="bottom" />
               <Button
-                on:click={e => {
+                onclick={e => {
                   e.preventDefault()
                   confHelp = !confHelp
                 }}>
@@ -67,19 +66,25 @@
           <Nav tabs fill>
             <NavLink
               href="#"
-              on:click={() => (activeTab = General)}
-              active={activeTab == General}>{$_('words.General')}</NavLink>
+              onclick={() => (activeTab = General)}
+              active={activeTab == General}>
+              {$_('words.General')}
+            </NavLink>
             <NavLink
               href="#"
-              on:click={() => (activeTab = Logs)}
-              active={activeTab == Logs}>{$_('words.Logs')}</NavLink>
+              onclick={() => (activeTab = Logs)}
+              active={activeTab == Logs}>
+              {$_('words.Logs')}
+            </NavLink>
             <NavLink
               href="#"
-              on:click={() => (activeTab = Advanced)}
-              active={activeTab == Advanced}>{$_('words.Advanced')}</NavLink>
+              onclick={() => (activeTab = Advanced)}
+              active={activeTab == Advanced}>
+              {$_('words.Advanced')}
+            </NavLink>
           </Nav>
           <br />
-          <svelte:component this={activeTab} />
+          {@const DynActivetab = activeTab}<DynActivetab />
         </Form>
       </Row>
     </Container>
@@ -110,8 +115,9 @@
       <p>
         <T id="customconfig.winCustom" title={$app.Title} name={$app.Name} />
         <br />
-        <Button size="sm" color="info" on:click={createWindowsShortcut}
-          >{$_('customconfig.CreateShortcut')}</Button>
+        <Button size="sm" color="info" onclick={createWindowsShortcut}>
+          {$_('customconfig.CreateShortcut')}
+        </Button>
       </p>
       <h5>{$_('words.Directions')}</h5>
       <ol><T id="customconfig.winDirectionList" name={$app.Name} /></ol>

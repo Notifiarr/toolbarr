@@ -1,10 +1,4 @@
 <script lang="ts">
-  export let form: any
-  export let updating: boolean
-  export let starrApp: StarrApp
-  export let field: string
-  export let name = ''
-
   import T, { _ } from '/src/libs/Translate.svelte'
   import Fa from 'svelte-fa'
   import { faCircleInfo } from '@fortawesome/free-solid-svg-icons'
@@ -17,9 +11,16 @@
   } from '@sveltestrap/sveltestrap'
   import type { StarrApp } from '/src/libs/config'
   import { onOnce } from '/src/libs/funcs'
+  let {
+    form = $bindable(),
+    updating = $bindable(),
+    starrApp,
+    field,
+    name = '',
+  } = $props()
 
-  $: title = name ? $_(name) : $_(`instances.${field}Title`)
-  let dropdown: HTMLElement
+  let title = $derived(name ? $_(name) : $_(`instances.${field}Title`))
+  let dropdown: any = $state()
 
   function toggleAll(key: string, on: boolean) {
     var idx = 0.15 // initial delay to click.
@@ -50,10 +51,10 @@
   </DropdownToggle>
   <DropdownMenu>
     <DropdownItem header>{title}</DropdownItem>
-    <DropdownItem disabled={updating} on:click={() => toggleAll(field, false)}>
+    <DropdownItem disabled={updating} onclick={() => toggleAll(field, false)}>
       {$_('instances.DisableAll')}
     </DropdownItem>
-    <DropdownItem disabled={updating} on:click={() => toggleAll(field, true)}>
+    <DropdownItem disabled={updating} onclick={() => toggleAll(field, true)}>
       {$_('instances.EnableAll')}
     </DropdownItem>
   </DropdownMenu>

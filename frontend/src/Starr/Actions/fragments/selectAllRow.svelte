@@ -1,12 +1,14 @@
 <script lang="ts">
   import { Badge, Input, Tooltip } from '@sveltestrap/sveltestrap'
+  let {
+    updating = $bindable(),
+    id,
+    selected = $bindable(),
+    item = undefined,
+    children = undefined,
+  } = $props()
 
-  export let updating: boolean
-  export let id: string | number
-  export let selected: { [key: string]: boolean }
-  export let item: any = undefined
-
-  let link: HTMLElement
+  let link: any = $state()
 </script>
 
 <tr class={selected[id] ? 'bg-secondary' : ''}>
@@ -39,7 +41,7 @@
     </td>
   {/if}
 
-  <slot />
+  {@render children?.()}
 </tr>
 
 <style>

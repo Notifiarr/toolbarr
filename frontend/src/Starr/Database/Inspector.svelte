@@ -1,8 +1,4 @@
 <script lang="ts">
-  export let starrApp: StarrApp
-  export let instance: Instance
-  export let showTitle: boolean | undefined
-
   import type { Instance, StarrApp } from '/src/libs/config'
   import {
     Alert,
@@ -13,6 +9,7 @@
     CardTitle,
   } from '@sveltestrap/sveltestrap'
   import T, { _ } from '/src/libs/Translate.svelte'
+  let { starrApp, instance = $bindable(), showTitle } = $props()
 </script>
 
 <Card outline class="mt-2">
@@ -27,11 +24,12 @@
     <p>This tool allows you to browse your {starrApp} database.</p>
     {#if instance}
       {#if instance && instance.DBPath == ''}
-        <Card body color="danger"
-          ><T
+        <Card body color="danger">
+          <T
             id="instances.NoDatabasePathConfigured"
             starrApp={instance.App}
-            name={instance.Name} /></Card>
+            name={instance.Name} />
+        </Card>
       {:else}
         <Card body color="info">DB explorer for {instance.Name} goes here.</Card>
       {/if}

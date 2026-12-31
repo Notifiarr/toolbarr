@@ -1,7 +1,4 @@
 <script lang="ts">
-  export let starrApp: StarrApp
-  export let hidden: boolean // Avoid querying backends if hidden.
-
   import type { Instance, StarrApp } from '/src/libs/config'
   import Applogo from '/src/libs/Applogo.svelte'
   import { conf } from '/src/libs/config'
@@ -23,33 +20,38 @@
     InputGroupText,
     Row,
   } from '@sveltestrap/sveltestrap'
+  let { starrApp, hidden = $bindable() } = $props()
 
-  let updating = false
-  let menuOpen = true
-  let showTitle = true
-  let tab = startTab
+  let updating = $state(false)
+  let menuOpen = $state(true)
+  let showTitle = $state(true)
+  let tab = $state(startTab)
 
   // Start with default instance.
-  let instance = $conf.Instances[starrApp][$conf.Instance[starrApp]]
-  $: if (!instance || !$conf.Instances[starrApp].includes(instance)) {
-    instance = $conf.Instances[starrApp][$conf.Instance[starrApp]]
-  }
+  let instance = $state($conf.Instances[starrApp][$conf.Instance[starrApp]])
+  $effect(() => {
+    if (!instance || !$conf.Instances[starrApp].includes(instance)) {
+      instance = $conf.Instances[starrApp][$conf.Instance[starrApp]]
+    }
+  })
 
-  let width: number
-  $: small = width < 1200
-  $: if (small) menuOpen = true
+  let width = $state(0)
+  let small = $derived(width < 1200)
+  $effect(() => {
+    if (small) menuOpen = true
+  })
 </script>
 
 <svelte:window bind:innerWidth={width} />
 
 <Accordion>
-  <AccordionItem active on:toggle={() => (showTitle = !showTitle)}>
+  <AccordionItem active ontoggle={() => (showTitle = !showTitle)}>
     <!-- This is the page title. It's collapsible. -->
-    <span slot="header" style="width:95%;">
-      <Applogo style="float:right" size="25px" app={starrApp} />
-      <h4 class="d-inline-block accordian-header">{@html $_('instances.' + tab.id)}</h4>
-      {#if instance}<Badge color="primary">{$_(instance.Name)}</Badge>{/if}
-    </span>
+    {#snippet header()}<span style="width:95%;">
+        <Applogo style="float:right" size="25px" app={starrApp} />
+        <h4 class="d-inline-block accordian-header">{@html $_('instances.' + tab.id)}</h4>
+        {#if instance}<Badge color="primary">{$_(instance.Name)}</Badge>{/if}
+      </span>{/snippet}
     <p><T id="instances.ToolsSelector" {starrApp} /></p>
 
     <!-- Instance selector menu. -->
@@ -82,8 +84,11 @@
         <!-- this creates a toggler-caret that closes/opens the left side nav link menu -->
         <a
           href="/"
-          on:click|preventDefault={() => {
-            menuOpen = !menuOpen
+          onclick={e => {
+            e.preventDefault()
+            return () => {
+              menuOpen = !menuOpen
+            }
           }}>
           <Fa class="toggle" pull="left" icon={menuOpen ? faCaretRight : faCaretLeft} />
         </a>

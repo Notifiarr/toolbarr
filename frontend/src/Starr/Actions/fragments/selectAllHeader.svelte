@@ -3,12 +3,13 @@
   import { _ } from '/src/libs/Translate.svelte'
   import { Icon } from '@sveltestrap/sveltestrap'
   import { onOnce } from '/src/libs/funcs'
-
-  export let updating: boolean
-  export let all: boolean
-  export let selected: { [key: string]: boolean }
-  export let icon = 'trash'
-  export let color: Color = 'danger'
+  let {
+    updating = $bindable(),
+    all = $bindable(),
+    selected = $bindable(),
+    icon = 'trash',
+    color = 'danger',
+  } = $props()
 
   function selectAll() {
     if (updating) return
@@ -32,8 +33,8 @@
     <Icon class="small text-{color}" name={icon} />
     <span
       class={updating ? '' : 'link'}
-      on:keypress={selectAll}
-      on:click={selectAll}
+      onkeypress={selectAll}
+      onclick={selectAll}
       role="link"
       tabindex="-1">
       {$_('words.All')}

@@ -1,4 +1,4 @@
-<script context="module" lang="ts">
+<script module lang="ts">
   import { Exclusions } from '/wailsjs/go/starrs/Starrs'
   import type { Tab } from './fragments/tabs.svelte'
 
@@ -7,14 +7,6 @@
 </script>
 
 <script lang="ts">
-  export let info: any
-  export let instance: Instance
-  export let updating: boolean
-  export let footer = true
-  export let selected: { [key: string]: boolean } = {} // Rows selected by key: ID.
-  export let str: string = '' // Used for equivalence comparison.
-  export let form: any = undefined // Form changes go here.
-
   import type { Instance } from '/src/libs/config'
   import { _ } from '/src/libs/Translate.svelte'
   import Footer from './fragments/footer.svelte'
@@ -24,11 +16,20 @@
   import { Table } from '@sveltestrap/sveltestrap'
   import self from './Exclusions.svelte'
   import { onMount } from 'svelte'
+  let {
+    info = $bindable(),
+    instance = $bindable(),
+    updating = $bindable(),
+    footer = true,
+    selected = $bindable({}),
+    str = $bindable(''),
+    form = $bindable(undefined),
+  } = $props()
 
-  let all: boolean = false // Toggle for select-all link.
+  let all: boolean = $state(false)
   str = JSON.stringify(info)
   form = JSON.parse(str)
-  let starrApp = instance.App
+  let starrApp = $state(instance.App)
 
   // The module can only reference itself after mounting itself.
   onMount(() => {

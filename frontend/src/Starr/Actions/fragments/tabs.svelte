@@ -1,6 +1,6 @@
-<script context="module" lang="ts">
+<script module lang="ts">
   import type { StarrApp } from '/src/libs/config'
-  import type { ComponentType } from 'svelte'
+  import type { Component } from 'svelte'
   import appProfiles from '../AppProfiles.svelte'
   import indexers from '../Indexers.svelte'
   import downloadClients from '../DownloadClients.svelte'
@@ -28,7 +28,7 @@
       sortDir: string,
     ) => Promise<any>
     id: string
-    component?: ComponentType
+    component?: Component
   }
 
   // All apps have these tabs.
@@ -61,13 +61,21 @@
 </script>
 
 <script lang="ts">
-  export let starrApp: StarrApp
-  export let showTitle = false
-  export let updating: boolean
-  export let tab: Tab // bind this and pass in startTab.
-
   import T, { _ } from '../../../libs/Translate.svelte'
   import { Fade, Nav, NavItem, NavLink } from '@sveltestrap/sveltestrap'
+  let {
+    starrApp,
+    showTitle = false,
+    updating = $bindable(),
+    tab = $bindable(),
+    ...rest
+  }: {
+    starrApp: StarrApp
+    showTitle?: boolean
+    updating: boolean
+    tab: Tab
+    [key: string]: any
+  } = $props()
 
   function changeTab(e: MouseEvent, newTab: Tab) {
     e.preventDefault()
@@ -76,7 +84,7 @@
 </script>
 
 <div id="container">
-  <Nav {...$$props}>
+  <Nav {...rest}>
     <Fade isOpen={showTitle}>
       <NavItem>
         <NavLink class="title" disabled>
@@ -92,7 +100,7 @@
         <NavLink
           class="nav-link"
           active={tab == thisTab}
-          on:click={e => {
+          onclick={e => {
             changeTab(e, thisTab)
           }}
           href="/">

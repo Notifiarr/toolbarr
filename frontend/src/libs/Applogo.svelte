@@ -1,8 +1,4 @@
 <script lang="ts">
-  export let app: string
-  export let size: number | string | undefined
-  export let style = ''
-
   import logo from '/src/assets/images/logo.png'
   import toolboxLogo from '/src/assets/images/Toolbox.png'
   import settingsLogo from '/src/assets/images/settings.png'
@@ -15,6 +11,7 @@
   import Fa from 'svelte-fa'
   import { faBookBible, faLink } from '@fortawesome/free-solid-svg-icons'
   import { _ } from '/src/libs/Translate.svelte'
+  let { app, size, style = '' } = $props()
 </script>
 
 {#if app == 'Lidarr'}

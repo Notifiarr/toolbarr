@@ -1,15 +1,4 @@
 <script lang="ts">
-  export let info: any
-  export let instance: Instance
-  export let tab: Tab | undefined
-  export let updating: boolean
-  export let selected: { [key: string]: boolean } = {} // Rows selected by key: ID.
-  export let applyAll: string = $_('instances.applyAllimportList', {
-    values: { starrApp: instance.Name },
-  })
-  export let str: string = '' // Used for equivalence comparison.
-  export let form: any = undefined // Form changes go here.
-
   import type { Instance } from '/src/libs/config'
   import type { Tab } from './fragments/tabs.svelte'
   import { toast } from '/src/libs/funcs'
@@ -31,45 +20,57 @@
   import SelectAll from './fragments/selectAllHeader.svelte'
   import SelectRow from './fragments/selectAllRow.svelte'
   import { Card, Table, Tooltip, Icon, Collapse } from '@sveltestrap/sveltestrap'
+  let {
+    info = $bindable(),
+    instance = $bindable(),
+    tab = $bindable(),
+    updating = $bindable(),
+    selected = $bindable({}),
+    applyAll = $_('instances.applyAllimportList', {
+      values: { starrApp: instance.Name },
+    }),
+    str = $bindable(''),
+    form = $bindable(undefined),
+  } = $props()
 
-  let isOpen: any = {} // Modal toggle control.
-  let all: boolean = false // Toggle for select-all link.
+  let isOpen: any = $state({})
+  let all: boolean = $state(false)
   str = fixFieldValues(info)
   form = JSON.parse(str)
-  let starrApp = instance.App
-  let qualityProfiles: any
-  let metadataProfiles: any
-  let rootFolders: any
-  let exclusions: any
-  let exclusionsOpen = false
-
-  // Fetch extra data to populate the form.
-  $: if (instance && instance.URL != '') {
-    GetExclusions(instance).then(
-      resp => (exclusions = resp),
-      err => {
-        toast('error', err)
-      },
-    )
-    QualityProfiles(instance).then(
-      resp => (qualityProfiles = resp),
-      err => {
-        toast('error', err)
-      },
-    )
-    RootFolders(instance).then(
-      resp => (rootFolders = Object.keys(resp).map(key => resp[key].path)),
-      err => toast('error', err),
-    )
-    if (['Lidarr', 'Readarr'].includes(starrApp))
-      // Metadata profiles only exist on Lidarr and Readarr.
-      MetadataProfiles(instance).then(
-        resp => (metadataProfiles = resp),
+  let starrApp = $state(instance.App)
+  let qualityProfiles: any = $state()
+  let metadataProfiles: any = $state()
+  let rootFolders: any = $state()
+  let exclusions: any = $state()
+  let exclusionsOpen = $state(false)
+  $effect(() => {
+    if (instance && instance.URL != '') {
+      GetExclusions(instance).then(
+        resp => (exclusions = resp),
         err => {
           toast('error', err)
         },
       )
-  }
+      QualityProfiles(instance).then(
+        resp => (qualityProfiles = resp),
+        err => {
+          toast('error', err)
+        },
+      )
+      RootFolders(instance).then(
+        resp => (rootFolders = Object.keys(resp).map(key => resp[key].path)),
+        err => toast('error', err),
+      )
+      if (['Lidarr', 'Readarr'].includes(starrApp))
+        // Metadata profiles only exist on Lidarr and Readarr.
+        MetadataProfiles(instance).then(
+          resp => (metadataProfiles = resp),
+          err => {
+            toast('error', err)
+          },
+        )
+    }
+  })
 </script>
 
 <Table bordered>
@@ -77,8 +78,8 @@
     <SelectAll bind:all bind:selected bind:updating icon="check2-all" />
     <th class="d-none d-sm-table-cell">
       <Tooltip target="il{instance.App}Type">{$_('words.Implementation')}</Tooltip>
-      <span id="il{instance.App}Type"
-        >{$_('words.Type')}
+      <span id="il{instance.App}Type">
+        {$_('words.Type')}
         <Icon class="small text-info" name="box-arrow-up-right" />
       </span>
     </th>
@@ -231,8 +232,9 @@
           type="select">
           {#if starrApp == 'Radarr'}
             <option value="movieOnly">{$_('instances.MovieOnly')}</option>
-            <option value="movieAndCollection"
-              >{$_('instances.MovieandCollection')}</option>
+            <option value="movieAndCollection">
+              {$_('instances.MovieandCollection')}
+            </option>
             <option value="none">{$_('words.None')}</option>
           {/if}
         </ModalInput>
@@ -313,7 +315,12 @@
           <a
             href="/"
             style="padding-left:0"
-            on:click|preventDefault={() => (isOpen[idx] = !updating)}>{list.name}</a>
+            onclick={e => {
+              e.preventDefault()
+              return () => (isOpen[idx] = !updating)
+            }}>
+            {list.name}
+          </a>
         </td>
         <!-- The order here must match the dropdown menus at the top. -->
         <TDInput
@@ -355,10 +362,10 @@
     <!-- <Tooltip target="exclusions">Close this card to reset the Exclusions form.</Tooltip> -->
     <h5 style="cursor:pointer">
       <span
-        on:keyup={() => {
+        onkeyup={() => {
           exclusionsOpen = !exclusionsOpen
         }}
-        on:click={() => {
+        onclick={() => {
           exclusionsOpen = !exclusionsOpen
         }}
         role="link"
