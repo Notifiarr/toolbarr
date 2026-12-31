@@ -39,7 +39,7 @@ func (s *Starrs) newSQL(config *AppConfig) (*sqlConn, error) {
 		return nil, errors.New(s.log.Translate("You picked a folder, but you need to pick a sqlite3 database FILE."))
 	}
 
-	conn, err := sqlx.Open("sqlite", config.DBPath)
+	conn, err := sqlx.Open("sqlite", sqliteDSN(config.DBPath))
 	if err != nil {
 		return nil, errors.New(s.log.Translate("Unable to open or read DB file: %v", err.Error()))
 	}
@@ -51,20 +51,117 @@ func (s *Starrs) newSQL(config *AppConfig) (*sqlConn, error) {
 	}, nil
 }
 
-// Close must called when you're done with the sql.
-func (s *sqlConn) Update(table, name, val, where string) (sql.Result, error) {
-	query := fmt.Sprintf("UPDATE %s SET %s='%s' WHERE %s", table, name, Escape(val), where)
-	s.log.Debugf("Running Query: %s", query)
-
-	return s.conn.Exec(query)
+func sqliteDSN(path string) string {
+	return path + "?_pragma=busy_timeout(5000)"
 }
 
-// Delete rows from a database table.
-func (s *sqlConn) Delete(table, where string) (sql.Result, error) {
-	query := fmt.Sprintf("DELETE FROM %s WHERE %s", table, where)
+func validIdent(name string) bool {
+	if name == "" {
+		return false
+	}
+
+	for _, r := range name {
+		if r != '_' && (r < '0' || r > '9') && (r < 'A' || r > 'Z') && (r < 'a' || r > 'z') {
+			return false
+		}
+	}
+
+	return true
+}
+
+func (s *sqlConn) UpdateByID(table, column, val string, rowID uint64) (sql.Result, error) {
+	if !validIdent(table) || !validIdent(column) {
+		return nil, fmt.Errorf("invalid table or column: %s.%s", table, column)
+	}
+
+	query := fmt.Sprintf("UPDATE %s SET %s=? WHERE Id=?", table, column)
 	s.log.Debugf("Running Query: %s", query)
 
-	return s.conn.Exec(query)
+	return s.conn.Exec(query, val, rowID)
+}
+
+func (s *sqlConn) UpdateWhere(table, column, val, whereCol, whereVal string) (sql.Result, error) {
+	if !validIdent(table) || !validIdent(column) || !validIdent(whereCol) {
+		return nil, fmt.Errorf("invalid table or column: %s.%s", table, column)
+	}
+
+	query := fmt.Sprintf("UPDATE %s SET %s=? WHERE %s=?", table, column, whereCol)
+	s.log.Debugf("Running Query: %s", query)
+
+	return s.conn.Exec(query, val, whereVal)
+}
+
+func (s *sqlConn) DeleteWhere(table, whereCol, whereVal string) (sql.Result, error) {
+	if !validIdent(table) || !validIdent(whereCol) {
+		return nil, fmt.Errorf("invalid table or column: %s.%s", table, whereCol)
+	}
+
+	query := fmt.Sprintf("DELETE FROM %s WHERE %s=?", table, whereCol)
+	s.log.Debugf("Running Query: %s", query)
+
+	return s.conn.Exec(query, whereVal)
+}
+
+func (s *sqlConn) TableHasColumn(ctx context.Context, table, column string) (bool, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
+	if !validIdent(table) {
+		return false, fmt.Errorf("invalid table: %s", table)
+	}
+
+	rows, err := s.conn.QueryContext(ctx, "PRAGMA table_info("+table+")")
+	if err != nil {
+		return false, fmt.Errorf("%s: %w", table, err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var (
+			cid     int
+			name    string
+			ctype   string
+			notnull int
+			dflt    sql.NullString
+			pk      int
+		)
+		if err := rows.Scan(&cid, &name, &ctype, &notnull, &dflt, &pk); err != nil {
+			return false, fmt.Errorf("%s: %w", table, err)
+		}
+
+		if name == column {
+			return true, rows.Err()
+		}
+	}
+
+	return false, rows.Err()
+}
+
+func (s *sqlConn) RelativePathTables(ctx context.Context) ([]string, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
+	tables, err := s.RowsStringSlice(ctx, "SELECT name FROM sqlite_schema WHERE type='table'")
+	if err != nil {
+		return nil, err
+	}
+
+	var out []string
+
+	for _, table := range tables {
+		ok, err := s.TableHasColumn(ctx, table, "RelativePath")
+		if err != nil {
+			return nil, err
+		}
+
+		if ok {
+			out = append(out, table)
+		}
+	}
+
+	return out, nil
 }
 
 // RootFolders returns the root folders.
@@ -78,16 +175,17 @@ func (s *sqlConn) Recyclebin(ctx context.Context) (string, error) {
 }
 
 func (s *sqlConn) UpdateRecyclebin(ctx context.Context, path string) (int64, error) {
-	query := fmt.Sprintf("INSERT INTO Config (Key, Value) VALUES ('recyclebin', '%[1]s')"+
-		" ON CONFLICT(Key) DO UPDATE SET Value = '%[1]s'", Escape(path))
+	query := "INSERT INTO Config (Key, Value) VALUES ('recyclebin', ?) ON CONFLICT(Key) DO UPDATE SET Value = ?"
+	args := []any{path, path}
 
 	if path == "" {
 		query = "DELETE FROM Config WHERE Key='recyclebin'"
+		args = nil
 	}
 
 	s.log.Debugf("Running Query: %s", query)
 
-	rows, err := s.conn.ExecContext(ctx, query)
+	rows, err := s.conn.ExecContext(ctx, query, args...)
 	if err != nil {
 		return 0, fmt.Errorf("%s: %w", query, err)
 	}
@@ -104,6 +202,14 @@ func (s *sqlConn) ItemPaths(ctx context.Context, table, column string) (map[int6
 
 // ItemPaths returns the ID=>Path mapping from any table.
 func (s *sqlConn) GetEntries(ctx context.Context, tcd *TableColumn) ([]*Entry, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
+	if !validIdent(tcd.Table) || !validIdent(tcd.Column) || (tcd.Name != `""` && !validIdent(tcd.Name)) {
+		return nil, fmt.Errorf("invalid table or column: %s.%s", tcd.Table, tcd.Column)
+	}
+
 	query := fmt.Sprintf("SELECT Id AS id, %s AS name, %s As path FROM %s", tcd.Name, tcd.Column, tcd.Table)
 	s.log.Debugf("Running Query: %s", query)
 
@@ -233,30 +339,4 @@ func (s *sqlConn) RowInt64(ctx context.Context, sql string) (int64, error) {
 	}
 
 	return 0, nil
-}
-
-// Escape tries to make queries values safer.
-func Escape(sql string) string {
-	dest := make([]byte, 0, 2*len(sql)) //nolint:mnd
-
-	for pos := range len(sql) {
-		switch sql[pos] {
-		case 0: /* Must be escaped for 'mysql' */
-			dest = append(dest, '\\', '0')
-		case '\n': /* Must be escaped for logs */
-			dest = append(dest, '\\', '\n')
-		case '\r':
-			dest = append(dest, '\\', '\r')
-		case '\'':
-			dest = append(dest, '\'', '\'')
-		case '"': /* Better safe than sorry */
-			dest = append(dest, '\\', '"')
-		case '\032': // 十进制26,八进制32,十六进制1a, /* This gives problems on Win32 */
-			dest = append(dest, '\\', 'Z')
-		default:
-			dest = append(dest, sql[pos])
-		}
-	}
-
-	return string(dest)
 }

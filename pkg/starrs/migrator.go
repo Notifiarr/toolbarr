@@ -1,13 +1,11 @@
 package starrs
 
 import (
+	"context"
 	"errors"
-	"fmt"
 	"path/filepath"
-	"strconv"
 	"strings"
 
-	"github.com/Notifiarr/toolbarr/pkg/mnd"
 	wr "github.com/wailsapp/wails/v2/pkg/runtime"
 	"modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
@@ -114,7 +112,7 @@ func (s *Starrs) DeleteRootFolder(config *AppConfig, folder string) (*RootFolder
 	}
 	defer sql.Close()
 
-	_, err = sql.Delete("RootFolders", fmt.Sprintf("Path='%s'", folder))
+	_, err = sql.DeleteWhere("RootFolders", "Path", folder)
 	if err != nil {
 		return nil, errors.New(s.log.Translate("Querying Sqlite3 DB: %v", err.Error()))
 	}
@@ -195,9 +193,12 @@ func (s *Starrs) UpdateInvalidItems(
 		}
 	}
 
-	wr.EventsEmit(s.ctx, "DBitemTotals", counts)
+	s.emit("DBitemTotals", counts)
 
-	column := AppTables(config.App)[table]
+	column, ok := AppTables(config.App)[table]
+	if !ok {
+		return nil, errors.New(s.log.Translate("No path provided."))
+	}
 
 	fn := s.updateInvalidBasePath // column.Column == "Path"
 	if column.Column == "RootFolderPath" {
@@ -242,12 +243,11 @@ func (s *Starrs) updateInvalidBasePath(
 		}
 
 		counter++
-		wr.EventsEmit(s.ctx, "DBfileCount", map[string]int{column.Table: counter})
+		s.emit("DBfileCount", map[string]int{column.Table: counter})
 
-		updatePath := newPath + filepath.Base(FromSlash(entry.Path))
-		idStr := "Id=" + strconv.FormatUint(entry.ID, mnd.Base10)
+		updatePath := joinPath(newPath, filepath.Base(FromSlash(entry.Path)))
 
-		res, err := sql.Update(column.Table, column.Column, updatePath, idStr)
+		res, err := sql.UpdateByID(column.Table, column.Column, updatePath, entry.ID)
 		if err != nil {
 			return "", err
 		}
@@ -275,9 +275,9 @@ func (s *Starrs) updateInvalidRootFolders(
 		}
 
 		counter++
-		wr.EventsEmit(s.ctx, "DBfileCount", map[string]int{column.Table: counter})
+		s.emit("DBfileCount", map[string]int{column.Table: counter})
 
-		res, err := sql.Update(column.Table, column.Column, newPath, fmt.Sprint("Id=", rowID))
+		res, err := sql.UpdateByID(column.Table, column.Column, newPath, uint64(rowID))
 		if err != nil {
 			return "", err
 		}
@@ -289,15 +289,16 @@ func (s *Starrs) updateInvalidRootFolders(
 	return s.log.Translate("Updated %d rows in table %s.", rows, column.Table), nil
 }
 
+//nolint:cyclop
 func (s *Starrs) updateRootFolder(appTable AppTable, sql *sqlConn, oldPath, newPath string) (string, error) {
 	counts, tables, err := s.getDBCounts(appTable, sql)
 	if err != nil {
 		return "", err
 	}
 
-	wr.EventsEmit(s.ctx, "DBitemTotals", counts)
+	s.emit("DBitemTotals", counts)
 
-	_, err = sql.Update("RootFolders", "Path", newPath, fmt.Sprintf("Path='%s'", oldPath))
+	_, err = sql.UpdateWhere("RootFolders", "Path", newPath, "Path", oldPath)
 	if err != nil {
 		var sqlErr *sqlite.Error
 		if !errors.As(err, &sqlErr) {
@@ -312,7 +313,7 @@ func (s *Starrs) updateRootFolder(appTable AppTable, sql *sqlConn, oldPath, newP
 			return "", sqlErr
 		}
 		// Merging them. Delete the old path now.
-		if _, err := sql.Delete("RootFolders", fmt.Sprintf("Path='%s'", oldPath)); err != nil {
+		if _, err := sql.DeleteWhere("RootFolders", "Path", oldPath); err != nil {
 			return "", err
 		}
 	}
@@ -321,13 +322,23 @@ func (s *Starrs) updateRootFolder(appTable AppTable, sql *sqlConn, oldPath, newP
 	msg.WriteString(s.log.Translate("Success! Changed Root Folder from '%s' to '%s'.", oldPath, newPath))
 
 	for table, items := range tables {
-		rows, err := s.updateFilesRootFolder(sql, items, table, trailingSlash(oldPath), newPath)
+		rows, err := s.updateFilesRootFolder(sql, items, table, oldPath, newPath)
 		if err != nil {
 			return "", err
 		}
 
 		msg.WriteString(" ")
 		msg.WriteString(s.log.Translate("Updated %d rows in table %s.", rows, table.Table))
+	}
+
+	relRows, err := s.rewriteRelativePaths(sql, oldPath, newPath)
+	if err != nil {
+		return "", err
+	}
+
+	if relRows > 0 {
+		msg.WriteString(" ")
+		msg.WriteString(s.log.Translate("Updated %d rows in table %s.", relRows, "RelativePath"))
 	}
 
 	return msg.String(), nil
@@ -369,16 +380,15 @@ func (s *Starrs) updateFilesRootFolder(
 
 	for _, entry := range files {
 		counter++
-		wr.EventsEmit(s.ctx, "DBfileCount", map[string]int64{table.Table: counter})
+		s.emit("DBfileCount", map[string]int64{table.Table: counter})
 
-		if !strings.HasPrefix(entry.Path, oldPath) {
+		update, ok := rewriteRootPath(entry.Path, oldPath, newPath)
+		if !ok {
 			s.log.Debugf("Skipping path (wrong prefix): %s", entry.Path)
 			continue
 		}
 
-		update := strings.Replace(entry.Path, oldPath, newPath, 1)
-
-		rep, err := sql.Update(table.Table, table.Column, update, "Id="+fmt.Sprint(entry.ID))
+		rep, err := sql.UpdateByID(table.Table, table.Column, update, entry.ID)
 		if err != nil {
 			return 0, err
 		}
@@ -448,7 +458,7 @@ func itemInRoot(item string, folders []string) ([]string, bool) {
 	found := false
 
 	for _, folder := range folders {
-		if strings.HasPrefix(item, trailingSlash(folder)) {
+		if pathInRoot(item, folder) {
 			dirs = append(dirs, folder)
 			found = true
 		}
@@ -457,12 +467,115 @@ func itemInRoot(item string, folders []string) ([]string, bool) {
 	return dirs, found
 }
 
-func trailingSlash(str string) string {
-	if strings.HasSuffix(str, "/") || strings.HasSuffix(str, `\`) {
-		return str
+func (s *Starrs) emit(event string, data any) {
+	if s == nil || s.ctx == nil {
+		return
 	}
 
-	return str + pickSlash(str)
+	wr.EventsEmit(s.ctx, event, data)
+}
+
+func (s *Starrs) rewriteRelativePaths(sql *sqlConn, oldPath, newPath string) (int64, error) {
+	oldSlash := pickSlash(oldPath)
+	newSlash := pickSlash(newPath)
+	if oldSlash == newSlash {
+		return 0, nil
+	}
+
+	ctx := s.ctx
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
+	tables, err := sql.RelativePathTables(ctx)
+	if err != nil {
+		return 0, err
+	}
+
+	var rowsAffected int64
+
+	for _, table := range tables {
+		rows, err := sql.GetEntries(ctx, &TableColumn{Table: table, Column: "RelativePath", Name: `""`})
+		if err != nil {
+			return rowsAffected, err
+		}
+
+		for _, entry := range rows {
+			if !strings.Contains(entry.Path, oldSlash) {
+				continue
+			}
+
+			update := strings.ReplaceAll(entry.Path, oldSlash, newSlash)
+			rep, err := sql.UpdateByID(table, "RelativePath", update, entry.ID)
+			if err != nil {
+				return rowsAffected, err
+			}
+
+			c, _ := rep.RowsAffected()
+			rowsAffected += c
+		}
+	}
+
+	return rowsAffected, nil
+}
+
+func slashNorm(path string) string {
+	return strings.ReplaceAll(path, `\`, `/`)
+}
+
+func trimSlash(path string) string {
+	return strings.TrimRight(path, `/\`)
+}
+
+func convertSlashes(path, slash string) string {
+	return strings.ReplaceAll(slashNorm(path), `/`, slash)
+}
+
+func pathInRoot(item, folder string) bool {
+	itemN := slashNorm(item)
+	folderN := slashNorm(trimSlash(folder))
+	if folderN == "" {
+		return false
+	}
+
+	return itemN == folderN || strings.HasPrefix(itemN, folderN+"/")
+}
+
+func rewriteRootPath(path, oldPath, newPath string) (string, bool) {
+	if !pathInRoot(path, oldPath) {
+		return "", false
+	}
+
+	oldN := slashNorm(trimSlash(oldPath))
+	pathN := slashNorm(path)
+	newSlash := pickSlash(newPath)
+	newTrim := convertSlashes(trimSlash(newPath), newSlash)
+	keepSlash := strings.HasSuffix(path, "/") || strings.HasSuffix(path, `\`)
+
+	if pathN == oldN {
+		if keepSlash {
+			return newTrim + newSlash, true
+		}
+
+		return newTrim, true
+	}
+
+	rest := strings.TrimPrefix(pathN, oldN+"/")
+	rest = strings.ReplaceAll(rest, `/`, newSlash)
+
+	return newTrim + newSlash + rest, true
+}
+
+func joinPath(dir, base string) string {
+	if dir == "" {
+		return base
+	}
+
+	if strings.HasSuffix(dir, "/") || strings.HasSuffix(dir, `\`) {
+		return dir + base
+	}
+
+	return dir + pickSlash(dir) + base
 }
 
 func pickSlash(str string) string {

@@ -49,7 +49,7 @@ func (a *App) RemoveInstance(idx int, starrApp string) (*SavedInstance, error) {
 	settings := a.config.Settings()
 	app := settings.Instances[starrApp]
 
-	if idx > len(app) {
+	if idx < 0 || idx >= len(app) {
 		return &SavedInstance{
 			Msg:  a.log.Translate("Provided %s instance %d does not exist", starrApp, idx),
 			List: app,

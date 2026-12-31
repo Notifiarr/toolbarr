@@ -205,7 +205,7 @@
         <InputGroup>
           <Button color="info" disabled>{$_("instances.NewRoot")}</Button>
           <Input disabled={updating} bind:value={newPath} type="select">
-            {#each info.RootFolders as rf} <option value={rf}>{rf}</option> {/each}
+            {#each info.RootFolders as rf} <option value={rf.endsWith("/") || rf.endsWith("\\") ? rf : rf + ($app.IsWindows ? "\\" : "/")}>{rf}</option> {/each}
           </Input>
         </InputGroup>
       {/if}

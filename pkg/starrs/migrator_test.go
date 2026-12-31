@@ -1,0 +1,239 @@
+package starrs
+
+import (
+	"context"
+	"database/sql"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/Notifiarr/toolbarr/pkg/logs"
+	"github.com/jmoiron/sqlx"
+	_ "modernc.org/sqlite"
+)
+
+func TestRewriteRootPathPrefixAndSlash(t *testing.T) {
+	t.Parallel()
+
+	got, ok := rewriteRootPath(`F:\Films\Die Hard`, `F:\Films\`, `/mnt/films/`)
+	if !ok {
+		t.Fatal("expected windows movie path to rewrite")
+	}
+
+	if got != "/mnt/films/Die Hard" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestRewriteRootPathWithoutTrailingSlash(t *testing.T) {
+	t.Parallel()
+
+	got, ok := rewriteRootPath(`F:\Films`, `F:\Films\`, `/mnt/films/`)
+	if !ok {
+		t.Fatal("expected root folder path without trailing slash to rewrite")
+	}
+
+	if got != "/mnt/films" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestRewriteRootPathSimilarPrefix(t *testing.T) {
+	t.Parallel()
+
+	if _, ok := rewriteRootPath("/data/tv2/Show", "/data/tv", "/mnt/tv"); ok {
+		t.Fatal("similar prefix /data/tv2 must not match /data/tv")
+	}
+}
+
+func TestPathInRootMixedSeparators(t *testing.T) {
+	t.Parallel()
+
+	if !pathInRoot(`F:/Films/Die Hard`, `F:\Films\`) {
+		t.Fatal("mixed separators should still match the root")
+	}
+}
+
+func TestJoinPathAddsSeparator(t *testing.T) {
+	t.Parallel()
+
+	if got := joinPath("/mnt/films", "Die Hard"); got != "/mnt/films/Die Hard" {
+		t.Fatalf("got %q", got)
+	}
+
+	if got := joinPath("/mnt/films/", "Die Hard"); got != "/mnt/films/Die Hard" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestUpdateRootFolderRewritesRadarrPaths(t *testing.T) {
+	dbPath := writeRadarrFixture(t)
+	starrs := &Starrs{log: logs.New()}
+	sql, err := starrs.newSQL(&AppConfig{DBPath: dbPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sql.Close()
+
+	msg, err := starrs.updateRootFolder(AppTables("Radarr"), sql, `F:\Films\`, `/mnt/films/`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if msg == "" {
+		t.Fatal("expected a result message")
+	}
+
+	assertQuery(t, sql.conn, `SELECT Path FROM RootFolders WHERE Id=1`, `/mnt/films/`)
+	assertQuery(t, sql.conn, `SELECT Path FROM Movies WHERE Id=1`, `/mnt/films/Die Hard`)
+	assertQuery(t, sql.conn, `SELECT RootFolderPath FROM ImportLists WHERE Id=1`, `/mnt/films`)
+	assertQuery(t, sql.conn, `SELECT RootFolderPath FROM Collections WHERE Id=1`, `/mnt/films`)
+	assertQuery(t, sql.conn, `SELECT RelativePath FROM MovieFiles WHERE Id=1`, `Season/Die Hard.mkv`)
+}
+
+func TestUpdateRootFolderLeavesSimilarRootAlone(t *testing.T) {
+	dbPath := writeRadarrFixture(t)
+	starrs := &Starrs{log: logs.New()}
+	sql, err := starrs.newSQL(&AppConfig{DBPath: dbPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sql.Close()
+
+	if _, err := sql.conn.Exec(`INSERT INTO Movies (Id, Path) VALUES (2, 'F:\Films2\Other')`); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := starrs.updateRootFolder(AppTables("Radarr"), sql, `F:\Films\`, `/mnt/films/`); err != nil {
+		t.Fatal(err)
+	}
+
+	assertQuery(t, sql.conn, `SELECT Path FROM Movies WHERE Id=2`, `F:\Films2\Other`)
+}
+
+func writeRadarrFixture(t *testing.T) string {
+	t.Helper()
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, "radarr.db")
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	stmts := []string{
+		`CREATE TABLE RootFolders (Id INTEGER PRIMARY KEY, Path TEXT UNIQUE)`,
+		`CREATE TABLE Movies (Id INTEGER PRIMARY KEY, Path TEXT)`,
+		`CREATE TABLE ImportLists (Id INTEGER PRIMARY KEY, Name TEXT, RootFolderPath TEXT)`,
+		`CREATE TABLE Collections (Id INTEGER PRIMARY KEY, Title TEXT, RootFolderPath TEXT)`,
+		`CREATE TABLE MovieFiles (Id INTEGER PRIMARY KEY, RelativePath TEXT)`,
+		`CREATE TABLE Config (Key TEXT UNIQUE, Value TEXT)`,
+		`INSERT INTO RootFolders (Id, Path) VALUES (1, 'F:\Films\')`,
+		`INSERT INTO Movies (Id, Path) VALUES (1, 'F:\Films\Die Hard')`,
+		`INSERT INTO ImportLists (Id, Name, RootFolderPath) VALUES (1, 'list', 'F:\Films')`,
+		`INSERT INTO Collections (Id, Title, RootFolderPath) VALUES (1, 'col', 'F:\Films')`,
+		`INSERT INTO MovieFiles (Id, RelativePath) VALUES (1, 'Season\Die Hard.mkv')`,
+	}
+
+	for _, stmt := range stmts {
+		if _, err := db.Exec(stmt); err != nil {
+			t.Fatalf("%s: %v", stmt, err)
+		}
+	}
+
+	return path
+}
+
+func assertQuery(t *testing.T, db *sqlx.DB, query, want string) {
+	t.Helper()
+
+	var got string
+	if err := db.QueryRow(query).Scan(&got); err != nil {
+		t.Fatal(err)
+	}
+
+	if got != want {
+		t.Fatalf("%s: got %q want %q", query, got, want)
+	}
+}
+
+func TestValidIdent(t *testing.T) {
+	t.Parallel()
+
+	if !validIdent("RootFolders") || validIdent("Root;Folders") || validIdent("") {
+		t.Fatal("identifier validation failed")
+	}
+}
+
+func TestUpdateRootFolderOnLeftoverRadarrDB(t *testing.T) {
+	src := os.Getenv("TOOLBARR_RADARR_DB")
+	if src == "" {
+		src = filepath.Join("..", "..", "893-059-1d2__radarr.db")
+	}
+
+	if _, err := os.Stat(src); err != nil {
+		t.Skip("leftover Radarr fixture is not present")
+	}
+
+	dst := filepath.Join(t.TempDir(), "radarr.db")
+	in, err := os.ReadFile(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := os.WriteFile(dst, in, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	starrs := &Starrs{log: logs.New()}
+	sqlConn, err := starrs.newSQL(&AppConfig{DBPath: dst})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sqlConn.Close()
+
+	if _, err := starrs.updateRootFolder(AppTables("Radarr"), sqlConn, `F:\Films\`, `/mnt/films/`); err != nil {
+		t.Fatal(err)
+	}
+
+	assertQuery(t, sqlConn.conn, `SELECT Path FROM RootFolders WHERE Path='/mnt/films/'`, `/mnt/films/`)
+
+	var leftover int
+	err = sqlConn.conn.QueryRow(
+		`SELECT COUNT(1) FROM ImportLists WHERE RootFolderPath LIKE 'F:%'`,
+	).Scan(&leftover)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if leftover != 0 {
+		t.Fatalf("import lists still have Windows roots: %d", leftover)
+	}
+}
+
+func TestRelativePathTablesFindsMovieFiles(t *testing.T) {
+	dbPath := writeRadarrFixture(t)
+	starrs := &Starrs{log: logs.New()}
+	sql, err := starrs.newSQL(&AppConfig{DBPath: dbPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sql.Close()
+
+	tables, err := sql.RelativePathTables(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	found := false
+	for _, table := range tables {
+		if table == "MovieFiles" {
+			found = true
+		}
+	}
+
+	if !found {
+		t.Fatalf("MovieFiles missing from %v", tables)
+	}
+}

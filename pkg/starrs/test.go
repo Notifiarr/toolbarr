@@ -194,7 +194,7 @@ func (i *instance) testSonarr() (*instanceTest, error) {
 }
 
 func (i *instance) testWhisparr() (*instanceTest, error) {
-	status, err := radarr.New(i.Config).GetSystemStatusContext(i.ctx)
+	status, err := sonarr.New(i.Config).GetSystemStatusContext(i.ctx)
 	if err != nil {
 		return nil, err
 	}
