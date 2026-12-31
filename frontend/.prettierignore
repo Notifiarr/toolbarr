@@ -1,0 +1,7 @@
+dist
+node_modules
+wailsjs
+src/assets
+src/libs/locale
+src/style.css
+package-lock.json

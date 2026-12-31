@@ -1,18 +1,22 @@
 <script lang="ts">
-  import { Badge, Input, Tooltip } from "@sveltestrap/sveltestrap"
+  import { Badge, Input, Tooltip } from '@sveltestrap/sveltestrap'
 
   export let updating: boolean
-  export let id: string|number
-  export let selected: {[key: string]: boolean}
+  export let id: string | number
+  export let selected: { [key: string]: boolean }
   export let item: any = undefined
 
   let link: HTMLElement
 </script>
 
-<tr class={selected[id]?"bg-secondary":""}>
+<tr class={selected[id] ? 'bg-secondary' : ''}>
   <td class="p-0">
     <div class="switch">
-      <Input disabled={updating} invalid={selected[id]} type="switch" bind:checked={selected[id]}/>
+      <Input
+        disabled={updating}
+        invalid={selected[id]}
+        type="switch"
+        bind:checked={selected[id]} />
     </div>
   </td>
   <td class="d-none d-md-table-cell">{id}</td>
@@ -20,7 +24,8 @@
   {#if item && (item.listType || (item.protocol && item.implementation))}
     <td class="d-none d-sm-table-cell">
       <Tooltip target={link}>
-        {item.listType?item.listType:item.protocol} {item.infoLink?item.infoLink:''}
+        {item.listType ? item.listType : item.protocol}
+        {item.infoLink ? item.infoLink : ''}
       </Tooltip>
       <span bind:this={link}>
         <Badge color="info">
@@ -34,7 +39,7 @@
     </td>
   {/if}
 
-  <slot/>
+  <slot />
 </tr>
 
 <style>
