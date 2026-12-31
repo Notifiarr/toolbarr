@@ -78,7 +78,7 @@ func NowWithContext(ctx context.Context, update *Command) (string, error) {
 
 	update.Printf("[Update] Triggering Restart: %s %s", update.Path, strings.Join(update.Args, " "))
 
-	if err := exec.CommandContext(ctx, update.Path, update.Args...).Start(); err != nil { //nolint:gosec
+	if err := exec.Command(update.Path, update.Args...).Start(); err != nil { //nolint:gosec
 		return backupFile, fmt.Errorf("executing restart command %w", err)
 	}
 
