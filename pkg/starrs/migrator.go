@@ -475,6 +475,10 @@ func (s *Starrs) emit(event string, data any) {
 	wr.EventsEmit(s.ctx, event, data)
 }
 
+// rewriteRelativePaths converts RelativePath separators to the destination style.
+// These values are relative, so they are not rewritten by the root-prefix pass.
+// The old root is unused: a Windows root stored as F:/Films/ still needs '\'
+// converted when the destination is Linux.
 func (s *Starrs) rewriteRelativePaths(sql *sqlConn, _, newPath string) (int64, error) {
 	newSlash := pickSlash(newPath)
 	otherSlash := `/`
@@ -519,14 +523,18 @@ func (s *Starrs) rewriteRelativePaths(sql *sqlConn, _, newPath string) (int64, e
 	return rowsAffected, nil
 }
 
+// slashNorm rewrites '\' to '/' so Windows, Linux, and mixed paths can be compared.
 func slashNorm(path string) string {
 	return strings.ReplaceAll(path, `\`, `/`)
 }
 
+// convertSlashes rewrites every separator in path to slash.
 func convertSlashes(path, slash string) string {
 	return strings.ReplaceAll(slashNorm(path), `/`, slash)
 }
 
+// rootPrefix returns a slash-normalized root without a trailing separator.
+// The POSIX root stays "/", because trimming it would otherwise produce "".
 func rootPrefix(path string) string {
 	normalized := slashNorm(path)
 	trimmed := strings.TrimRight(normalized, "/")
@@ -537,6 +545,9 @@ func rootPrefix(path string) string {
 	return trimmed
 }
 
+// pathInRoot reports whether item is the root itself or a child of folder.
+// Comparison ignores slash style and a trailing separator, and "/tv" does not
+// match "/tv2".
 func pathInRoot(item, folder string) bool {
 	itemN := slashNorm(item)
 	folderN := rootPrefix(folder)
@@ -551,6 +562,9 @@ func pathInRoot(item, folder string) bool {
 	return itemN == folderN || strings.HasPrefix(itemN, folderN+"/")
 }
 
+// rewriteRootPath replaces oldPath with newPath when path is inside oldPath.
+// The rewritten value uses newPath's slash style. RootFolderPath rows that
+// omitted a trailing slash keep that shape; child paths keep the remainder.
 func rewriteRootPath(path, oldPath, newPath string) (string, bool) {
 	if !pathInRoot(path, oldPath) {
 		return "", false
@@ -562,6 +576,7 @@ func rewriteRootPath(path, oldPath, newPath string) (string, bool) {
 	newPrefix := rootPrefix(newPath)
 	keepSlash := strings.HasSuffix(path, "/") || strings.HasSuffix(path, `\`)
 
+	// Exact root match, used by ImportLists and Collections RootFolderPath.
 	if pathN == oldN {
 		if keepSlash && newPrefix != "/" {
 			return convertSlashes(newPrefix, newSlash) + newSlash, true
@@ -585,6 +600,7 @@ func rewriteRootPath(path, oldPath, newPath string) (string, bool) {
 	return convertSlashes(newPrefix, newSlash) + newSlash + rest, true
 }
 
+// joinPath appends base to dir, inserting a separator when dir does not already end with one.
 func joinPath(dir, base string) string {
 	if dir == "" {
 		return base
@@ -597,6 +613,8 @@ func joinPath(dir, base string) string {
 	return dir + pickSlash(dir) + base
 }
 
+// pickSlash returns the separator style used by str. POSIX paths win when the
+// string starts with '/', otherwise the more common slash in the string wins.
 func pickSlash(str string) string {
 	if len(str) == 0 || str[0] == '/' {
 		return "/"

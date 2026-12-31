@@ -55,6 +55,7 @@ func sqliteDSN(path string) string {
 	return path + "?_pragma=busy_timeout(5000)"
 }
 
+// validIdent reports whether name is a safe SQLite identifier for table or column use.
 func validIdent(name string) bool {
 	if name == "" {
 		return false
@@ -69,6 +70,7 @@ func validIdent(name string) bool {
 	return true
 }
 
+// UpdateByID sets one column on the row with the given Id.
 func (s *sqlConn) UpdateByID(table, column, val string, rowID uint64) (sql.Result, error) {
 	if !validIdent(table) || !validIdent(column) {
 		return nil, fmt.Errorf("invalid table or column: %s.%s", table, column)
@@ -80,6 +82,7 @@ func (s *sqlConn) UpdateByID(table, column, val string, rowID uint64) (sql.Resul
 	return s.conn.Exec(query, val, rowID)
 }
 
+// UpdateWhere sets one column on rows matching whereCol = whereVal.
 func (s *sqlConn) UpdateWhere(table, column, val, whereCol, whereVal string) (sql.Result, error) {
 	if !validIdent(table) || !validIdent(column) || !validIdent(whereCol) {
 		return nil, fmt.Errorf("invalid table or column: %s.%s", table, column)
@@ -91,6 +94,7 @@ func (s *sqlConn) UpdateWhere(table, column, val, whereCol, whereVal string) (sq
 	return s.conn.Exec(query, val, whereVal)
 }
 
+// DeleteWhere deletes rows matching whereCol = whereVal.
 func (s *sqlConn) DeleteWhere(table, whereCol, whereVal string) (sql.Result, error) {
 	if !validIdent(table) || !validIdent(whereCol) {
 		return nil, fmt.Errorf("invalid table or column: %s.%s", table, whereCol)
@@ -102,6 +106,7 @@ func (s *sqlConn) DeleteWhere(table, whereCol, whereVal string) (sql.Result, err
 	return s.conn.Exec(query, whereVal)
 }
 
+// TableHasColumn reports whether table contains column.
 func (s *sqlConn) TableHasColumn(ctx context.Context, table, column string) (bool, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -138,6 +143,8 @@ func (s *sqlConn) TableHasColumn(ctx context.Context, table, column string) (boo
 	return false, rows.Err()
 }
 
+// RelativePathTables returns every table that has a RelativePath column.
+// Older databases may omit some of those tables, so discovery is schema-based.
 func (s *sqlConn) RelativePathTables(ctx context.Context) ([]string, error) {
 	if ctx == nil {
 		ctx = context.Background()
