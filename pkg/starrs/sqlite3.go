@@ -182,17 +182,21 @@ func (s *sqlConn) Recyclebin(ctx context.Context) (string, error) {
 }
 
 func (s *sqlConn) UpdateRecyclebin(ctx context.Context, path string) (int64, error) {
-	query := "INSERT INTO Config (Key, Value) VALUES ('recyclebin', ?) ON CONFLICT(Key) DO UPDATE SET Value = ?"
-	args := []any{path, path}
-
 	if path == "" {
-		query = "DELETE FROM Config WHERE Key='recyclebin'"
-		args = nil
+		rows, err := s.DeleteWhere("Config", "Key", "recyclebin")
+		if err != nil {
+			return 0, err
+		}
+
+		count, _ := rows.RowsAffected()
+
+		return count, nil
 	}
 
+	query := "INSERT INTO Config (Key, Value) VALUES ('recyclebin', ?) ON CONFLICT(Key) DO UPDATE SET Value = ?"
 	s.log.Debugf("Running Query: %s", query)
 
-	rows, err := s.conn.ExecContext(ctx, query, args...)
+	rows, err := s.conn.ExecContext(ctx, query, path, path)
 	if err != nil {
 		return 0, fmt.Errorf("%s: %w", query, err)
 	}
@@ -202,12 +206,7 @@ func (s *sqlConn) UpdateRecyclebin(ctx context.Context, path string) (int64, err
 	return count, nil
 }
 
-// ItemPaths returns the ID=>Path mapping from any table.
-func (s *sqlConn) ItemPaths(ctx context.Context, table, column string) (map[int64]string, error) {
-	return s.RowsIDString(ctx, "SELECT Id, "+column+" FROM "+table)
-}
-
-// ItemPaths returns the ID=>Path mapping from any table.
+// GetEntries returns Id, name, and path rows from a migrator table.
 func (s *sqlConn) GetEntries(ctx context.Context, tcd *TableColumn) ([]*Entry, error) {
 	if ctx == nil {
 		ctx = context.Background()
@@ -235,40 +234,6 @@ func (s *sqlConn) GetEntries(ctx context.Context, tcd *TableColumn) ([]*Entry, e
 		}
 
 		output = append(output, &row)
-	}
-
-	return output, nil
-}
-
-// TableCount returns the row count for a table.
-func (s *sqlConn) TableCount(ctx context.Context, table string) (int64, error) {
-	return s.RowInt64(ctx, "SELECT count(1) FROM "+table)
-}
-
-// RowsIDString returns 2 columns from N rows as a map of ID (int64) => item (string).
-func (s *sqlConn) RowsIDString(ctx context.Context, sql string) (map[int64]string, error) {
-	output := make(map[int64]string)
-
-	rows, err := s.conn.QueryContext(ctx, sql)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", sql, err)
-	}
-	defer rows.Close()
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("%s: %w", sql, err)
-	}
-
-	for rows.Next() {
-		row := struct {
-			ID  int64
-			Col string
-		}{}
-		if err := rows.Scan(&row.ID, &row.Col); err != nil {
-			return nil, fmt.Errorf("%s: %w", sql, err)
-		}
-
-		output[row.ID] = row.Col
 	}
 
 	return output, nil
@@ -322,28 +287,4 @@ func (s *sqlConn) RowString(ctx context.Context, sql string) (string, error) {
 	}
 
 	return "", nil
-}
-
-// RowInt64 returns 1 column from 1 row as an Int64.
-func (s *sqlConn) RowInt64(ctx context.Context, sql string) (int64, error) {
-	rows, err := s.conn.QueryContext(ctx, sql)
-	if err != nil {
-		return 0, fmt.Errorf("%s: %w", sql, err)
-	}
-	defer rows.Close()
-
-	if err := rows.Err(); err != nil {
-		return 0, fmt.Errorf("%s: %w", sql, err)
-	}
-
-	if rows.Next() {
-		var i int64
-		if err := rows.Scan(&i); err != nil {
-			return 0, fmt.Errorf("%s: %w", sql, err)
-		}
-
-		return i, nil
-	}
-
-	return 0, nil
 }
