@@ -12,9 +12,9 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "@fortawesome/free-brands-svg-icons": "6.5.2",
-    "@fortawesome/free-regular-svg-icons": "6.5.2",
-    "@fortawesome/free-solid-svg-icons": "6.5.2",
+    "@fortawesome/free-brands-svg-icons": "6.7.2",
+    "@fortawesome/free-regular-svg-icons": "6.7.2",
+    "@fortawesome/free-solid-svg-icons": "6.7.2",
     "@sveltejs/vite-plugin-svelte": "3.1.2",
     "@sveltestrap/sveltestrap": "6.2.8",
     "@tsconfig/svelte": "5.0.9",
