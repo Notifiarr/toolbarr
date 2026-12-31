@@ -66,7 +66,7 @@ func (a *App) Version() Version {
 		BuildDate: version.BuildDate,
 		GoVersion: runtime.Version(),
 		Started:   version.Started.Round(time.Second).String(),
-		Info: Info{
+		Info: Info{ //nolint:modernize
 			Title:     mnd.Title,
 			Name:      mnd.Name,
 			IsWindows: mnd.IsWindows,

@@ -3,6 +3,7 @@ package config
 import (
 	"encoding/gob"
 	"fmt"
+	"maps"
 	"os"
 
 	"github.com/Notifiarr/toolbarr/pkg/logs"
@@ -101,13 +102,8 @@ func (s *Settings) copy() *Settings {
 	settings.Instance = make(map[string]int)
 	settings.Instances = s.Instances.Copy()
 
-	for k, v := range s.Hide {
-		settings.Hide[k] = v
-	}
-
-	for k, v := range s.Instance {
-		settings.Instance[k] = v
-	}
+	maps.Copy(settings.Hide, s.Hide)
+	maps.Copy(settings.Instance, s.Instance)
 
 	return &settings
 }

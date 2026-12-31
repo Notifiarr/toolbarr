@@ -95,7 +95,7 @@ func (i *Input) newConfig(settings *Settings) *Config {
 	if settings == nil {
 		settings = &Settings{
 			File: i.File,
-			LogConfig: logs.LogConfig{
+			LogConfig: logs.LogConfig{ //nolint:modernize
 				Name:  i.Name,
 				Path:  filepath.Join(home, "."+i.Name),
 				Size:  4,
@@ -103,7 +103,7 @@ func (i *Input) newConfig(settings *Settings) *Config {
 				Files: 10,
 				Lang:  language.English.String(),
 			},
-			Default: Default{
+			Default: Default{ //nolint:modernize
 				Instance: map[string]int{
 					starr.Lidarr.String():   0,
 					starr.Prowlarr.String(): 0,
