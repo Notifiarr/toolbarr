@@ -1,13 +1,13 @@
-<script context="module" lang="ts">
-  import type { StarrApp } from "/src/libs/config"
-  import type { ComponentType } from "svelte"
-  import appProfiles from "../AppProfiles.svelte"
-  import indexers from "../Indexers.svelte"
-  import downloadClients from "../DownloadClients.svelte"
-  import importLists from "../ImportLists.svelte"
-  import customFilters from "../CustomFilters.svelte"
-  import blockList from "../BlockLists.svelte"
-  import qualityProfiles from "../QualityProfiles.svelte"
+<script module lang="ts">
+  import type { StarrApp } from '/src/libs/config'
+  import type { Component } from 'svelte'
+  import appProfiles from '../AppProfiles.svelte'
+  import indexers from '../Indexers.svelte'
+  import downloadClients from '../DownloadClients.svelte'
+  import importLists from '../ImportLists.svelte'
+  import customFilters from '../CustomFilters.svelte'
+  import blockList from '../BlockLists.svelte'
+  import qualityProfiles from '../QualityProfiles.svelte'
   import {
     AppProfiles,
     Indexers,
@@ -16,38 +16,44 @@
     CustomFilters,
     BlockList,
     QualityProfiles,
-  } from "/wailsjs/go/starrs/Starrs"
+  } from '/wailsjs/go/starrs/Starrs'
 
   export type Tab = {
     data?: (instance: any) => Promise<any>
-    pageData?: (instance: any, pageSize: number, page: number, sortKey: string, sortDir: string) => Promise<any>
+    pageData?: (
+      instance: any,
+      pageSize: number,
+      page: number,
+      sortKey: string,
+      sortDir: string,
+    ) => Promise<any>
     id: string
-    component?: ComponentType
+    component?: Component
   }
 
   // All apps have these tabs.
   const commonTabs: Tab[] = [
-    { data: Indexers, id: "Indexers", component: indexers },
-    { data: Downloaders, id: "DownloadClients", component: downloadClients }
+    { data: Indexers, id: 'Indexers', component: indexers },
+    { data: Downloaders, id: 'DownloadClients', component: downloadClients },
   ]
 
   // Everything but Prowlarr.
   const starrTabs = commonTabs.concat([
-    { pageData: BlockList, id: "BlockLists", component: blockList },
-    { data: QualityProfiles, id: "QualityProfiles", component: qualityProfiles },
-    { data: ImportLists, id: "ImportLists", component: importLists },
+    { pageData: BlockList, id: 'BlockLists', component: blockList },
+    { data: QualityProfiles, id: 'QualityProfiles', component: qualityProfiles },
+    { data: ImportLists, id: 'ImportLists', component: importLists },
   ])
 
   const tabs = {
-    "Lidarr": starrTabs,
-    "Prowlarr": commonTabs.concat([
-      { data: AppProfiles, id: "AppProfiles", component: appProfiles },
-      { data: CustomFilters, id: "CustomFilters", component: customFilters },
+    Lidarr: starrTabs,
+    Prowlarr: commonTabs.concat([
+      { data: AppProfiles, id: 'AppProfiles', component: appProfiles },
+      { data: CustomFilters, id: 'CustomFilters', component: customFilters },
     ]),
-    "Radarr": starrTabs,
-    "Readarr": starrTabs,
-    "Sonarr": starrTabs,
-    "Whisparr": starrTabs,
+    Radarr: starrTabs,
+    Readarr: starrTabs,
+    Sonarr: starrTabs,
+    Whisparr: starrTabs,
   }
 
   // So consumers can find the start page.
@@ -55,13 +61,21 @@
 </script>
 
 <script lang="ts">
-  export let starrApp: StarrApp
-  export let showTitle = false
-  export let updating: boolean
-  export let tab: Tab // bind this and pass in startTab.
-
-  import T, { _ } from "../../../libs/Translate.svelte"
-  import { Fade, Nav, NavItem, NavLink } from "@sveltestrap/sveltestrap"
+  import T, { _ } from '../../../libs/Translate.svelte'
+  import { Fade, Nav, NavItem, NavLink } from '@sveltestrap/sveltestrap'
+  let {
+    starrApp,
+    showTitle = false,
+    updating = $bindable(),
+    tab = $bindable(),
+    ...rest
+  }: {
+    starrApp: StarrApp
+    showTitle?: boolean
+    updating: boolean
+    tab: Tab
+    [key: string]: any
+  } = $props()
 
   function changeTab(e: MouseEvent, newTab: Tab) {
     e.preventDefault()
@@ -70,12 +84,12 @@
 </script>
 
 <div id="container">
-  <Nav {...$$props}>
+  <Nav {...rest}>
     <Fade isOpen={showTitle}>
       <NavItem>
         <NavLink class="title" disabled>
           <h6 class="text-center text-primary">
-            <strong> &nbsp; <T id="instances.AppMenu" {starrApp}/> &nbsp; </strong>
+            <strong> &nbsp; <T id="instances.AppMenu" {starrApp} /> &nbsp; </strong>
           </h6>
         </NavLink>
       </NavItem>
@@ -83,8 +97,14 @@
 
     {#each tabs[starrApp] as thisTab}
       <NavItem>
-        <NavLink class="nav-link" active={tab == thisTab} on:click={(e) => {changeTab(e, thisTab)}} href="/">
-          {@html $_("instances."+thisTab.id)}
+        <NavLink
+          class="nav-link"
+          active={tab == thisTab}
+          onclick={e => {
+            changeTab(e, thisTab)
+          }}
+          href="/">
+          {@html $_('instances.' + thisTab.id)}
         </NavLink>
       </NavItem>
     {/each}

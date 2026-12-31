@@ -1,17 +1,26 @@
 <script lang="ts">
-  export let form: any
-  export let isOpen = false
-  export let id: number | string
-  export let name: string
-  export let idx: number|string
-  export let info: any
-  export let str: string
-  export let disabled = ""
-  export let closeButton = $_("words.Close")
-  export let callback: VoidFunction|undefined = undefined
-
-  import { _ } from "/src/libs/Translate.svelte"
-  import { Badge, Button, Modal, ModalBody, ModalFooter, ModalHeader } from "@sveltestrap/sveltestrap"
+  import { _ } from '/src/libs/Translate.svelte'
+  import {
+    Badge,
+    Button,
+    Modal,
+    ModalBody,
+    ModalFooter,
+    ModalHeader,
+  } from '@sveltestrap/sveltestrap'
+  let {
+    form = $bindable(),
+    isOpen = $bindable(false),
+    id,
+    name,
+    idx,
+    info = $bindable(),
+    str = $bindable(),
+    disabled = '',
+    closeButton = $_('words.Close'),
+    callback = undefined,
+    children = undefined,
+  } = $props()
 
   function reset(e: MouseEvent) {
     e.preventDefault()
@@ -24,34 +33,39 @@
   }
 
   function onkeydown(e: KeyboardEvent) {
-    if (e.key == "Escape") if (isOpen) e.preventDefault()
+    if (e.key == 'Escape') if (isOpen) e.preventDefault()
   }
 
   function onkeyup(e: KeyboardEvent) {
-    if (e.key == "Escape") isOpen = false
+    if (e.key == 'Escape') isOpen = false
   }
 </script>
 
-<svelte:window on:keyup={onkeyup} on:keydown={onkeydown}/>
+<svelte:window {onkeyup} {onkeydown} />
 
-<Modal body size="lg" scrollable isOpen={isOpen}>
-  <ModalHeader toggle={toggle}>
-    <Badge color="info">{id}</Badge> {name}
+<Modal body size="lg" scrollable {isOpen}>
+  <ModalHeader {toggle}>
+    <Badge color="info">{id}</Badge>
+    {name}
   </ModalHeader>
 
   <ModalBody>
-    <slot></slot>
+    {@render children?.()}
   </ModalBody>
 
   <ModalFooter>
     {#if disabled}
       <p>{disabled}</p>
     {:else}
-      <Button size="sm" disabled={str==JSON.stringify(form)} color="warning" on:click={reset}>
-        {$_("words.Reset")}
+      <Button
+        size="sm"
+        disabled={str == JSON.stringify(form)}
+        color="warning"
+        onclick={reset}>
+        {$_('words.Reset')}
       </Button>
     {/if}
-    <Button size="sm" color="info" on:click={toggle}>
+    <Button size="sm" color="info" onclick={toggle}>
       {closeButton}
     </Button>
   </ModalFooter>
