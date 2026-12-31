@@ -82,6 +82,10 @@ jobs:
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
           echo "revision=${REVISION}" >> $GITHUB_OUTPUT
 
+      - name: Build macOS
+        if: runner.os == 'macOS' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/unstable')
+        run: wails build -m -trimpath -platform darwin/universal -webview2 embed -ldflags='${{ env.VERSION_LDFLAGS }}'
+
       - name: Import signing certificate and notary credentials
         if: runner.os == 'macOS' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/unstable')
         env:
@@ -92,11 +96,9 @@ jobs:
           MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
         run: bash .github/scripts/macos_keychain.sh
 
-      - name: Build macOS
+      - name: Sign, notarize, and staple macOS DMG
         if: runner.os == 'macOS' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/unstable')
-        run: |
-          wails build -m -trimpath -platform darwin/universal -webview2 embed -ldflags='${{ env.VERSION_LDFLAGS }}'
-          build/darwin/makedmg.sh
+        run: build/darwin/makedmg.sh
 
       - name: Build Linux AMD64
         if: runner.os == 'Linux'

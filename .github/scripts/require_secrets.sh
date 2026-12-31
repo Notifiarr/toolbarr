@@ -32,9 +32,6 @@ if [ "${CHANNEL}" != main ]; then
   need MACOS_NOTARY_ISSUER_ID
   need GPG_SIGNING_KEY
   need PACKAGECLOUD_TOKEN
-fi
-
-if [ "${CHANNEL}" = unstable ]; then
   need UNSTABLE_UPLOAD_KEY
 fi
 

@@ -13,11 +13,19 @@ if [ -z "${MACOS_NOTARY_KEY:-}" ] || [ -z "${MACOS_NOTARY_KEY_ID:-}" ] || [ -z "
 fi
 
 tmp="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
-cert="${tmp}/toolbarr.p12"
-key="${tmp}/toolbarr.p8"
+secrets_dir="$(mktemp -d "${tmp}/toolbarr-sign.XXXXXX")"
+chmod 700 "${secrets_dir}"
+cert="${secrets_dir}/toolbarr.p12"
+key="${secrets_dir}/toolbarr.p8"
 keychain="${tmp}/toolbarr.keychain-db"
 profile="${MACOS_NOTARY_PROFILE_NAME:-toolbarr}"
 password="${KEYCHAIN_PASSWORD:-$(openssl rand -base64 32)}"
+
+cleanup_secrets() {
+  rm -f "${cert}" "${key}"
+  rmdir "${secrets_dir}" 2>/dev/null || true
+}
+trap cleanup_secrets EXIT
 
 # GitHub secrets are either PEM text or one-line (or wrapped) base64.
 # macOS openssl base64 -d without -A yields empty files for long lines;
@@ -32,6 +40,7 @@ write_secret() {
     echo "${envname} empty" >&2
     exit 1
   fi
+  umask 077
   if [[ "${s}" == *"BEGIN "* ]]; then
     printf '%s\n' "${s}" > "${dest}"
   else
@@ -51,6 +60,7 @@ write_secret() {
       exit 1
     fi
   fi
+  chmod 600 "${dest}"
   if [ ! -s "${dest}" ]; then
     echo "${envname} decoded to empty (${#raw} input chars)" >&2
     exit 1
@@ -60,7 +70,6 @@ write_secret() {
 
 write_secret "${cert}" MACOS_SIGN_P12 "${MACOS_SIGN_P12}"
 write_secret "${key}" MACOS_NOTARY_KEY "${MACOS_NOTARY_KEY}"
-chmod 600 "${cert}" "${key}"
 echo "p12 $(wc -c < "${cert}" | tr -d ' ') bytes ($(file -b "${cert}"))"
 echo "p8 $(wc -c < "${key}" | tr -d ' ') bytes ($(file -b "${key}"))"
 

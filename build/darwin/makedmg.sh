@@ -5,7 +5,6 @@ set -euo pipefail
 
 APP=build/bin/Toolbarr.app
 DMG=build/bin/Toolbarr.dmg
-ENTITLEMENTS=build/darwin/entitlements.plist
 
 if [ -z "${MACOS_SIGN_IDENTITY:-}" ]; then
   echo "MACOS_SIGN_IDENTITY unset" >&2
@@ -26,7 +25,6 @@ codesign --force --options runtime --timestamp \
   "${APP}/Contents/MacOS/Toolbarr"
 codesign --force --options runtime --timestamp \
   --sign "${MACOS_SIGN_IDENTITY}" \
-  --entitlements "${ENTITLEMENTS}" \
   "${APP}"
 codesign --verify --deep --strict "${APP}"
 

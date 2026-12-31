@@ -69,8 +69,8 @@ VIAddVersionKey "ProductName"     "${INFO_PRODUCTNAME}"
 !insertmacro MUI_LANGUAGE "English" # Set the Language of the installer
 
 ## The following two statements can be used to sign the installer and the uninstaller. The path to the binaries are provided in %1
-!uninstfinalize '../signexe.sh "%1"'
-!finalize '../signexe.sh "%1"'
+!uninstfinalize '../signexe.sh "%1"' = 0
+!finalize '../signexe.sh "%1"' = 0
 
 Name "${INFO_PRODUCTNAME}"
 OutFile "..\..\bin\${INFO_PROJECTNAME}.${ARCH}.installer.exe" # Name of the installer's file.
