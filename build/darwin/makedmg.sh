@@ -1,41 +1,60 @@
 #!/usr/bin/env bash
-# This file builds a standard DMG installer for macOS.
+# Sign Toolbarr.app, build Toolbarr.dmg, notarize, and staple.
 # This only works on macOS.
-###########################################
+set -euo pipefail
 
-set -e -o pipefail
+APP=build/bin/Toolbarr.app
+DMG=build/bin/Toolbarr.dmg
 
-# If we are running in GH Actions, make a new keychain and import the certificate.
-if [ -n "$APPLE_SIGNING_KEY" ]; then
-  KEYCHAIN="ios-build.keychain"
-
-  echo "==> Creating new keychain: $KEYCHAIN"
-  security create-keychain -p secret $KEYCHAIN
-
-  echo "==> Importing certificate into ${KEYCHAIN}"
-  echo "${APPLE_SIGNING_KEY}" | base64 -d | \
-    security import /dev/stdin -P '' -f pkcs12 -k $KEYCHAIN -T /usr/bin/codesign
-
-  echo "==> Unlocking keychain ${KEYCHAIN}"
-  security unlock-keychain -p secret $KEYCHAIN
-
-  echo "==> Increase keychain unlock timeout to 1 hour."
-  security set-keychain-settings -lut 3600 $KEYCHAIN
-  
-  security set-key-partition-list -S apple-tool:,apple: -s -k secret $KEYCHAIN
-
-  echo "==> Add keychain to keychain-list"
-  security list-keychains -s $KEYCHAIN
+if [ -z "${MACOS_SIGN_IDENTITY:-}" ]; then
+  echo "MACOS_SIGN_IDENTITY unset" >&2
+  exit 1
+fi
+if [ -z "${MACOS_NOTARY_PROFILE_NAME:-}" ]; then
+  echo "MACOS_NOTARY_PROFILE_NAME unset" >&2
+  exit 1
+fi
+if [ ! -d "${APP}" ]; then
+  echo "${APP} missing" >&2
+  exit 1
 fi
 
 echo "==> Signing App."
-gon build/darwin/sign.json
+codesign --force --options runtime --timestamp \
+  --sign "${MACOS_SIGN_IDENTITY}" \
+  "${APP}/Contents/MacOS/Toolbarr"
+codesign --force --options runtime --timestamp \
+  --sign "${MACOS_SIGN_IDENTITY}" \
+  "${APP}"
+codesign --verify --deep --strict "${APP}"
 
-# Creating non-notarized DMG.
+echo "==> Creating DMG."
 mkdir -p build/bin
-hdiutil create build/bin/Toolbarr.dmg -srcfolder build/bin/Toolbarr.app -ov
+hdiutil create "${DMG}" -srcfolder "${APP}" -ov
+codesign --force --timestamp --sign "${MACOS_SIGN_IDENTITY}" "${DMG}"
 
 echo "==> Notarizing DMG."
-gon build/darwin/notarize.json
+notary_args=(submit "${DMG}" --keychain-profile "${MACOS_NOTARY_PROFILE_NAME}" --wait)
+if [ -n "${KEYCHAIN_PATH:-}" ]; then
+  notary_args+=(--keychain "${KEYCHAIN_PATH}")
+fi
+xcrun notarytool "${notary_args[@]}"
+
+echo "==> Stapling DMG."
+ok=0
+for attempt in 1 2 3 4 5; do
+  if xcrun stapler staple "${DMG}"; then
+    ok=1
+    break
+  fi
+  if [ "${attempt}" -eq 5 ]; then
+    break
+  fi
+  echo "stapler attempt ${attempt} failed; waiting for Apple ticket"
+  sleep 20
+done
+if [ "${ok}" -ne 1 ]; then
+  exit 1
+fi
 
 echo "==> Finished."

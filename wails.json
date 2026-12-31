@@ -13,7 +13,7 @@
     "companyName": "Notifiarr",
     "productName": "Toolbarr",
     "productVersion": "0.1.2",
-    "copyright": "Copyright 2023-2024 Notifiarr, LLC (https://notifiarr.com)",
+    "copyright": "Copyright 2023-2026 Notifiarr, LLC (https://notifiarr.com)",
     "comments": "The starr of the show."
   },
   "runNonNativeBuildHooks": true,

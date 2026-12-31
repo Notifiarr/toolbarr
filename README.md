@@ -36,8 +36,9 @@ you can use the `About` menu to check for updates.
 **While things are under development, you can grab a copy of the Windows or macOS installer
 @ [https://unstable.golift.io/toolbarr](https://unstable.golift.io/toolbarr)**
 
-Linux users may not have great luck with the binaries provided.
-They only work on a specific version of `glibc`.
+Linux builds need WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`).
+Ubuntu 20.04 and other releases that only ship WebKitGTK 4.0 are unsupported.
+The binaries also depend on a specific `glibc`.
 Prepare to compile it yourself, but you can try installing it from the repo first:
 
 ```shell
