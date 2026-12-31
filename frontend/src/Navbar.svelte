@@ -23,6 +23,7 @@
   import Settings from '/src/Settings/Index.svelte'
   import Applogo from '/src/libs/Applogo.svelte'
   import { ToastContainer, FlatToast } from 'svelte-toasts'
+  import type { ToastProps } from 'svelte-toasts/types/common'
   import { app, conf, AllStarrs } from '/src/libs/config'
   import ConfigInput from '/src/libs/Input.svelte'
   import bgVint from '/src/assets/images/vintage-background.png'
@@ -33,12 +34,14 @@
   import liteCSS from '/src/assets/bootstrap.flatly.css?url'
   import icons from '/src/assets/bootstrap-icons.css?url'
 
-  let isOpen = false // nav open/closer tracker (mobile)
-  $: pageName = $app.Title ? $app.Title : 'Unknown'
+  let isOpen = $state(false)
+  let pageName = $derived($app.Title ? $app.Title : 'Unknown')
   // Keep dark-mode class up to date with dark config setting.
-  $: $conf.Dark
-    ? window.document.body.classList.add('dark-mode')
-    : window.document.body.classList.remove('dark-mode')
+  $effect(() => {
+    $conf.Dark
+      ? window.document.body.classList.add('dark-mode')
+      : window.document.body.classList.remove('dark-mode')
+  })
 
   function nav(newPage: string) {
     isOpen = false
@@ -69,13 +72,17 @@
 </svelte:head>
 
 <!-- This gets used by any toast from any page. -->
-<ToastContainer placement="bottom-right" let:data><FlatToast {data} /></ToastContainer>
+<ToastContainer placement="bottom-right">
+  {#snippet children({ data }: { data: ToastProps })}
+    <FlatToast {data} />
+  {/snippet}
+</ToastContainer>
 
 <!-- This if statement prevents the app from loading until the config and locale is retrieved from the backend. -->
 {#if Object.keys($conf).length > 0 && $isReady == true}
   <Navbar color="secondary" dark={$conf.Dark} expand="md py-0">
     <NavbarBrand
-      on:click={e => (
+      onclick={e => (
         (pageName = $app.Title ? $app.Title : 'Unknown'),
         e.preventDefault()
       )}>
@@ -87,14 +94,15 @@
     {#if $conf.Hide.Dark != true}
       <ConfigInput type="switch" id="Dark" notoast noreload></ConfigInput>
     {/if}
-    <NavbarToggler on:click={() => (isOpen = !isOpen)} />
+    <NavbarToggler onclick={() => (isOpen = !isOpen)} />
     <Collapse {isOpen} navbar expand="md">
       <Nav class="ms-auto" navbar>
         {#each AllStarrs as starrApp}
           {#if $conf.Hide[starrApp] != true}
-            <Tooltip target={starrApp} class="d-none d-md-block" placement="bottom"
-              >{starrApp}</Tooltip>
-            <NavLink id={starrApp} on:click={() => nav(starrApp)}>
+            <Tooltip target={starrApp} class="d-none d-md-block" placement="bottom">
+              {starrApp}
+            </Tooltip>
+            <NavLink id={starrApp} onclick={() => nav(starrApp)}>
               <Applogo size="20px" app={starrApp} />
               <span class="d-md-none">{starrApp}</span>
             </NavLink>
@@ -109,21 +117,19 @@
             <DropdownMenu end>
               <DropdownItem
                 active={pageName == 'Settings'}
-                on:click={() => nav('Settings')}>
+                onclick={() => nav('Settings')}>
                 <Fa primaryColor="sienna" icon={faGear} />
                 {$_('words.Settings')}
               </DropdownItem>
-              <DropdownItem
-                active={pageName == 'Toolbox'}
-                on:click={() => nav('Toolbox')}>
+              <DropdownItem active={pageName == 'Toolbox'} onclick={() => nav('Toolbox')}>
                 <Applogo size="19px" app="Toolbox" />
                 {$_('words.Toolbox')}
               </DropdownItem>
-              <DropdownItem active={pageName == 'Links'} on:click={() => nav('Links')}>
+              <DropdownItem active={pageName == 'Links'} onclick={() => nav('Links')}>
                 <Fa primaryColor="dodgerblue" icon={faLink} />
                 {$_('words.Links')}
               </DropdownItem>
-              <DropdownItem active={pageName == 'About'} on:click={() => nav('About')}>
+              <DropdownItem active={pageName == 'About'} onclick={() => nav('About')}>
                 <Fa primaryColor="mediumpurple" icon={faBookBible} />
                 {$_('words.About')}
               </DropdownItem>

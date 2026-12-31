@@ -1028,5 +1028,84 @@ export namespace starr {
 	    }
 	}
 
+	export class FieldInput {
+	    name: string;
+	    value?: any;
+
+	    static createFrom(source: any = {}) {
+	        return new FieldInput(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.value = source["value"];
+	    }
+	}
+
+	export class Quality {
+	    name?: string;
+	    id?: number;
+	    quality?: any;
+	    items?: Quality[];
+	    allowed: boolean;
+	    minSize?: number;
+	    maxSize?: number;
+	    preferredSize?: number;
+	    revision?: any;
+
+	    static createFrom(source: any = {}) {
+	        return new Quality(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.id = source["id"];
+	        this.quality = source["quality"];
+	        this.items = this.convertValues(source["items"], Quality);
+	        this.allowed = source["allowed"];
+	        this.minSize = source["minSize"];
+	        this.maxSize = source["maxSize"];
+	        this.preferredSize = source["preferredSize"];
+	        this.revision = source["revision"];
+	    }
+
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+
+	export class FormatItem {
+	    format: number;
+	    name: string;
+	    score: number;
+
+	    static createFrom(source: any = {}) {
+	        return new FormatItem(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.format = source["format"];
+	        this.name = source["name"];
+	        this.score = source["score"];
+	    }
+	}
+
 }
 

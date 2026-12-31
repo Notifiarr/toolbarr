@@ -1,12 +1,4 @@
 <script lang="ts">
-  export let tab: Tab
-  export let info: any
-  export let instance: Instance
-  export let updating: boolean
-  export let str: string = '' // Used for equivalence comparison.
-  export let form: any = undefined // Form changes go here.
-  export let selected: { [key: string]: boolean } = {} // Rows selected by key: ID.
-
   import type { Instance } from '/src/libs/config'
   import type { Tab } from './fragments/tabs.svelte'
   import { _ } from '/src/libs/Translate.svelte'
@@ -26,23 +18,31 @@
   } from '@sveltestrap/sveltestrap'
   import SelectAll from './fragments/selectAllHeader.svelte'
   import SelectRow from './fragments/selectAllRow.svelte'
+  let {
+    tab = $bindable(),
+    info = $bindable(),
+    instance = $bindable(),
+    updating = $bindable(),
+    str = $bindable(''),
+    form = $bindable(undefined),
+    selected = $bindable({}),
+  } = $props()
 
-  let isOpen: { [key: number]: boolean } = {} // Modal toggle control.
-  let all: boolean = false // Toggle for select-all link.
+  let isOpen: { [key: number]: boolean } = $state({})
+  let all: boolean = $state(false)
   str = JSON.stringify(info)
-  form = JSON.parse(str)
+  const parsedForm = JSON.parse(str)
+  let reactiveForm = $state(parsedForm)
+  form = reactiveForm
 </script>
 
 <Table bordered>
   <tr>
     <SelectAll bind:all bind:selected bind:updating icon="check2-all" />
     <th>{$_('words.Name')}</th>
-    <th
-      ><Dropdown
-        bind:form
-        {updating}
-        starrApp={instance.App}
-        field="upgradeAllowed" /></th>
+    <th>
+      <Dropdown bind:form {updating} starrApp={instance.App} field="upgradeAllowed" />
+    </th>
     <th>{$_('instances.UpgradeUntil')}</th>
   </tr>
 
@@ -55,12 +55,18 @@
             ? 'border-warning'
             : ''}>
           <span>
-            <Badge color="primary" class="superbadge"
-              >{count(profile.items, 'allowed')}</Badge>
+            <Badge color="primary" class="superbadge">
+              {count(profile.items, 'allowed')}
+            </Badge>
             <a
               href="/"
               style="padding-left:0"
-              on:click|preventDefault={() => (isOpen[idx] = !updating)}>{profile.name}</a>
+              onclick={e => {
+                e.preventDefault()
+                isOpen[idx] = !updating
+              }}>
+              {profile.name}
+            </a>
           </span>
           <ConfigModal
             {info}
@@ -88,10 +94,11 @@
                   class={item.allowed != form[idx].items[itemIdx].allowed
                     ? 'bg-warning'
                     : ''}>
-                  <span
-                    ><Input
+                  <span>
+                    <Input
                       type="switch"
-                      bind:checked={form[idx].items[itemIdx].allowed} /></span>
+                      bind:checked={form[idx].items[itemIdx].allowed} />
+                  </span>
                 </InputGroupText>
                 {#if item.name}
                   <Tooltip target="qp{instance.App}name{item.id}">ID: {item.id}</Tooltip>
@@ -100,8 +107,9 @@
                     invalid={item.name != form[idx].items[itemIdx].name}
                     bind:value={form[idx].items[itemIdx].name} />
                 {:else}
-                  <Tooltip target="qp{instance.App}name{item.quality.id}"
-                    >ID: {item.quality.id} ({$_('words.Readonly')})</Tooltip>
+                  <Tooltip target="qp{instance.App}name{item.quality.id}">
+                    ID: {item.quality.id} ({$_('words.Readonly')})
+                  </Tooltip>
                   <Input
                     readonly
                     id="qp{instance.App}name{item.quality.id}"

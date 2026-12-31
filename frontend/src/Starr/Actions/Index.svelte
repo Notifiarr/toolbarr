@@ -1,7 +1,4 @@
 <script lang="ts">
-  export let starrApp: StarrApp
-  export let hidden: boolean // Avoid querying backends if hidden.
-
   import type { Instance, StarrApp } from '/src/libs/config'
   import Applogo from '/src/libs/Applogo.svelte'
   import { conf } from '/src/libs/config'
@@ -23,21 +20,30 @@
     InputGroupText,
     Row,
   } from '@sveltestrap/sveltestrap'
+  let { starrApp, hidden = $bindable() } = $props()
 
-  let updating = false
-  let menuOpen = true
-  let showTitle = true
-  let tab = startTab
+  let updating = $state(false)
+  let menuOpen = $state(true)
+  let showTitle = $state(true)
+  let tab = $state(startTab)
 
-  // Start with default instance.
-  let instance = $conf.Instances[starrApp][$conf.Instance[starrApp]]
-  $: if (!instance || !$conf.Instances[starrApp].includes(instance)) {
-    instance = $conf.Instances[starrApp][$conf.Instance[starrApp]]
-  }
+  let selectedIndex = $state(-1)
+  let instances = $derived($conf.Instances[starrApp] ?? [])
+  let instance = $derived(
+    instances[Number(selectedIndex)] ?? instances[$conf.Instance[starrApp]],
+  )
+  $effect(() => {
+    const idx = Number(selectedIndex)
+    if (idx < 0 || idx >= instances.length) {
+      selectedIndex = $conf.Instance[starrApp] ?? 0
+    }
+  })
 
-  let width: number
-  $: small = width < 1200
-  $: if (small) menuOpen = true
+  let width = $state(0)
+  let small = $derived(width < 1200)
+  $effect(() => {
+    if (small) menuOpen = true
+  })
 </script>
 
 <svelte:window bind:innerWidth={width} />
@@ -45,21 +51,24 @@
 <Accordion>
   <AccordionItem active on:toggle={() => (showTitle = !showTitle)}>
     <!-- This is the page title. It's collapsible. -->
-    <span slot="header" style="width:95%;">
-      <Applogo style="float:right" size="25px" app={starrApp} />
-      <h4 class="d-inline-block accordian-header">{@html $_('instances.' + tab.id)}</h4>
-      {#if instance}<Badge color="primary">{$_(instance.Name)}</Badge>{/if}
-    </span>
+    {#snippet header()}<span style="width:95%;">
+        <Applogo style="float:right" size="25px" app={starrApp} />
+        <h4 class="d-inline-block accordian-header">{@html $_('instances.' + tab.id)}</h4>
+        {#if instance}<Badge color="primary">{$_(instance.Name)}</Badge>{/if}
+      </span>{/snippet}
     <p><T id="instances.ToolsSelector" {starrApp} /></p>
 
     <!-- Instance selector menu. -->
     <FormGroup>
       <InputGroup>
         <InputGroupText class="setting-name">{$_('words.Instance')}</InputGroupText>
-        <Input invalid={!instance || !instance.URL} type="select" bind:value={instance}>
-          {#if $conf.Instances != undefined && $conf.Instances[starrApp]}
-            {#each $conf.Instances[starrApp] as i}
-              <option value={i}>{i.Name}: {i.URL}</option>
+        <Input
+          invalid={!instance || !instance.URL}
+          type="select"
+          bind:value={selectedIndex}>
+          {#if instances.length}
+            {#each instances as i, idx (idx)}
+              <option value={idx}>{i.Name}: {i.URL}</option>
             {/each}
           {:else}
             <option disabled>- {$_('instances.noInstancesConfigured')} -</option>
@@ -82,7 +91,8 @@
         <!-- this creates a toggler-caret that closes/opens the left side nav link menu -->
         <a
           href="/"
-          on:click|preventDefault={() => {
+          onclick={e => {
+            e.preventDefault()
             menuOpen = !menuOpen
           }}>
           <Fa class="toggle" pull="left" icon={menuOpen ? faCaretRight : faCaretLeft} />

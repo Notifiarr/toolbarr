@@ -59,7 +59,7 @@ export type AppData = {
   Username: string
 }
 
-let config: AppConfig = {
+const config: AppConfig = {
   Dark: false,
   DevMode: false,
   Lang: 'en',
@@ -68,7 +68,7 @@ let config: AppConfig = {
   Instance: {},
 }
 
-let appData: Partial<AppData> = {}
+const appData: Partial<AppData> = {}
 
 export const conf = writable(config, set => {
   GetConfig().then(v => set(v))

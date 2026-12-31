@@ -2,9 +2,11 @@
   import golift from '/src/assets/images/golift.png'
   import starr from '/src/assets/images/servarr.png'
   import notifiarr from '/src/assets/images/notifiarr.png'
-
-  export let url: string = golift
-  export let hidden: boolean = false
+  let {
+    url = $bindable(golift),
+    hidden = $bindable(false),
+    children = undefined,
+  } = $props()
 
   switch (url) {
     case 'starr':
@@ -20,7 +22,7 @@
 
 <div id="container" style={hidden ? 'display:none' : ''}>
   <div id="background" style="background-image:url({url});">
-    <slot></slot>
+    {@render children?.()}
   </div>
 </div>
 

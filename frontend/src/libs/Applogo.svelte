@@ -1,8 +1,4 @@
 <script lang="ts">
-  export let app: string
-  export let size: number | string | undefined
-  export let style = ''
-
   import logo from '/src/assets/images/logo.png'
   import toolboxLogo from '/src/assets/images/Toolbox.png'
   import settingsLogo from '/src/assets/images/settings.png'
@@ -15,6 +11,7 @@
   import Fa from 'svelte-fa'
   import { faBookBible, faLink } from '@fortawesome/free-solid-svg-icons'
   import { _ } from '/src/libs/Translate.svelte'
+  let { app, size, style = '' } = $props()
 </script>
 
 {#if app == 'Lidarr'}
@@ -26,7 +23,7 @@
 {:else if app == 'Readarr'}
   <img alt="{app} {$_('words.Logo')}" height={size} src={readarrLogo} {style} />
 {:else if app == 'Sonarr'}
-  <img alt="{app} {$_('Lwords.ogo')}" height={size} src={sonarrLogo} {style} />
+  <img alt="{app} {$_('words.Logo')}" height={size} src={sonarrLogo} {style} />
 {:else if app == 'Whisparr'}
   <img alt="{app} {$_('words.Logo')}" height={size} src={whisparrLogo} {style} />
 {:else if app == 'Toolbox'}

@@ -1,27 +1,29 @@
 <script lang="ts">
-  export let info: any
-  export let form: any
-  export let idx: number
-  export let field: string
-  export let updating: boolean
-  export let type: InputType
-  export let min = 1
-  export let max = 100
-  export let disabled = false
-
   import { _ } from '/src/libs/Translate.svelte'
   import { Button, Input, InputGroup, Tooltip } from '@sveltestrap/sveltestrap'
   import type { InputType } from '@sveltestrap/sveltestrap'
+  let {
+    info = $bindable(),
+    form = $bindable(),
+    idx,
+    field,
+    updating = $bindable(),
+    type,
+    min = 1,
+    max = 100,
+    disabled = false,
+    children = undefined,
+  } = $props()
 
   function edit(editable: boolean) {
     plaintext = !editable
     style = editable ? '' : 'zoom-in'
   }
 
-  let plaintext = true
-  let style = 'cursor:zoom-in'
-  let cell
-  $: changed = form[idx][field] != info[idx][field]
+  let plaintext = $state(true)
+  let style = $state('cursor:zoom-in')
+  let cell: any = $state()
+  let changed = $derived(form[idx][field] != info[idx][field])
 </script>
 
 {#if form[idx][field] !== undefined}
@@ -37,10 +39,10 @@
           class="link"
           role="link"
           tabindex="-1"
-          on:focusout={() => edit(false)}
-          on:focusin={() => edit(true)}
-          on:keyup={() => edit(true)}
-          on:click={() => edit(true)}>
+          onfocusout={() => edit(false)}
+          onfocusin={() => edit(true)}
+          onkeyup={() => edit(true)}
+          onclick={() => edit(true)}>
           <Input
             {style}
             {plaintext}
@@ -56,7 +58,7 @@
             invalid={changed}
             {type}
             bind:value={form[idx][field]}>
-            <slot />
+            {@render children?.()}
           </Input>
         </InputGroup>
       {:else if type == 'range'}

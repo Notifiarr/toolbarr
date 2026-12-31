@@ -21,7 +21,7 @@
 <p>{$_('logs_application_settings')}</p>
 <InputGroup>
   <ConfigInput readonly bind:this={confPath} type="text" id="Path" />
-  <Button color="success" on:click={getLogFolder}>
+  <Button color="success" onclick={getLogFolder}>
     <Fa icon={faFolderOpen} />
     <span class="d-none d-md-inline-block">Browse</span>
   </Button>

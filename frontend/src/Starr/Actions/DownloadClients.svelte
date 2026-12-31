@@ -1,12 +1,4 @@
 <script lang="ts">
-  export let tab: Tab | undefined
-  export let info: any
-  export let instance: Instance
-  export let updating: boolean
-  export let selected: { [key: string]: boolean } = {} // Rows selected by key: ID.
-  export let str: string = '' // Used for equivalence comparison.
-  export let form: any = undefined // Form changes go here.
-
   import type { Instance } from '/src/libs/config'
   import type { Tab } from './fragments/tabs.svelte'
   import { _ } from '/src/libs/Translate.svelte'
@@ -20,12 +12,23 @@
   import SelectRow from './fragments/selectAllRow.svelte'
   import { fixFieldValues } from './methods'
   import { Table, Tooltip, Icon } from '@sveltestrap/sveltestrap'
+  let {
+    tab = $bindable(),
+    info = $bindable(),
+    instance = $bindable(),
+    updating = $bindable(),
+    selected = $bindable({}),
+    str = $bindable(''),
+    form = $bindable(undefined),
+  } = $props()
 
-  let isOpen: any = {} // Modal toggle control.
-  let all: boolean = false // Toggle for select-all link.
+  let isOpen: any = $state({})
+  let all: boolean = $state(false)
   str = fixFieldValues(info)
-  form = JSON.parse(str)
-  let starrApp = instance.App
+  const parsedForm = JSON.parse(str)
+  let reactiveForm = $state(parsedForm)
+  form = reactiveForm
+  let starrApp = $derived(instance.App)
 </script>
 
 <Table bordered>
@@ -33,27 +36,25 @@
     <SelectAll bind:all bind:selected bind:updating icon="check2-all" />
     <th class="d-none d-sm-table-cell">
       <Tooltip target="dc{starrApp}Type">{$_('words.Protocol')}</Tooltip>
-      <span id="dc{instance.App}Type"
-        >{$_('words.Type')}
+      <span id="dc{instance.App}Type">
+        {$_('words.Type')}
         <Icon class="small text-info" name="box-arrow-up-right" />
       </span>
     </th>
     <th>{$_('words.Name')}</th>
     {#if starrApp == 'Readarr'}
-      <th
-        ><Dropdown
+      <th>
+        <Dropdown
           bind:form
           {updating}
           {starrApp}
           field="enable"
-          name="configvalues.Enabled" /></th>
+          name="configvalues.Enabled" />
+      </th>
     {:else}
-      <th
-        ><Dropdown
-          bind:form
-          {updating}
-          {starrApp}
-          field="removeCompletedDownloads" /></th>
+      <th>
+        <Dropdown bind:form {updating} {starrApp} field="removeCompletedDownloads" />
+      </th>
       <th><Dropdown bind:form {updating} {starrApp} field="removeFailedDownloads" /></th>
     {/if}
     <th><span>{$_('words.Priority')}</span></th>
@@ -62,7 +63,7 @@
   {#each info as client, idx}
     {#if client}
       <!-- When deleting a client, this protects an error condition. -->
-      {@const loopid = tab ? client.id : idx}
+      {const loopid = $derived(tab ? client.id : idx)}
       <ConfigModal
         {info}
         {form}
@@ -93,7 +94,12 @@
           <a
             href="/"
             style="padding-left:0"
-            on:click|preventDefault={() => (isOpen[idx] = !updating)}>{client.name}</a>
+            onclick={e => {
+              e.preventDefault()
+              isOpen[idx] = !updating
+            }}>
+            {client.name}
+          </a>
         </td>
         {#if instance.App == 'Readarr'}
           <TDInput {idx} {info} {updating} bind:form field="enable" type="switch" />

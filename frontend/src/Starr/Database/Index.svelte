@@ -1,7 +1,4 @@
 <script lang="ts">
-  export let starrApp: StarrApp
-  export let hidden: boolean = false
-
   import Applogo from '/src/libs/Applogo.svelte'
   import {
     Accordion,
@@ -11,43 +8,55 @@
     InputGroup,
     InputGroupText,
   } from '@sveltestrap/sveltestrap'
-  import type { Instance, StarrApp } from '/src/libs/config'
+  import type { StarrApp } from '/src/libs/config'
   import { conf } from '/src/libs/config'
   import T, { _ } from '/src/libs/Translate.svelte'
-  import Inspector from './Inspector.svelte'
   import Migrator from './Migrator/Index.svelte'
-  import type { ComponentType } from 'svelte'
+  let { starrApp, hidden = $bindable(false) }: { starrApp: StarrApp; hidden?: boolean } =
+    $props()
 
-  const tabs: { title: string; target: ComponentType }[] = []
-  if (starrApp != 'Prowlarr')
-    tabs.push({ title: 'instances.FilesystemPathsMigrator', target: Migrator })
-  tabs.push({ title: 'instances.SQLite3DatabaseInspector', target: Inspector })
+  let tabs = $derived.by(() => {
+    const items: { title: string; target: typeof Migrator }[] = []
+    if (starrApp != 'Prowlarr')
+      items.push({ title: 'instances.FilesystemPathsMigrator', target: Migrator })
+    return items
+  })
+  let selectedTool = $state('')
+  let activeTab = $derived(tabs.find(tab => tab.title === selectedTool) ?? tabs[0])
+  let showTitle = $state(true)
+  let selectedIndex = $state(-1)
+  let instances = $derived($conf.Instances[starrApp] ?? [])
+  let instance = $derived(
+    instances[Number(selectedIndex)] ?? instances[$conf.Instance[starrApp]],
+  )
 
-  let activeTab = tabs[0]
-  let showTitle = true
-  // Start with default instance.
-  let instance = $conf.Instances[starrApp][$conf.Instance[starrApp]]
-  $: if (!instance || !$conf.Instances[starrApp].includes(instance)) {
-    instance = $conf.Instances[starrApp][$conf.Instance[starrApp]]
-  }
+  $effect(() => {
+    if (!tabs.some(tab => tab.title === selectedTool)) selectedTool = tabs[0]?.title ?? ''
+  })
+  $effect(() => {
+    const idx = Number(selectedIndex)
+    if (idx < 0 || idx >= instances.length) {
+      selectedIndex = $conf.Instance[starrApp] ?? 0
+    }
+  })
 </script>
 
 <Accordion>
   <!-- This is the page title. It's collapsible. -->
   <AccordionItem active on:toggle={() => (showTitle = !showTitle)}>
-    <span slot="header" style="width:95%;">
-      <Applogo style="float:right" size="25px" app={starrApp} />
-      <h4 class="d-inline-block accordian-header">{@html $_('instances.DBTools')}</h4>
-      {#if activeTab}<Badge color="primary">{$_(activeTab.title)}</Badge>{/if}
-    </span>
+    {#snippet header()}<span style="width:95%;">
+        <Applogo style="float:right" size="25px" app={starrApp} />
+        <h4 class="d-inline-block accordian-header">{@html $_('instances.DBTools')}</h4>
+        {#if activeTab}<Badge color="primary">{$_(activeTab.title)}</Badge>{/if}
+      </span>{/snippet}
     <p><T id="instances.DBToolsSelector" {starrApp} /></p>
 
     <!-- DB Tool selector menu. -->
     <InputGroup>
       <InputGroupText class="setting-name">{$_('instances.DBTool')}</InputGroupText>
-      <Input type="select" bind:value={activeTab}>
-        {#each tabs as tab}
-          <option value={tab}>{$_(tab.title)}</option>
+      <Input type="select" bind:value={selectedTool}>
+        {#each tabs as tab (tab.title)}
+          <option value={tab.title}>{$_(tab.title)}</option>
         {/each}
       </Input>
     </InputGroup>
@@ -59,10 +68,10 @@
         type="select"
         id="instance"
         invalid={!instance || !instance.DBPath}
-        bind:value={instance}>
-        {#if $conf.Instances != undefined && $conf.Instances[starrApp]}
-          {#each $conf.Instances[starrApp] as i}
-            <option value={i}>{i.Name}: {i.URL}</option>
+        bind:value={selectedIndex}>
+        {#if instances.length}
+          {#each instances as i, idx (idx)}
+            <option value={idx}>{i.Name}: {i.URL}</option>
           {/each}
         {:else}
           <option disabled>- {$_('instances.noInstancesConfigured')} -</option>
@@ -74,7 +83,8 @@
 
 {#if activeTab && !hidden}
   <!-- Display the selected tool, pass in selected instance. -->
-  <svelte:component this={activeTab.target} {instance} {starrApp} {showTitle} />
+  {const Tool = $derived(activeTab.target)}
+  <Tool {instance} {starrApp} {showTitle} />
 {/if}
 
 <style>

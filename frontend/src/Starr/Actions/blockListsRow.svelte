@@ -1,13 +1,8 @@
 <script lang="ts">
-  export let list: any
-  export let idx: number
-  export let starrApp: string
-  export let qualityProfiles: any
-  export let metadataProfiles: any
-
   import { Table, Popover, Badge, Icon, Tooltip } from '@sveltestrap/sveltestrap'
   import { _, date } from '/src/libs/Translate.svelte'
   import { conf } from '/src/libs/config'
+  let { list, idx, starrApp = $bindable(), qualityProfiles, metadataProfiles } = $props()
 
   function poster(data: any): string {
     let url = '.'
@@ -38,60 +33,64 @@
     )
   }
 
-  let item: any
-  let name: string
-  if (starrApp == 'Lidarr') {
-    item = list.artist
-    name = list.artist.artistName
-  } else if (starrApp == 'Radarr') {
-    item = list.movie
-    name = list.movie.title
-  } else if (starrApp == 'Readarr') {
-    item = list.author
-    name = list.author.authorName
-  } else if (starrApp == 'Sonarr') {
-    item = list.series
-    name = list.series.title
-  }
+  let item: any = $derived.by(() => {
+    if (starrApp == 'Lidarr') return list.artist
+    if (starrApp == 'Radarr') return list.movie
+    if (starrApp == 'Readarr') return list.author
+    if (starrApp == 'Sonarr') return list.series
+    return undefined
+  })
+  let name: string | undefined = $derived.by(() => {
+    if (starrApp == 'Lidarr') return list.artist?.artistName
+    if (starrApp == 'Radarr') return list.movie?.title
+    if (starrApp == 'Readarr') return list.author?.authorName
+    if (starrApp == 'Sonarr') return list.series?.title
+    return undefined
+  })
 
-  let id = `blRecord${starrApp}${idx}`
-  let width: number
-  $: maxTDlen = width < 1000 ? 30 : width < 1400 ? 50 : 80
+  let id = $derived(`blRecord${starrApp}${idx}`)
+  let width = $state(0)
+  let maxTDlen = $derived(width < 1000 ? 30 : width < 1400 ? 50 : 80)
 </script>
 
 <svelte:window bind:innerWidth={width} />
 
 <!-- This is 1 table cell. It contains a popover that containers another table. -->
-<td class="pop nowrap"
-  ><span {id}
-    >{name}
+<td class="pop nowrap">
+  <span {id}>
+    {name}
     <div class="popover-content {$conf.Dark ? 'dark-mode' : ''}">
       <Popover container="inline" trigger="hover" placement="top" target={id}>
-        <div slot="title">
-          <Icon name={item.monitored ? 'bookmark-fill' : 'bookmark'} />
-          {name}
-        </div>
+        {#snippet title()}<div>
+            <Icon name={item.monitored ? 'bookmark-fill' : 'bookmark'} />
+            {name}
+          </div>{/snippet}
         <div style="float:left;width:103px;">
-          <img width="100px" alt="poster" src={poster(item.images)} /><br /><Badge
-            >{item.status}</Badge>
+          <img width="100px" alt="poster" src={poster(item.images)} /><br /><Badge>
+            {item.status}
+          </Badge>
         </div>
         <div style="float:right;width:calc(100% - 103px)">
           <Table striped size="sm" class="m-0">
             <tbody>
-              <tr
-                ><th class="nowrap">{$_('words.Quality')}</th><td
-                  >{list.quality.quality.name}</td
-                ></tr>
-              <tr
-                ><th class="nowrap">{$_('words.Source')}</th><td
+              <tr>
+                <th class="nowrap">{$_('words.Quality')}</th><td>
+                  {list.quality.quality.name}
+                </td>
+              </tr>
+              <tr>
+                <th class="nowrap">{$_('words.Source')}</th><td
                   style="max-width:700px"
-                  class="break">{list.sourceTitle}</td
-                ></tr>
-              <tr
-                ><th class="nowrap">{$_('words.Protocol')}</th><td>{list.protocol}</td
-                ></tr>
-              <tr
-                ><th class="nowrap">{$_('words.Indexer')}</th><td>{list.indexer}</td></tr>
+                  class="break">
+                  {list.sourceTitle}
+                </td>
+              </tr>
+              <tr>
+                <th class="nowrap">{$_('words.Protocol')}</th><td>{list.protocol}</td>
+              </tr>
+              <tr>
+                <th class="nowrap">{$_('words.Indexer')}</th><td>{list.indexer}</td>
+              </tr>
               {#if qualityProfiles !== undefined}<!-- Lidarr / Readarr -->
                 <tr>
                   <th class="nowrap">{$_('instances.qualityProfileIdTitle')}</th>
@@ -107,21 +106,24 @@
               {#if list.languages}<!-- Sonarr / Radarr -->
                 <tr>
                   <th class="nowrap">{$_('words.Languages')}</th>
-                  <td
-                    >{#each list.languages as lang}<Badge>{lang.name}</Badge>
-                    {/each}</td>
+                  <td>
+                    {#each list.languages as lang}<Badge>{lang.name}</Badge>
+                    {/each}
+                  </td>
                 </tr>
               {/if}
-              <tr
-                ><th class="nowrap">{$_('words.Message')}</th><td style="max-width:500px"
-                  >{list.message}</td
-                ></tr>
+              <tr>
+                <th class="nowrap">{$_('words.Message')}</th><td style="max-width:500px">
+                  {list.message}
+                </td>
+              </tr>
             </tbody>
           </Table>
         </div>
       </Popover>
     </div>
-  </span></td>
+  </span>
+</td>
 
 <!-- This one disappears on smaller widths. -->
 <td class="nowrap d-none d-md-table-cell" id="sourceTitle{id}">

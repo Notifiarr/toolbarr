@@ -1,13 +1,18 @@
-<svelte:options customElement="open-browser" />
+<svelte:options
+  customElement={{
+    tag: 'open-browser',
+    props: { href: { reflect: true, type: 'String' } },
+  }} />
 
 <!-- This allows us to open an external link in a browser. -->
 <script lang="ts">
   import { BrowserOpenURL } from '/wailsjs/runtime/runtime'
-  export let href: string
+  let { href } = $props()
   const openUrl = (e: MouseEvent) => {
     e.preventDefault()
     BrowserOpenURL(href)
   }
 </script>
 
-<a href="#top" {...$$props} on:click={openUrl}><slot></slot></a>
+<!-- Custom elements project light-DOM children through a slot, not a snippet. -->
+<a {href} onclick={openUrl}><slot></slot></a>

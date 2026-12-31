@@ -90,9 +90,9 @@ import {
 import type { Instance } from '../../libs/config'
 
 export function fixFieldValues(info: { [key: string]: any }): string {
-  info.forEach((item, idx) => {
+  info.forEach((item: any, idx: number) => {
     if (!item.fields) return
-    item.fields.forEach((field, itemIdx) => {
+    item.fields.forEach((field: any, itemIdx: number) => {
       if (field.value === undefined || field.value === null)
         info[idx].fields[itemIdx].value = ''
     })
@@ -102,7 +102,7 @@ export function fixFieldValues(info: { [key: string]: any }): string {
 }
 
 export const remove: {
-  [key: string]: { [key: string]: (Instance, number) => Promise<any> }
+  [key: string]: { [key: string]: (instance: Instance, id: number) => Promise<any> }
 } = {
   BlockLists: {
     Lidarr: DeleteBlockList,
@@ -154,7 +154,9 @@ export const remove: {
 }
 
 export const update: {
-  [key: string]: { [key: string]: (Instance, any, boolean?) => Promise<any> }
+  [key: string]: {
+    [key: string]: (instance: any, item: any, force: boolean) => Promise<any>
+  }
 } = {
   DownloadClients: {
     Lidarr: UpdateLidarrDownloadClient,
@@ -180,7 +182,8 @@ export const update: {
     Whisparr: UpdateWhisparrQualityProfile,
   },
   ImportLists: {
-    Lidarr: UpdateLidarrImportList,
+    Lidarr: (instance: any, item: any, force: boolean) =>
+      UpdateLidarrImportList(instance, force, item),
     Radarr: UpdateRadarrImportList,
     Readarr: UpdateReadarrImportList,
     Sonarr: UpdateSonarrImportList,
@@ -196,7 +199,7 @@ export const update: {
 }
 
 export const test: {
-  [key: string]: { [key: string]: (Instance, any) => Promise<string> }
+  [key: string]: { [key: string]: (instance: Instance, item: any) => Promise<string> }
 } = {
   DownloadClients: {
     Lidarr: TestLidarrDownloadClient,
@@ -223,7 +226,9 @@ export const test: {
   },
 }
 
-export const exportFile: { [key: string]: (Instance, any) => Promise<any> } = {
+export const exportFile: {
+  [key: string]: (instance: Instance, items: any) => Promise<any>
+} = {
   DownloadClients: ExportDownloadClients,
   Indexers: ExportIndexer,
   ImportLists: ExportImportLists,
@@ -231,7 +236,7 @@ export const exportFile: { [key: string]: (Instance, any) => Promise<any> } = {
   QualityProfiles: ExportQualityProfiles,
 }
 
-export const importFile: { [key: string]: (Instance) => Promise<any> } = {
+export const importFile: { [key: string]: (instance: Instance) => Promise<any> } = {
   DownloadClients: ImportDownloadClients,
   Indexers: ImportIndexer,
   ImportLists: ImportImportLists,
@@ -240,7 +245,7 @@ export const importFile: { [key: string]: (Instance) => Promise<any> } = {
 }
 
 export const add: {
-  [key: string]: { [key: string]: (Instance, any) => Promise<string> }
+  [key: string]: { [key: string]: (instance: Instance, item: any) => Promise<string> }
 } = {
   DownloadClients: {
     Lidarr: AddLidarrDownloadClient,

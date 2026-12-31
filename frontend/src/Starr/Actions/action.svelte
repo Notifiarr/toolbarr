@@ -1,11 +1,4 @@
 <script lang="ts">
-  export let starrApp: StarrApp
-  export let instance: Instance | undefined
-  export let tab: Tab
-  export let showTitle: boolean
-  export let updating: boolean
-  export let hidden: boolean
-
   import type { Tab } from './fragments/tabs.svelte'
   import {
     Button,
@@ -23,20 +16,34 @@
   import { conf, type Instance, type StarrApp } from '/src/libs/config'
   import Fa from 'svelte-fa'
   import { faCaretDown, faCaretUp } from '@fortawesome/free-solid-svg-icons'
+  import { untrack } from 'svelte'
+  let {
+    starrApp,
+    instance = $bindable(),
+    tab = $bindable(),
+    showTitle,
+    updating = $bindable(),
+    hidden = $bindable(),
+  } = $props()
 
-  let rawOpen = false
-  let info: any = undefined
-  let prevTab = tab
-  let prevURL = instance ? instance.URL : ''
+  let rawOpen = $state(false)
+  let info: any = $state(undefined)
+  let prevTab = $state(tab)
+  let prevURL = $state(instance ? instance.URL : '')
   // These are only used for pageable content.
-  let page = 1
-  let pages = 1
-  let pageSize = 10
-  let sortKey = 'date'
-  let sortDir: boolean = false // descending
+  let page = $state(1)
+  let pages = $state(1)
+  let pageSize = $state(10)
+  let sortKey = $state('date')
+  let sortDir: boolean = $state(false)
 
   // update info when tab or instance changes.
-  $: if (tab && instance && !hidden) update(true)
+  $effect(() => {
+    const currentTab = tab
+    const currentInstance = instance
+    const isHidden = hidden
+    if (currentTab && currentInstance && !isHidden) untrack(() => update(true))
+  })
 
   async function update(force: boolean | CustomEvent) {
     if (instance === undefined) return
@@ -50,20 +57,20 @@
       await tab
         .pageData(instance, pageSize, page, sortKey, sortDir ? 'ascending' : 'descending')
         .then(
-          rep => {
+          (rep: any) => {
             info = rep
             prevURL = instance!.URL
             pages = Math.ceil(info.totalRecords / info.pageSize)
           },
-          err => toast('error', err),
+          (err: any) => toast('error', err),
         )
     } else if (tab.data) {
       await tab.data(instance).then(
-        rep => {
+        (rep: any) => {
           info = rep
           prevURL = instance!.URL
         },
-        err => toast('error', err),
+        (err: any) => toast('error', err),
       )
     }
 
@@ -83,22 +90,18 @@
       <div id="container" class={$conf.Dark ? 'dark-mode' : ''}>
         <!-- We have all the pieces we need. Load the selected tab's component. -->
         {#if !tab.pageData}
-          <svelte:component
-            this={tab.component}
-            {instance}
-            {tab}
-            bind:info
-            bind:updating />
+          {const TabComponent = $derived(tab.component)}
+          <TabComponent {instance} {tab} bind:info bind:updating />
         {:else}<!-- tab is pagable-->
-          <svelte:component
-            this={tab.component}
+          {const TabComponent = $derived(tab.component)}
+          <TabComponent
             {instance}
             {tab}
             bind:info
             bind:updating
             bind:sortKey
             bind:sortDir
-            on:update={() => update(true)} />
+            onupdate={() => update(true)} />
           <Paginate
             {updating}
             {pages}
@@ -106,14 +109,14 @@
             bind:page
             records={info.records.length}
             total={info.totalRecords}
-            on:update={() => update(true)} />
+            onupdate={() => update(true)} />
         {/if}
       </div>
     {/if}
     <!-- show raw data button for dev mode -->
     <Collapse isOpen={$conf.DevMode}>
       <hr />
-      <Button size="sm" on:click={() => (rawOpen = !rawOpen)} class="mb-1">
+      <Button size="sm" onclick={() => (rawOpen = !rawOpen)} class="mb-1">
         Raw Data <Fa icon={rawOpen ? faCaretDown : faCaretUp} />
       </Button>
       <Card color="secondary">

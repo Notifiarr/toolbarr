@@ -1,7 +1,4 @@
 <script lang="ts">
-  export let instance: Instance
-  export let info: any
-
   import {
     Alert,
     Badge,
@@ -31,25 +28,23 @@
   import { onOnce } from '/src/libs/funcs'
   import Loading from '/src/Starr/loading.svelte'
   import type { Color } from '@sveltestrap/sveltestrap/src/shared'
+  let { instance = $bindable(), info = $bindable() } = $props()
 
   // Used when updating root folder paths.
-  let newPath: string
-  let oldPath: string
+  let newPath = $state('')
+  let oldPath = $state('')
   // Progress for root folder updates.
-  let progress: any = undefined
-  let totals: any
+  let progress: any = $state(undefined)
+  let totals: any = $state()
   // Used for root folder and recycle bin changes.
-  let updating = false
-  // Controls the Modal for updating root folder paths.
-  let action: any
+  let updating = $state(false)
+  let action: any = $state()
   // Message shows up after an action completes.
-  let msg = ''
-  let msgType: Color
+  let msg = $state('')
+  let msgType: Color | undefined = $state()
   // Controls the Modals for invalid paths display.
-  let invalidModals: { [key: string]: boolean } = {}
-  let invalidIDs: { [key: string]: { [key: string]: boolean } } = {}
-
-  // Fill in the invalidIDs array.
+  let invalidModals: { [key: string]: boolean } = $state({})
+  let invalidIDs: { [key: string]: { [key: string]: boolean } } = $state({})
   // This allows collecting check boxes for items to fix.
   function ewPa() {
     Object.keys(info.Invalid).map(table => {
@@ -65,8 +60,8 @@
     disableEvents() // turn off events
     onOnce(() => {
       // wait ~1s for these
-      action = undefined // close action modal
-      updating = false // re-enable buttons
+      action = undefined
+      updating = false
     }, 1.2)
     if (resp.Msg) {
       msg = resp.Msg // update displayed message
@@ -80,11 +75,11 @@
 
   function error(err: string) {
     disableEvents() // disable events
-    action = undefined // close action modal
+    action = undefined
     msgType = 'danger' // update message color
     msg = err // update displayed message
-    updating = false // re-enable buttons.
-    progress = undefined // disable progress bars
+    updating = false
+    progress = undefined
   }
 
   // disableEvents turns events off. Used for progress bars.
@@ -97,11 +92,11 @@
 
   // startEvents turns events on. Used for progress bars.
   function startEvents() {
-    updating = true // disable buttons
-    totals = {} // empty totals
+    updating = true
+    totals = {}
 
     EventsOn('DBitemTotals', v => {
-      progress = {} // enable progress bar(s)
+      progress = {}
       totals = v // update totals, this only comes in once.
       Object.keys(v).map(key => {
         progress[key] = 0
@@ -122,7 +117,7 @@
       },
       err => {
         error(err) // handle error.
-        invalidModals[table] = false // close modal
+        invalidModals[table] = false
       },
     )
   }
@@ -186,7 +181,7 @@
   }
 </script>
 
-<svelte:window on:keyup={onkeyup} on:keydown={onkeydown} />
+<svelte:window {onkeyup} {onkeydown} />
 
 <!-- This card shows up if there are any invalid paths found. -->
 {#if Object.keys(info.Invalid).length > 0}
@@ -196,33 +191,41 @@
       <li>
         <a
           href="/"
-          on:click={e => {
+          onclick={e => {
             openInvalidModal(e, table)
-          }}>{table}</a
-        >: {info.Invalid[table].length}
+          }}>
+          {table}
+        </a>: {info.Invalid[table].length}
       </li>
       <!-- Each table with invalid paths includes a modal to view/fix them. -->
       <Modal scrollable size="lg" body isOpen={invalidModals[table]}>
         <h5>
           <T id="instances.Invalidpathsintable" {table} />
-          <a href="/" on:click|preventDefault={() => (invalidModals[table] = false)}
-            ><Fa pull="right" icon={faClose} color="red" /></a>
+          <a
+            href="/"
+            onclick={e => {
+              e.preventDefault()
+              invalidModals[table] = false
+            }}>
+            <Fa pull="right" icon={faClose} color="red" />
+          </a>
         </h5>
         {#if info.Table[table].Column == 'Path' && info.Table[table].Name != '""'}
           <p>{$_('instances.unsupportedColumn')}</p>
         {/if}
         <Table bordered responsive>
-          <tr
-            ><th></th><th>ID</th><th>{$_('words.Path')}</th><th>{$_('words.Name')}</th
-            ></tr>
+          <tr>
+            <th></th><th>ID</th><th>{$_('words.Path')}</th><th>{$_('words.Name')}</th>
+          </tr>
           {#each info.Invalid[table] as invalidItem}
             <tr>
-              <td
-                ><Input
+              <td>
+                <Input
                   disabled={updating}
                   class="input-selector"
                   bind:checked={invalidIDs[table][invalidItem.ID]}
-                  type="switch" /></td>
+                  type="switch" />
+              </td>
               <td>{invalidItem.ID}</td>
               <td>{invalidItem.Path}</td>
               <td>{invalidItem.Name}</td>
@@ -252,24 +255,31 @@
           <Loading />
         {:else}
           <InputGroup>
-            <Button color="danger" on:click={() => (invalidModals[table] = false)}
-              >{$_('words.Cancel')}</Button>
+            <Button color="danger" onclick={() => (invalidModals[table] = false)}>
+              {$_('words.Cancel')}
+            </Button>
             {#if info.Table[table].Column != 'Path' || info.Table[table].Name == '""'}
               <Button
                 color="success"
-                on:click={() => {
+                onclick={() => {
                   updateInvalid(table)
-                }}>{$_('instances.SaveSelected')}</Button>
+                }}>
+                {$_('instances.SaveSelected')}
+              </Button>
               <Button
                 color="primary"
-                on:click={() => {
+                onclick={() => {
                   selectAll(table, true)
-                }}>{$_('instances.SelectAll')}</Button>
+                }}>
+                {$_('instances.SelectAll')}
+              </Button>
               <Button
                 color="secondary"
-                on:click={() => {
+                onclick={() => {
                   selectAll(table, false)
-                }}>{$_('instances.SelectNone')}</Button>
+                }}>
+                {$_('instances.SelectNone')}
+              </Button>
             {/if}
           </InputGroup>
         {/if}
@@ -283,11 +293,13 @@
   <p>
     {$_('instances.RecycleBin')}:
     <code>{info.Recycle ? info.Recycle : '(' + $_('instances.NoPathSet') + ')'}</code>
-    <Badge color="primary"
-      ><a href="/" on:click={openRecycleChanger}>{$_('words.Change')}</a></Badge>
+    <Badge color="primary">
+      <a href="/" onclick={openRecycleChanger}>{$_('words.Change')}</a>
+    </Badge>
     {#if info.Recycle != ''}
-      <Badge color="primary"
-        ><a href="/" on:click={unsetReycleBin}>{$_('words.Unset')}</a></Badge>
+      <Badge color="primary">
+        <a href="/" onclick={unsetReycleBin}>{$_('words.Unset')}</a>
+      </Badge>
     {/if}
   </p>
   <Alert fade isOpen={msg != ''} color={msgType}>{msg}</Alert>
@@ -305,7 +317,7 @@
           <Badge color="primary">
             <a
               href="/"
-              on:click={e => {
+              onclick={e => {
                 e.preventDefault()
                 oldPath = newPath = rf
                 action = updateRoot
@@ -316,10 +328,12 @@
           <Badge color="primary">
             <a
               href="/"
-              on:click={e => {
+              onclick={e => {
                 e.preventDefault()
                 deleteFolder(rf)
-              }}>{$_('words.Delete')}</a>
+              }}>
+              {$_('words.Delete')}
+            </a>
           </Badge>
         </td>
         <td><code>{rf}</code></td>
@@ -342,7 +356,7 @@
         disabled={updating}
         class="setting-name"
         color="secondary"
-        on:click={pickFolder}>
+        onclick={pickFolder}>
         <Fa icon={faFolderOpen} />
         {$_('words.Browse')}
       </Button>
@@ -365,14 +379,16 @@
       disabled={newPath == oldPath ||
         (newPath.slice(-1) != '/' && newPath.slice(-1) != '\\')}
       color="success"
-      on:click={action}
-      >{$_('words.Save')}
+      onclick={action}>
+      {$_('words.Save')}
     </Button>
     <Button
       color="danger"
-      on:click={() => {
+      onclick={() => {
         action = undefined
-      }}>{$_('words.Cancel')}</Button>
+      }}>
+      {$_('words.Cancel')}
+    </Button>
   {/if}
 </Modal>
 
