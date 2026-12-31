@@ -29,7 +29,7 @@
   let rawOpen = $state(false)
   let info: any = $state(undefined)
   let prevTab = $state(tab)
-  let prevURL = $state(instance ? instance.URL : '')
+  let prevInstance = $state(instanceFingerprint(instance))
   // These are only used for pageable content.
   let page = $state(1)
   let pages = $state(1)
@@ -42,12 +42,28 @@
     const currentTab = tab
     const currentInstance = instance
     const isHidden = hidden
-    if (currentTab && currentInstance && !isHidden) untrack(() => update(true))
+    if (currentTab && currentInstance && !isHidden) untrack(() => update(!info))
   })
+
+  function instanceFingerprint(inst: Instance | undefined): string {
+    if (!inst) return ''
+    return JSON.stringify([
+      inst.Name,
+      inst.URL,
+      inst.Key,
+      inst.User,
+      inst.Pass,
+      inst.SSL,
+      inst.Form,
+      inst.Timeout,
+      inst.DBPath,
+    ])
+  }
 
   async function update(force: boolean | CustomEvent) {
     if (instance === undefined) return
-    if (prevURL === instance.URL && prevTab === tab && force !== true) return
+    const fingerprint = instanceFingerprint(instance)
+    if (prevInstance === fingerprint && prevTab === tab && force !== true) return
 
     prevTab = tab
     if (!force) updating = true
@@ -59,7 +75,7 @@
         .then(
           (rep: any) => {
             info = rep
-            prevURL = instance!.URL
+            prevInstance = fingerprint
             pages = Math.ceil(info.totalRecords / info.pageSize)
           },
           (err: any) => toast('error', err),
@@ -68,7 +84,7 @@
       await tab.data(instance).then(
         (rep: any) => {
           info = rep
-          prevURL = instance!.URL
+          prevInstance = fingerprint
         },
         (err: any) => toast('error', err),
       )
