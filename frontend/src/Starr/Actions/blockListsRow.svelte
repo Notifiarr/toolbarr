@@ -1,8 +1,22 @@
 <script lang="ts">
   import { Table, Popover, Badge, Icon, Tooltip } from '@sveltestrap/sveltestrap'
   import { _, date } from '/src/libs/Translate.svelte'
-  import { conf } from '/src/libs/config'
-  let { list, idx, starrApp = $bindable(), qualityProfiles, metadataProfiles } = $props()
+  import { conf, type Instance } from '/src/libs/config'
+  let {
+    list,
+    idx,
+    starrApp = $bindable(),
+    qualityProfiles,
+    metadataProfiles,
+    instance,
+  }: {
+    list: any
+    idx: number
+    starrApp: string
+    qualityProfiles: any
+    metadataProfiles: any
+    instance: Instance
+  } = $props()
 
   function poster(data: any): string {
     let url = '.'
@@ -37,20 +51,31 @@
     if (starrApp == 'Lidarr') return list.artist
     if (starrApp == 'Radarr') return list.movie
     if (starrApp == 'Readarr') return list.author
-    if (starrApp == 'Sonarr') return list.series
+    if (starrApp == 'Sonarr' || starrApp == 'Whisparr') return list.series
     return undefined
   })
   let name: string | undefined = $derived.by(() => {
     if (starrApp == 'Lidarr') return list.artist?.artistName
     if (starrApp == 'Radarr') return list.movie?.title
     if (starrApp == 'Readarr') return list.author?.authorName
-    if (starrApp == 'Sonarr') return list.series?.title
+    if (starrApp == 'Sonarr' || starrApp == 'Whisparr') return list.series?.title
     return undefined
   })
 
   let id = $derived(`blRecord${starrApp}${idx}`)
   let width = $state(0)
   let maxTDlen = $derived(width < 1000 ? 30 : width < 1400 ? 50 : 80)
+  let itemHref = $derived.by(() => {
+    if (!instance?.URL || !item) return ''
+    const base = instance.URL.replace(/\/$/, '')
+    if (starrApp == 'Lidarr' && item.foreignArtistId)
+      return `${base}/artist/${item.foreignArtistId}`
+    if (starrApp == 'Radarr' && item.titleSlug) return `${base}/movie/${item.titleSlug}`
+    if (starrApp == 'Readarr' && item.titleSlug) return `${base}/author/${item.titleSlug}`
+    if ((starrApp == 'Sonarr' || starrApp == 'Whisparr') && item.titleSlug)
+      return `${base}/series/${item.titleSlug}`
+    return ''
+  })
 </script>
 
 <svelte:window bind:innerWidth={width} />
@@ -58,7 +83,11 @@
 <!-- This is 1 table cell. It contains a popover that containers another table. -->
 <td class="pop nowrap">
   <span {id}>
-    {name}
+    {#if itemHref}
+      <open-browser href={itemHref}>{name}</open-browser>
+    {:else}
+      {name}
+    {/if}
     <div class="popover-content {$conf.Dark ? 'dark-mode' : ''}">
       <Popover container="inline" trigger="hover" placement="top" target={id}>
         {#snippet title()}<div>
@@ -100,7 +129,7 @@
               {#if metadataProfiles !== undefined}<!-- Lidarr / Readarr -->
                 <tr>
                   <th class="nowrap">{$_('instances.metadataProfileIdTitle')}</th>
-                  <td>{getName(item.metadataProfileId, qualityProfiles)}</td>
+                  <td>{getName(item.metadataProfileId, metadataProfiles)}</td>
                 </tr>
               {/if}
               {#if list.languages}<!-- Sonarr / Radarr -->
@@ -132,6 +161,7 @@
     <Tooltip target="sourceTitle{id}">{list.sourceTitle}</Tooltip>
   {/if}
 </td>
+<td class="nowrap d-none d-md-table-cell">{list.indexer}</td>
 <td class="nowrap">{list.quality.quality.name}</td>
 <td class="nowrap">{date(list.date)}</td>
 

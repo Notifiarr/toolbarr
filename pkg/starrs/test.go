@@ -24,7 +24,7 @@ func (s *Starrs) TestInstance(config *AppConfig) (string, error) {
 
 	test, err := s.testInstance(config)
 	if err != nil {
-		return "", err
+		return "", errors.New(s.log.Translate("Connection test failed! %v", apiErrText(err)))
 	}
 
 	msg := s.log.Translate("<li>Connection test successful! Found %s (%s) with version %s.</li>",
@@ -61,13 +61,13 @@ type instanceTest struct {
 func (s *Starrs) testDBPath(config *AppConfig) (*instanceTest, error) {
 	sql, err := s.newSQL(config)
 	if err != nil {
-		return nil, errors.New(s.log.Translate("Connection test failed! %v", err.Error()))
+		return nil, errors.New(s.log.Translate("Connection test failed! %v", apiErrText(err)))
 	}
 	defer sql.Close()
 
 	tables, err := sql.RowsStringSlice(s.ctx, "SELECT name FROM sqlite_schema WHERE type='table'")
 	if err != nil {
-		return nil, errors.New(s.log.Translate("Connection test failed! Querying Sqlite3 DB: %v", err.Error()))
+		return nil, errors.New(s.log.Translate("Connection test failed! Querying Sqlite3 DB: %v", apiErrText(err)))
 	}
 
 	version, _ := sql.RowString(s.ctx, "select sqlite_version()")
@@ -106,7 +106,7 @@ func (s *Starrs) testInstance(config *AppConfig) (*instanceTest, error) {
 func (i *instance) testWithoutKey() (*instanceTest, error) {
 	if i.Username != "" {
 		if err := i.Login(i.ctx); err != nil {
-			return nil, errors.New(i.log.Translate("Login (username/password) failed: %v", err.Error()))
+			return nil, errors.New(i.log.Translate("Login (username/password) failed: %v", apiErrText(err)))
 		}
 	}
 

@@ -43,7 +43,7 @@
   let caret = $derived(sortDir ? 'caret-up' : 'caret-down')
   let all = $state(false)
   let selected: { [key: string]: boolean } = $state({})
-  const initialRecords = JSON.stringify(info.records)
+  const initialRecords = JSON.stringify(info?.records ?? [])
   let str: string = $state(initialRecords)
   let form: any = $state(JSON.parse(initialRecords))
 
@@ -51,14 +51,15 @@
     if (starrApp == 'Lidarr') return 'artists.sortName'
     if (starrApp == 'Radarr') return 'movieMetadata.sortTitle'
     if (starrApp == 'Readarr') return 'authorMetadata.sortName'
-    if (starrApp == 'Sonarr') return 'series.sortTitle'
+    if (starrApp == 'Sonarr' || starrApp == 'Whisparr') return 'series.sortTitle'
     return ''
   })
   let cv = $derived.by(() => {
     if (starrApp == 'Lidarr') return $_('configvalues.ArtistName')
     if (starrApp == 'Radarr') return $_('configvalues.MovieTitle')
     if (starrApp == 'Readarr') return $_('configvalues.AuthorName')
-    if (starrApp == 'Sonarr') return $_('configvalues.SeriesTitle')
+    if (starrApp == 'Sonarr' || starrApp == 'Whisparr')
+      return $_('configvalues.SeriesTitle')
     return ''
   })
 
@@ -95,6 +96,18 @@
         </span>
         <Icon name={sortKey == 'sourceTitle' ? caret : ''} />
       </th>
+      <th class="d-none d-md-table-cell">
+        <span
+          class="link"
+          id="indexer"
+          onkeyup={sort}
+          onclick={sort}
+          role="link"
+          tabindex="-4">
+          {$_('words.Indexer')}
+        </span>
+        <Icon name={sortKey == 'indexer' ? caret : ''} />
+      </th>
       <th>{$_('words.Quality')}</th>
       <th>
         <span
@@ -116,7 +129,13 @@
       {#if list}
         <SelectRow {updating} bind:selected id={info.records[idx].id} item={list}>
           <!-- This sub page contains the content specific to each app. -->
-          <BlockList {idx} {list} {starrApp} {qualityProfiles} {metadataProfiles} />
+          <BlockList
+            {idx}
+            {list}
+            {starrApp}
+            {instance}
+            {qualityProfiles}
+            {metadataProfiles} />
         </SelectRow>
       {/if}
     {/each}

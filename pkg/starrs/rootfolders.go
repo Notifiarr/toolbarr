@@ -16,7 +16,7 @@ func (s *Starrs) RootFolders(config *AppConfig) (any, error) {
 
 	list, err := s.rootFolders(config)
 	if err != nil {
-		msg := s.log.Translate("Getting root folders: %v", err.Error())
+		msg := s.log.Translate("Getting root folders: %v", apiErrText(err))
 		s.log.Wails.Error(msg)
 
 		return nil, errors.New(msg)

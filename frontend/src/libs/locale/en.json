@@ -86,7 +86,8 @@
         "Change": "Change",
         "Profiles": "Profiles",
         "Qualities": "Qualities",
-        "Readonly": "Read-only"
+        "Readonly": "Read-only",
+        "Retry": "Retry"
     },
     "customconfig": {
         "CustomConfigPath": "Custom Config Path",
@@ -179,6 +180,7 @@
         "UpdatingDownloadClients": "Updating Download Clients!",
         "SuccessMsg": "Success: {msg}",
         "ErrorMsg": "ERROR: {msg}",
+        "LoadFailed": "Unable to load data from {starrApp}.",
         "DeletingIndexers": "Deleting {count} Indexer{count, plural, =0 {s} one {} other {s}}!",
         "DisableAll": "Disable All",
         "EnableAll": "Enable All",

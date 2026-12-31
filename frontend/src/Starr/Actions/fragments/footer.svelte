@@ -21,6 +21,7 @@
     add,
     fixFieldValues,
   } from '../methods'
+  import { DeleteBlockLists } from '/wailsjs/go/starrs/Starrs'
   import type { Instance } from '/src/libs/config'
   import ConfigModal from './configModal.svelte'
   let {
@@ -95,19 +96,42 @@
     goodMsg = badMsg = ''
     updating = true
 
-    for (var idx = info.length - 1; idx >= 0; idx--) {
-      if (!selected[info[idx].id]) continue // Not selected.
-      selected[info[idx].id] = false
-      await remove[tab.id][instance.App](instance, info[idx].id).then(
+    if (tab.id == 'BlockLists') {
+      const ids = info
+        .filter((item: any) => selected[item.id])
+        .map((item: any) => item.id)
+      const submitted = new Set(ids)
+      const requestInstance = instance
+      await DeleteBlockLists(requestInstance, ids).then(
         (msg: string) => {
           goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: msg } })}</li>`
-          selected[info[idx].id] = false
-          form.splice(idx, 1)
-          info.splice(idx, 1)
-          ondelete?.()
+          for (var idx = info.length - 1; idx >= 0; idx--) {
+            if (!submitted.has(info[idx].id)) continue
+            selected[info[idx].id] = false
+            form.splice(idx, 1)
+            info.splice(idx, 1)
+            ondelete?.()
+          }
         },
-        (err: string) => showError(idx, err),
+        (err: string) => {
+          badMsg += `<li>${$_('instances.ErrorMsg', { values: { msg: err } })}</li>`
+        },
       )
+    } else {
+      for (var idx = info.length - 1; idx >= 0; idx--) {
+        if (!selected[info[idx].id]) continue // Not selected.
+        selected[info[idx].id] = false
+        await remove[tab.id][instance.App](instance, info[idx].id).then(
+          (msg: string) => {
+            goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: msg } })}</li>`
+            selected[info[idx].id] = false
+            form.splice(idx, 1)
+            info.splice(idx, 1)
+            ondelete?.()
+          },
+          (err: string) => showError(idx, err),
+        )
+      }
     }
 
     Object.keys(selected).forEach(k => (selected[k] = false))
@@ -255,7 +279,7 @@
   </Collapse>
   <Loading isOpen={updating} />
 
-  <Collapse isOpen={!updating}>
+  {#if !updating}
     {#if instance.App == 'Whisparr'}
       <Card color="warning" class="p-1">
         Toolbarr has not been tested with {instance.App}. Make a backup and save with
@@ -310,7 +334,7 @@
         <T id="instances.DeleteSelected" count={selectedCount} />
       </Button>
     </Fade>
-  </Collapse>
+  {/if}
 </div>
 
 <style>

@@ -69,6 +69,8 @@ export function CustomFilters(arg1:starrs.AppConfig):Promise<any>;
 
 export function DeleteBlockList(arg1:starrs.AppConfig,arg2:number):Promise<any>;
 
+export function DeleteBlockLists(arg1:starrs.AppConfig,arg2:Array<number>):Promise<any>;
+
 export function DeleteDownloader(arg1:starrs.AppConfig,arg2:number):Promise<any>;
 
 export function DeleteExclusion(arg1:starrs.AppConfig,arg2:number):Promise<any>;

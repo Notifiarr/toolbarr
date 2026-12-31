@@ -28,6 +28,7 @@
 
   let rawOpen = $state(false)
   let info: any = $state(undefined)
+  let loadError = $state('')
   let prevTab = $state(tab)
   let prevInstance = $state(instanceFingerprint(instance))
   // These are only used for pageable content.
@@ -36,6 +37,12 @@
   let pageSize = $state(10)
   let sortKey = $state('date')
   let sortDir: boolean = $state(false)
+  let loadSeq = 0
+  let infoReady = $derived.by(() => {
+    if (!info) return false
+    if (tab?.pageData) return Array.isArray(info.records)
+    return Array.isArray(info)
+  })
 
   // update info when tab or instance changes.
   $effect(() => {
@@ -65,31 +72,53 @@
     const fingerprint = instanceFingerprint(instance)
     if (prevInstance === fingerprint && prevTab === tab && force !== true) return
 
-    prevTab = tab
-    if (!force) updating = true
+    const seq = ++loadSeq
+    const requestTab = tab
+    const requestInstance = instance
+    const retrying = force === true && (!!loadError || !info)
+    prevTab = requestTab
+    if (!force || retrying) updating = true
     info = undefined
+    loadError = ''
 
-    if (tab.pageData) {
-      await tab
-        .pageData(instance, pageSize, page, sortKey, sortDir ? 'ascending' : 'descending')
+    if (requestTab.pageData) {
+      await requestTab
+        .pageData(
+          requestInstance,
+          pageSize,
+          page,
+          sortKey,
+          sortDir ? 'ascending' : 'descending',
+        )
         .then(
           (rep: any) => {
+            if (seq !== loadSeq) return
             info = rep
             prevInstance = fingerprint
             pages = Math.ceil(info.totalRecords / info.pageSize)
           },
-          (err: any) => toast('error', err),
+          (err: any) => {
+            if (seq !== loadSeq) return
+            loadError = String(err)
+            toast('error', err)
+          },
         )
-    } else if (tab.data) {
-      await tab.data(instance).then(
+    } else if (requestTab.data) {
+      await requestTab.data(requestInstance).then(
         (rep: any) => {
+          if (seq !== loadSeq) return
           info = rep
           prevInstance = fingerprint
         },
-        (err: any) => toast('error', err),
+        (err: any) => {
+          if (seq !== loadSeq) return
+          loadError = String(err)
+          toast('error', err)
+        },
       )
     }
 
+    if (seq !== loadSeq) return
     updating = false
   }
 </script>
@@ -102,7 +131,7 @@
   {/if}
 
   <CardBody>
-    {#if info}
+    {#if infoReady}
       <div id="container" class={$conf.Dark ? 'dark-mode' : ''}>
         <!-- We have all the pieces we need. Load the selected tab's component. -->
         {#if !tab.pageData}
@@ -148,7 +177,15 @@
           {starrApp}
           name={instance ? instance.Name : '***'} />
       </Card>
-    {:else if !info}
+    {:else if loadError}
+      <Card body color="danger">
+        <T id="instances.LoadFailed" {starrApp} />
+        <div class="mt-2">{loadError}</div>
+        <Button class="mt-2" size="sm" color="light" onclick={() => update(true)}>
+          {$_('words.Retry')}
+        </Button>
+      </Card>
+    {:else if !infoReady}
       <Loading />
     {/if}
   </CardBody>
