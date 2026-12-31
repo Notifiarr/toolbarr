@@ -195,6 +195,35 @@ func assertQuery(t *testing.T, db *sqlx.DB, query, want string) {
 	}
 }
 
+func TestUpdateRecyclebinClearsWithDeleteWhere(t *testing.T) {
+	dbPath := writeRadarrFixture(t)
+	starrs := &Starrs{log: logs.New()}
+	sql, err := starrs.newSQL(&AppConfig{DBPath: dbPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sql.Close()
+
+	if _, err := sql.UpdateRecyclebin(context.Background(), `/mnt/recycle`); err != nil {
+		t.Fatal(err)
+	}
+
+	assertQuery(t, sql.conn, `SELECT Value FROM Config WHERE Key='recyclebin'`, `/mnt/recycle`)
+
+	if _, err := sql.UpdateRecyclebin(context.Background(), ""); err != nil {
+		t.Fatal(err)
+	}
+
+	var leftover int
+	if err := sql.conn.QueryRow(`SELECT COUNT(1) FROM Config WHERE Key='recyclebin'`).Scan(&leftover); err != nil {
+		t.Fatal(err)
+	}
+
+	if leftover != 0 {
+		t.Fatalf("recycle bin row still present: %d", leftover)
+	}
+}
+
 func TestValidIdent(t *testing.T) {
 	t.Parallel()
 

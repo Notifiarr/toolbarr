@@ -197,7 +197,7 @@ func (s *Starrs) UpdateInvalidItems(
 
 	column, ok := AppTables(config.App)[table]
 	if !ok {
-		return nil, errors.New(s.log.Translate("No path provided."))
+		return nil, errors.New(s.log.Translate("Unknown table: %s", table))
 	}
 
 	fn := s.updateInvalidBasePath // column.Column == "Path"
@@ -245,7 +245,7 @@ func (s *Starrs) updateInvalidBasePath(
 		counter++
 		s.emit("DBfileCount", map[string]int{column.Table: counter})
 
-		updatePath := joinPath(newPath, filepath.Base(FromSlash(entry.Path)))
+		updatePath := joinPath(newPath, filepath.Base(fromSlash(entry.Path)))
 
 		res, err := sql.UpdateByID(column.Table, column.Column, updatePath, entry.ID)
 		if err != nil {
@@ -630,8 +630,8 @@ func pickSlash(str string) string {
 	return "/"
 }
 
-// FromSlash returns the result of replacing each slash character in path with a separator character.
-func FromSlash(path string) string {
+// fromSlash returns the result of replacing each slash character in path with a separator character.
+func fromSlash(path string) string {
 	const sep = filepath.Separator
 	return strings.ReplaceAll(strings.ReplaceAll(path, `\`, string(sep)), "/", string(sep))
 }
