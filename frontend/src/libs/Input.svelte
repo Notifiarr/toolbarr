@@ -6,7 +6,7 @@
   import { SaveConfigItem } from '/wailsjs/go/app/App'
   import { conf, type AppConfig } from '/src/libs/config'
   import { _ } from '/src/libs/Translate.svelte'
-  import type { Component } from 'svelte'
+  import { untrack } from 'svelte'
 
   let {
     type,
@@ -48,13 +48,19 @@
   let last: any = $state()
 
   $effect(() => {
-    if (value == undefined) {
-      value = last = $conf[id as keyof AppConfig]
-    } else if (value != last) {
-      clearInterval(timer)
-      last = value
-      onupdate?.({ val: value })
-      SaveConfigItem(id, value, !noreload).then(saved, failed)
+    const current = value
+    const confValue = $conf[id as keyof AppConfig]
+    if (current == undefined) {
+      untrack(() => {
+        value = last = confValue
+      })
+    } else if (current != last) {
+      untrack(() => {
+        clearInterval(timer)
+        last = current
+        onupdate?.({ val: current })
+        SaveConfigItem(id, current, !noreload).then(saved, failed)
+      })
     }
   })
 

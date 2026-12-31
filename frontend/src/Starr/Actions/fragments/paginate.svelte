@@ -12,6 +12,7 @@
     Tooltip,
   } from '@sveltestrap/sveltestrap'
   import T, { _ } from '/src/libs/Translate.svelte'
+  import { untrack } from 'svelte'
   let {
     page = $bindable(1),
     pageSize = $bindable(25),
@@ -57,9 +58,9 @@
 
   // If all the items on the page get deleted, go back 1 page and refresh.
   $effect(() => {
-    if (records == 0 && total > 0) {
-      if (page > 1) page--
-      onupdate?.(true)
+    if (records == 0 && total > 0 && page > 1) {
+      page--
+      untrack(() => onupdate?.(true))
     }
   })
 </script>

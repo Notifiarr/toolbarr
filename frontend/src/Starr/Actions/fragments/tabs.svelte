@@ -68,13 +68,17 @@
     showTitle = false,
     updating = $bindable(),
     tab = $bindable(),
-    ...rest
+    fill = false,
+    pills = false,
+    vertical = false,
   }: {
     starrApp: StarrApp
     showTitle?: boolean
     updating: boolean
     tab: Tab
-    [key: string]: any
+    fill?: boolean
+    pills?: boolean
+    vertical?: boolean
   } = $props()
 
   function changeTab(e: MouseEvent, newTab: Tab) {
@@ -84,7 +88,7 @@
 </script>
 
 <div id="container">
-  <Nav {...rest}>
+  <Nav {fill} {pills} {vertical}>
     <Fade isOpen={showTitle}>
       <NavItem>
         <NavLink class="title" disabled>
@@ -99,7 +103,7 @@
       <NavItem>
         <NavLink
           class="nav-link"
-          active={tab == thisTab}
+          active={tab?.id == thisTab.id}
           onclick={e => {
             changeTab(e, thisTab)
           }}

@@ -27,11 +27,15 @@
   let showTitle = $state(true)
   let tab = $state(startTab)
 
-  // Start with default instance.
-  let instance = $state($conf.Instances[starrApp][$conf.Instance[starrApp]])
+  let selectedName = $state('')
+  let instances = $derived($conf.Instances[starrApp] ?? [])
+  let instance = $derived(
+    instances.find(item => item.Name === selectedName) ??
+      instances[$conf.Instance[starrApp]],
+  )
   $effect(() => {
-    if (!instance || !$conf.Instances[starrApp].includes(instance)) {
-      instance = $conf.Instances[starrApp][$conf.Instance[starrApp]]
+    if (!instances.some(item => item.Name === selectedName)) {
+      selectedName = instances[$conf.Instance[starrApp]]?.Name ?? ''
     }
   })
 
@@ -58,10 +62,13 @@
     <FormGroup>
       <InputGroup>
         <InputGroupText class="setting-name">{$_('words.Instance')}</InputGroupText>
-        <Input invalid={!instance || !instance.URL} type="select" bind:value={instance}>
-          {#if $conf.Instances != undefined && $conf.Instances[starrApp]}
-            {#each $conf.Instances[starrApp] as i}
-              <option value={i}>{i.Name}: {i.URL}</option>
+        <Input
+          invalid={!instance || !instance.URL}
+          type="select"
+          bind:value={selectedName}>
+          {#if instances.length}
+            {#each instances as i (i.Name)}
+              <option value={i.Name}>{i.Name}: {i.URL}</option>
             {/each}
           {:else}
             <option disabled>- {$_('instances.noInstancesConfigured')} -</option>
@@ -86,9 +93,7 @@
           href="/"
           onclick={e => {
             e.preventDefault()
-            return () => {
-              menuOpen = !menuOpen
-            }
+            menuOpen = !menuOpen
           }}>
           <Fa class="toggle" pull="left" icon={menuOpen ? faCaretRight : faCaretLeft} />
         </a>

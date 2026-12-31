@@ -39,28 +39,28 @@
         )
     }
   })
-  const starrApp = instance.App
-  const caret = sortDir ? 'caret-up' : 'caret-down'
+  let starrApp = $derived(instance.App)
+  let caret = $derived(sortDir ? 'caret-up' : 'caret-down')
   let all = $state(false)
   let selected: { [key: string]: boolean } = $state({})
-  let str: string = $state(JSON.stringify(info.records))
-  let form: any = $state(JSON.parse(str))
+  const initialRecords = JSON.stringify(info.records)
+  let str: string = $state(initialRecords)
+  let form: any = $state(JSON.parse(initialRecords))
 
-  let id: string = $state('')
-  let cv: string = $state('')
-  if (starrApp == 'Lidarr') {
-    id = 'artists.sortName'
-    cv = $_('configvalues.ArtistName')
-  } else if (starrApp == 'Radarr') {
-    id = 'movieMetadata.sortTitle'
-    cv = $_('configvalues.MovieTitle')
-  } else if (starrApp == 'Readarr') {
-    id = 'authorMetadata.sortName'
-    cv = $_('configvalues.AuthorName')
-  } else if (starrApp == 'Sonarr') {
-    id = 'series.sortTitle'
-    cv = $_('configvalues.SeriesTitle')
-  }
+  let id = $derived.by(() => {
+    if (starrApp == 'Lidarr') return 'artists.sortName'
+    if (starrApp == 'Radarr') return 'movieMetadata.sortTitle'
+    if (starrApp == 'Readarr') return 'authorMetadata.sortName'
+    if (starrApp == 'Sonarr') return 'series.sortTitle'
+    return ''
+  })
+  let cv = $derived.by(() => {
+    if (starrApp == 'Lidarr') return $_('configvalues.ArtistName')
+    if (starrApp == 'Radarr') return $_('configvalues.MovieTitle')
+    if (starrApp == 'Readarr') return $_('configvalues.AuthorName')
+    if (starrApp == 'Sonarr') return $_('configvalues.SeriesTitle')
+    return ''
+  })
 
   function sort(e: any) {
     if (e.target && e.target.id == sortKey) sortDir = !sortDir

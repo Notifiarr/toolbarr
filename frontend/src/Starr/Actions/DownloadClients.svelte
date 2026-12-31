@@ -25,8 +25,10 @@
   let isOpen: any = $state({})
   let all: boolean = $state(false)
   str = fixFieldValues(info)
-  form = JSON.parse(str)
-  let starrApp = $state(instance.App)
+  const parsedForm = JSON.parse(str)
+  let reactiveForm = $state(parsedForm)
+  form = reactiveForm
+  let starrApp = $derived(instance.App)
 </script>
 
 <Table bordered>
@@ -61,7 +63,7 @@
   {#each info as client, idx}
     {#if client}
       <!-- When deleting a client, this protects an error condition. -->
-      {@const loopid = tab ? client.id : idx}
+      {const loopid = $derived(tab ? client.id : idx)}
       <ConfigModal
         {info}
         {form}
@@ -94,7 +96,7 @@
             style="padding-left:0"
             onclick={e => {
               e.preventDefault()
-              return () => (isOpen[idx] = !updating)
+              isOpen[idx] = !updating
             }}>
             {client.name}
           </a>

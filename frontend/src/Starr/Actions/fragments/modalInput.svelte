@@ -24,7 +24,7 @@
     children = undefined,
   } = $props()
 
-  const vals = { values: { starrApp: starrApp } }
+  let vals = $derived({ values: { starrApp } })
   let tooltip = $derived(desc ? $_(desc, vals) : $_(`instances.${field}Desc`, vals))
   let title = $derived(name ? $_(name) : $_(`instances.${field}Title`))
 

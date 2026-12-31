@@ -16,12 +16,49 @@
 </script>
 
 <script lang="ts">
-  let { id, ...rest } = $props()
+  let {
+    id,
+    count = undefined,
+    freepikURL = undefined,
+    goLiftURL = undefined,
+    name = undefined,
+    notifiarrURL = undefined,
+    page = undefined,
+    pages = undefined,
+    rawPixelURL = undefined,
+    records = undefined,
+    starrApp = undefined,
+    svelteURL = undefined,
+    table = undefined,
+    title = undefined,
+    total = undefined,
+    url = undefined,
+    wailsURL = undefined,
+  } = $props()
 </script>
 
 {#if $isReady == true}
-  {@html $_(id, { values: { id, ...rest } }).replaceAll(
-    /<([/]?)a([ >])/gi,
-    '<$1open-browser$2',
-  )}
+  <span>
+    {@html $_(id, {
+      values: {
+        id,
+        count,
+        freepikURL,
+        goLiftURL,
+        name,
+        notifiarrURL,
+        page,
+        pages,
+        rawPixelURL,
+        records,
+        starrApp,
+        svelteURL,
+        table,
+        title,
+        total,
+        url,
+        wailsURL,
+      },
+    }).replaceAll(/<([/]?)a([ >])/gi, '<$1open-browser$2')}
+  </span>
 {/if}

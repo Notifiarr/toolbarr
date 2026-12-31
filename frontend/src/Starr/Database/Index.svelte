@@ -8,22 +8,35 @@
     InputGroup,
     InputGroupText,
   } from '@sveltestrap/sveltestrap'
-  import type { Instance, StarrApp } from '/src/libs/config'
+  import type { StarrApp } from '/src/libs/config'
   import { conf } from '/src/libs/config'
   import T, { _ } from '/src/libs/Translate.svelte'
   import Migrator from './Migrator/Index.svelte'
-  let { starrApp, hidden = $bindable(false) } = $props()
+  let { starrApp, hidden = $bindable(false) }: { starrApp: StarrApp; hidden?: boolean } =
+    $props()
 
-  const tabs: { title: string; target: any }[] = []
-  if (starrApp != 'Prowlarr')
-    tabs.push({ title: 'instances.FilesystemPathsMigrator', target: Migrator })
-
-  let activeTab = $state(tabs[0])
+  let tabs = $derived.by(() => {
+    const items: { title: string; target: typeof Migrator }[] = []
+    if (starrApp != 'Prowlarr')
+      items.push({ title: 'instances.FilesystemPathsMigrator', target: Migrator })
+    return items
+  })
+  let selectedTool = $state('')
+  let activeTab = $derived(tabs.find(tab => tab.title === selectedTool) ?? tabs[0])
   let showTitle = $state(true)
-  let instance = $state($conf.Instances[starrApp][$conf.Instance[starrApp]])
+  let selectedName = $state('')
+  let instances = $derived($conf.Instances[starrApp] ?? [])
+  let instance = $derived(
+    instances.find(item => item.Name === selectedName) ??
+      instances[$conf.Instance[starrApp]],
+  )
+
   $effect(() => {
-    if (!instance || !$conf.Instances[starrApp].includes(instance)) {
-      instance = $conf.Instances[starrApp][$conf.Instance[starrApp]]
+    if (!tabs.some(tab => tab.title === selectedTool)) selectedTool = tabs[0]?.title ?? ''
+  })
+  $effect(() => {
+    if (!instances.some(item => item.Name === selectedName)) {
+      selectedName = instances[$conf.Instance[starrApp]]?.Name ?? ''
     }
   })
 </script>
@@ -41,9 +54,9 @@
     <!-- DB Tool selector menu. -->
     <InputGroup>
       <InputGroupText class="setting-name">{$_('instances.DBTool')}</InputGroupText>
-      <Input type="select" bind:value={activeTab}>
-        {#each tabs as tab}
-          <option value={tab}>{$_(tab.title)}</option>
+      <Input type="select" bind:value={selectedTool}>
+        {#each tabs as tab (tab.title)}
+          <option value={tab.title}>{$_(tab.title)}</option>
         {/each}
       </Input>
     </InputGroup>
@@ -55,10 +68,10 @@
         type="select"
         id="instance"
         invalid={!instance || !instance.DBPath}
-        bind:value={instance}>
-        {#if $conf.Instances != undefined && $conf.Instances[starrApp]}
-          {#each $conf.Instances[starrApp] as i}
-            <option value={i}>{i.Name}: {i.URL}</option>
+        bind:value={selectedName}>
+        {#if instances.length}
+          {#each instances as i (i.Name)}
+            <option value={i.Name}>{i.Name}: {i.URL}</option>
           {/each}
         {:else}
           <option disabled>- {$_('instances.noInstancesConfigured')} -</option>
@@ -68,12 +81,10 @@
   </AccordionItem>
 </Accordion>
 
-{#if activeTab && !hidden}
+{#if activeTab}
   <!-- Display the selected tool, pass in selected instance. -->
-  {@const DynActivetabtarget = activeTab.target}<DynActivetabtarget
-    {instance}
-    {starrApp}
-    {showTitle} />
+  {const Tool = $derived(activeTab.target)}
+  <Tool {instance} {starrApp} {showTitle} />
 {/if}
 
 <style>
