@@ -12,6 +12,7 @@
     Tooltip,
   } from '@sveltestrap/sveltestrap'
   import T, { _ } from '/src/libs/Translate.svelte'
+  import { untrack } from 'svelte'
   let {
     page = $bindable(1),
     pageSize = $bindable(25),
@@ -59,7 +60,7 @@
   $effect(() => {
     if (records == 0 && total > 0) {
       if (page > 1) page--
-      onupdate?.(true)
+      untrack(() => onupdate?.(true))
     }
   })
 </script>

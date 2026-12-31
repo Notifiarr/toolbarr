@@ -84,7 +84,8 @@
             </NavLink>
           </Nav>
           <br />
-          {@const DynActivetab = activeTab}<DynActivetab />
+          {const ActiveTab = $derived(activeTab)}
+          <ActiveTab />
         </Form>
       </Row>
     </Container>

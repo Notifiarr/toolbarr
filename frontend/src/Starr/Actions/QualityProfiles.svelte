@@ -31,7 +31,9 @@
   let isOpen: { [key: number]: boolean } = $state({})
   let all: boolean = $state(false)
   str = JSON.stringify(info)
-  form = JSON.parse(str)
+  const parsedForm = JSON.parse(str)
+  let reactiveForm = $state(parsedForm)
+  form = reactiveForm
 </script>
 
 <Table bordered>
@@ -61,7 +63,7 @@
               style="padding-left:0"
               onclick={e => {
                 e.preventDefault()
-                return () => (isOpen[idx] = !updating)
+                isOpen[idx] = !updating
               }}>
               {profile.name}
             </a>

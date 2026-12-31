@@ -23,7 +23,7 @@
 {:else if app == 'Readarr'}
   <img alt="{app} {$_('words.Logo')}" height={size} src={readarrLogo} {style} />
 {:else if app == 'Sonarr'}
-  <img alt="{app} {$_('Lwords.ogo')}" height={size} src={sonarrLogo} {style} />
+  <img alt="{app} {$_('words.Logo')}" height={size} src={sonarrLogo} {style} />
 {:else if app == 'Whisparr'}
   <img alt="{app} {$_('words.Logo')}" height={size} src={whisparrLogo} {style} />
 {:else if app == 'Toolbox'}

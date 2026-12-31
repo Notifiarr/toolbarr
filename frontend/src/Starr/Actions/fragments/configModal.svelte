@@ -10,7 +10,7 @@
   } from '@sveltestrap/sveltestrap'
   let {
     form = $bindable(),
-    isOpen = $bindable(false),
+    isOpen = $bindable(),
     id,
     name,
     idx,

@@ -16,6 +16,7 @@
   import { conf, type Instance, type StarrApp } from '/src/libs/config'
   import Fa from 'svelte-fa'
   import { faCaretDown, faCaretUp } from '@fortawesome/free-solid-svg-icons'
+  import { untrack } from 'svelte'
   let {
     starrApp,
     instance = $bindable(),
@@ -38,7 +39,10 @@
 
   // update info when tab or instance changes.
   $effect(() => {
-    if (tab && instance && !hidden) update(true)
+    const currentTab = tab
+    const currentInstance = instance
+    const isHidden = hidden
+    if (currentTab && currentInstance && !isHidden) untrack(() => update(true))
   })
 
   async function update(force: boolean | CustomEvent) {
@@ -86,13 +90,11 @@
       <div id="container" class={$conf.Dark ? 'dark-mode' : ''}>
         <!-- We have all the pieces we need. Load the selected tab's component. -->
         {#if !tab.pageData}
-          {@const DynTabcomponent = tab.component}<DynTabcomponent
-            {instance}
-            {tab}
-            bind:info
-            bind:updating />
+          {const TabComponent = $derived(tab.component)}
+          <TabComponent {instance} {tab} bind:info bind:updating />
         {:else}<!-- tab is pagable-->
-          {@const DynTabcomponent = tab.component}<DynTabcomponent
+          {const TabComponent = $derived(tab.component)}
+          <TabComponent
             {instance}
             {tab}
             bind:info

@@ -235,7 +235,8 @@
   disabled={$_('instances.CloseImportModal')}
   isOpen={importData != undefined}
   callback={addSelectedItems}>
-  {@const DynTabcomponent = tab.component}<DynTabcomponent
+  {const TabComponent = $derived(tab.component)}
+  <TabComponent
     footer={false}
     {instance}
     bind:info={importData}
