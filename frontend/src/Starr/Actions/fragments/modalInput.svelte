@@ -3,20 +3,26 @@
   export let form: any
   export let idx: number
   export let field: string
-  export let applyAll: string = "" // Apply this setting to all import lists in {instance.Name}.
-  export let desc: string = "" // translation key
-  export let name: string = "" // translation key
+  export let applyAll: string = '' // Apply this setting to all import lists in {instance.Name}.
+  export let desc: string = '' // translation key
+  export let name: string = '' // translation key
   export let starrApp: undefined | string = undefined
   export let type: InputType
   export let disabled = false
 
-  import { _ } from "/src/libs/Translate.svelte"
-  import Fa from "svelte-fa"
-  import { faGroupArrowsRotate } from "@fortawesome/free-solid-svg-icons"
-  import { Button, Input, InputGroup, InputGroupText, Tooltip } from "@sveltestrap/sveltestrap"
-  import type { InputType } from "@sveltestrap/sveltestrap"
+  import { _ } from '/src/libs/Translate.svelte'
+  import Fa from 'svelte-fa'
+  import { faGroupArrowsRotate } from '@fortawesome/free-solid-svg-icons'
+  import {
+    Button,
+    Input,
+    InputGroup,
+    InputGroupText,
+    Tooltip,
+  } from '@sveltestrap/sveltestrap'
+  import type { InputType } from '@sveltestrap/sveltestrap'
 
-  const vals = { values:{"starrApp": starrApp} }
+  const vals = { values: { starrApp: starrApp } }
   $: tooltip = desc ? $_(desc, vals) : $_(`instances.${field}Desc`, vals)
   $: title = name ? $_(name) : $_(`instances.${field}Title`)
 
@@ -38,10 +44,14 @@
   <div id="input" bind:this={input}>
     <InputGroup>
       <InputGroupText class="setting-name">{title}</InputGroupText>
-      <Input invalid={form[idx][field] != info[idx][field]} bind:value={form[idx][field]} type={type=="checkbox"?"select":type} {disabled}>
-        {#if type == "checkbox"}
-          <option value={true}>{$_("configvalues.Enabled")}</option>
-          <option value={false}>{$_("configvalues.Disabled")}</option>
+      <Input
+        invalid={form[idx][field] != info[idx][field]}
+        bind:value={form[idx][field]}
+        type={type == 'checkbox' ? 'select' : type}
+        {disabled}>
+        {#if type == 'checkbox'}
+          <option value={true}>{$_('configvalues.Enabled')}</option>
+          <option value={false}>{$_('configvalues.Disabled')}</option>
         {/if}
         <slot></slot>
       </Input>
@@ -49,8 +59,11 @@
       {#if applyAll}
         <Tooltip target={button}>{applyAll}</Tooltip>
         <span bind:this={button}>
-          <Button on:click={()=>{applyToAll(field, idx)}}>
-            <Fa primaryColor="darkCyan" icon={faGroupArrowsRotate}/>
+          <Button
+            on:click={() => {
+              applyToAll(field, idx)
+            }}>
+            <Fa primaryColor="darkCyan" icon={faGroupArrowsRotate} />
           </Button>
         </span>
       {/if}
