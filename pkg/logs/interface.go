@@ -84,7 +84,7 @@ func (l *Logger) writeMsg(msg string, logger *log.Logger) {
 // writeSplitMsg splits the message in half and attempts to write each half.
 // If the message is still too large, it'll be split again, and the process continues until it works.
 func (l *Logger) writeSplitMsg(msg string, logger *log.Logger) {
-	half := len(msg) / 2 //nolint:gomnd // split messages in half, recursively as needed.
+	half := len(msg) / 2 //nolint:mnd // split messages in half, recursively as needed.
 	l.writeMsg(msg[:half], logger)
 	l.writeMsg(l.Translate("...continuing: ")+msg[half:], logger)
 }

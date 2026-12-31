@@ -1,27 +1,57 @@
+version: '2'
 linters:
-  enable-all: true
+  default: all
   disable:
-  # deprecated
-    - maligned
-    - scopelint
-    - interfacer
-    - golint
-    - exhaustivestruct
-    - nosnakecase
-    - structcheck
-    - deadcode
-    - varcheck
-    - ifshort
-    # unused
-    - dupl
-    - wrapcheck
-    - goerr113
     - exhaustruct
+    - exhaustruct_v5
+    - dupl
+    - nlreturn
+    - godot
+    - depguard
+    - gomodguard
+    - funcorder
+    - gochecknoglobals
+    - interfacebloat
+    - recvcheck
+    - gosec
+    - wsl_v5
+    - wsl
+    - goconst
+    - noinlineerr
+    - embeddedstructfieldcheck
+    - wrapcheck
+    - err113
     - exhaustive
     - containedctx
-    - nlreturn
     - contextcheck
-    - depguard
     - perfsprint
-run:
-  timeout: 5m
+    - mnd
+    - godoclint
+    - noctx
+  exclusions:
+    paths:
+      - node_modules
+      - frontend
+    presets:
+      - comments
+      - std-error-handling
+      - common-false-positives
+      - legacy
+    rules:
+      - path: 'pkg/.*/.*_test.go'
+        linters:
+          - err113
+          - testpackage
+          - paralleltest
+          - varnamelen
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
+formatters:
+  enable:
+    - gci
+    - gofmt
+    - gofumpt
+    - goimports

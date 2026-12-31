@@ -3,6 +3,7 @@ package starrs
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"os"
 
@@ -33,14 +34,14 @@ type Entry struct {
 // Must call Close() when finished.
 func (s *Starrs) newSQL(config *AppConfig) (*sqlConn, error) {
 	if stat, err := os.Stat(config.DBPath); err != nil {
-		return nil, fmt.Errorf(s.log.Translate("Unable to open or read DB file: %v", err.Error()))
+		return nil, errors.New(s.log.Translate("Unable to open or read DB file: %v", err.Error()))
 	} else if stat.IsDir() {
-		return nil, fmt.Errorf(s.log.Translate("You picked a folder, but you need to pick a sqlite3 database FILE."))
+		return nil, errors.New(s.log.Translate("You picked a folder, but you need to pick a sqlite3 database FILE."))
 	}
 
 	conn, err := sqlx.Open("sqlite", config.DBPath)
 	if err != nil {
-		return nil, fmt.Errorf(s.log.Translate("Unable to open or read DB file: %v", err.Error()))
+		return nil, errors.New(s.log.Translate("Unable to open or read DB file: %v", err.Error()))
 	}
 
 	return &sqlConn{
@@ -236,7 +237,7 @@ func (s *sqlConn) RowInt64(ctx context.Context, sql string) (int64, error) {
 
 // Escape tries to make queries values safer.
 func Escape(sql string) string {
-	dest := make([]byte, 0, 2*len(sql)) //nolint:gomnd
+	dest := make([]byte, 0, 2*len(sql)) //nolint:mnd
 
 	for pos := range len(sql) {
 		switch sql[pos] {

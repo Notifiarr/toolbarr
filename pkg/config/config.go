@@ -1,8 +1,9 @@
-//nolint:gomnd
+//nolint:mnd
 package config
 
 import (
 	"encoding/gob"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -19,7 +20,7 @@ import (
 
 const confExt = ".conf"
 
-var ErrEmptyInput = fmt.Errorf("input must have at least name or path")
+var ErrEmptyInput = errors.New("input must have at least name or path")
 
 // Input data to open a config file.
 // If Dir!="" then config is placed in a sub directory.
@@ -194,7 +195,7 @@ func (i *Input) openConfigFile() (*Config, error) {
 func (i *Input) setDefaults(s *Settings) *Settings { //nolint:varnamelen
 	s.Name = i.Name
 	s.File = i.File
-	s.LogConfig.Path, _ = homedir.Expand(s.LogConfig.Path)
+	s.Path, _ = homedir.Expand(s.Path)
 
 	if s.Updates == "" {
 		s.Updates = "production"
@@ -220,8 +221,8 @@ func (i *Input) setDefaults(s *Settings) *Settings { //nolint:varnamelen
 		s.Lang = language.English.String()
 	}
 
-	if s.Default.Instance == nil {
-		s.Default.Instance = make(map[string]int)
+	if s.Instance == nil {
+		s.Instance = make(map[string]int)
 	}
 
 	setInstanceDefaults(s)

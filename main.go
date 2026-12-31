@@ -19,7 +19,7 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
-//nolint:gomnd
+//nolint:mnd
 func main() {
 	// Create an instance of the app structure
 	log := logs.New()
@@ -59,7 +59,7 @@ func main() {
 		AssetServer:        &assetserver.Options{Assets: assets},
 		OnStartup:          app.Startup,
 		Menu:               appMenu,
-		Bind:               []interface{}{app, app.Starrs},
+		Bind:               []any{app, app.Starrs},
 		Logger:             log.Wails,
 		LogLevel:           logger.DEBUG,
 		LogLevelProduction: logger.INFO,

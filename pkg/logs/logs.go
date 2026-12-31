@@ -125,7 +125,7 @@ func (l *Logger) openLogFile() {
 	l.File = filepath.Join(l.config.Path, l.config.Name+".log")
 	l.rotator = rotatorr.NewMust(&rotatorr.Config{
 		Filepath: l.File,                         // log file name.
-		FileSize: int64(l.config.Size) * 1048576, //nolint:gomnd
+		FileSize: int64(l.config.Size) * 1048576, //nolint:mnd
 		FileMode: l.config.Mode.Mode(),           // set file mode.
 		Rotatorr: &timerotator.Layout{
 			FileCount:  int(l.config.Files), // number of files to keep.

@@ -1,46 +1,77 @@
 name: test-and-lint
-on: push
+on:
+  pull_request:
+    branches:
+      - main
 permissions:
   contents: read
 jobs:
   gotest:
-    # description: "Runs `go test` against 3 operating systems."
     strategy:
       matrix:
         os: [ubuntu, macos, windows]
     runs-on: ${{ matrix.os }}-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: 'go.mod'
+          go-version-file: go.mod
+      - name: go-generate
+        run: |
+          mkdir -p ./frontend/dist
+          echo "Fake frontend build." > ./frontend/dist/index.html
       - name: go-test
         run: go test ./pkg/...
 
   codespell:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: codespell-project/actions-codespell@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: codespell-project/actions-codespell@e3258cca84ce02b0bb36a3d41f2c18f719a0cc1a # v2.4.3
         with:
           check_hidden: true
-          skip: .git,node_modules,dist,catalog.go,*.json,models.ts
+          skip: .git,node_modules,dist,catalog.go,*.json,models.ts,go.sum
 
-  golangci:
+  golangci-darwin:
     strategy:
       matrix:
-        os: [darwin, linux, windows]
+        os: [darwin]
+    name: golangci-lint
+    runs-on: macos-latest
+    env:
+      GOOS: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: go-generate
+        run: |
+          mkdir -p ./frontend/dist
+          echo "Fake frontend build." > ./frontend/dist/index.html
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+        with:
+          version: v2.16
+
+  golangci-linux:
+    strategy:
+      matrix:
+        os: [linux, windows]
     name: golangci-lint
     runs-on: ubuntu-latest
     env:
       GOOS: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: 'go.mod'
+          go-version-file: go.mod
+      - name: go-generate
+        run: |
+          mkdir -p ./frontend/dist
+          echo "Fake frontend build." > ./frontend/dist/index.html
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@v6
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
-          version: 'v1.57'
-          args: --verbose ./pkg/...
+          version: v2.16

@@ -4,6 +4,7 @@ package update
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"runtime"
@@ -20,7 +21,7 @@ var OSsuffixMap = map[string]string{ //nolint:gochecknoglobals
 	"linux":   runtime.GOARCH + ".gz",
 }
 
-var ErrNoFile = fmt.Errorf("no downloadable file found in release")
+var ErrNoFile = errors.New("no downloadable file found in release")
 
 // Latest is where we find the latest release.
 const LatestGH = "https://api.github.com/repos/%s/releases/latest"

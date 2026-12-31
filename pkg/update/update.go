@@ -10,6 +10,7 @@ import (
 	"compress/bzip2"
 	"compress/gzip"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -40,8 +41,8 @@ type Command struct {
 
 // Errors. Don't trigger these.
 var (
-	ErrInvalidURL = fmt.Errorf("invalid URL provided")
-	ErrNoPath     = fmt.Errorf("a path to the file being replaced must be provided")
+	ErrInvalidURL = errors.New("invalid URL provided")
+	ErrNoPath     = errors.New("a path to the file being replaced must be provided")
 )
 
 // Now downloads the new file to a temp name in the same folder as the running file.
@@ -77,7 +78,7 @@ func NowWithContext(ctx context.Context, update *Command) (string, error) {
 
 	update.Printf("[Update] Triggering Restart: %s %s", update.Path, strings.Join(update.Args, " "))
 
-	if err := exec.Command(update.Path, update.Args...).Start(); err != nil { //nolint:gosec
+	if err := exec.CommandContext(ctx, update.Path, update.Args...).Start(); err != nil { //nolint:gosec
 		return backupFile, fmt.Errorf("executing restart command %w", err)
 	}
 
@@ -96,7 +97,7 @@ func (u *Command) replaceFile(ctx context.Context) (string, error) {
 	}
 
 	if !mnd.IsWindows {
-		_ = os.Chmod(tempFile, 0o755) //nolint:gomnd
+		_ = os.Chmod(tempFile, 0o755) //nolint:mnd
 	}
 
 	suff := ""
