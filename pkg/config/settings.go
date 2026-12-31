@@ -2,6 +2,7 @@ package config
 
 import (
 	"encoding/gob"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -15,11 +16,13 @@ import (
 // Avoid pointers and complex types.
 type Settings struct {
 	logs.LogConfig
-	Dark      bool
-	DevMode   bool
-	Updates   string
-	File      string // should not be changed.
-	Instances starrs.Instances
+	Dark        bool
+	DevMode     bool
+	Updates     string
+	File        string // should not be changed.
+	Instances   starrs.Instances
+	SecretSalt  []byte
+	SecretCheck string
 	Default
 	Hide map[string]bool
 }
@@ -65,9 +68,14 @@ func (c *Config) Write(settings *Settings) (*Settings, error) {
 	}
 
 	settings.File = c.file
+	c.keepLockMetadata(settings)
 
-	stored := cloneForDisk(settings)
-	if err := encryptSettings(c.file, stored); err != nil {
+	stored, err := c.writeSecrets(settings)
+	if err != nil {
+		if errors.Is(err, ErrPasswordRequired) {
+			c.needsSetup = true
+		}
+
 		return nil, fmt.Errorf("encrypting config file: %s: %w", c.file, err)
 	}
 
@@ -82,6 +90,7 @@ func (c *Config) Write(settings *Settings) (*Settings, error) {
 	}
 
 	_ = cnfOpen.Chmod(mnd.Mode0600)
+	c.disk = stored.copy()
 
 	return c.Update(settings), nil
 }
@@ -109,6 +118,7 @@ func (s *Settings) copy() *Settings {
 	settings.Hide = make(map[string]bool)
 	settings.Instance = make(map[string]int)
 	settings.Instances = s.Instances.Copy()
+	settings.SecretSalt = append([]byte(nil), s.SecretSalt...)
 
 	maps.Copy(settings.Hide, s.Hide)
 	maps.Copy(settings.Instance, s.Instance)

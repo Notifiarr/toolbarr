@@ -16,6 +16,8 @@ export function ErrorDialog(arg1:string,arg2:string):Promise<void>;
 
 export function GetConfig():Promise<config.Settings>;
 
+export function GetConfigLock():Promise<{NeedsUnlock: boolean, NeedsSetup: boolean}>;
+
 export function Languages():Promise<{[key: string]: string}>;
 
 export function LaunchInstaller(arg1:string):Promise<string>;
@@ -27,6 +29,12 @@ export function PickFile(arg1:string,arg2:string,arg3:string):Promise<string>;
 export function PickFolder(arg1:string):Promise<string>;
 
 export function Quit():Promise<void>;
+
+export function ResetConfigSecrets(arg1:string):Promise<config.Settings>;
+
+export function SetupConfigPassword(arg1:string):Promise<config.Settings>;
+
+export function UnlockConfig(arg1:string):Promise<config.Settings>;
 
 export function RemoveInstance(arg1:number,arg2:string):Promise<app.SavedInstance>;
 

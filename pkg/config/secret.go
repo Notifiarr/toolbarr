@@ -11,59 +11,52 @@ import (
 	"os"
 	"strings"
 
-	"github.com/Notifiarr/toolbarr/pkg/mnd"
 	"github.com/Notifiarr/toolbarr/pkg/starrs"
+	"golang.org/x/crypto/argon2"
 )
 
 const (
-	secretPrefix = "toolbarr:enc:v1:"
-	secretKeyLen = 32
+	secretPrefix  = "toolbarr:enc:v1:"
+	secretKeyLen  = 32
+	secretSaltLen = 16
+	secretCheck   = "toolbarr-config-ok"
+	minPassword   = 8
+	argonTime     = 1
+	argonMemory   = 64 * 1024
+	argonThreads  = 4
 )
 
 var (
 	ErrMissingConfigKey = errors.New("config key file is missing")
 	ErrInvalidConfigKey = errors.New("config key file is invalid")
 	ErrInvalidSecret    = errors.New("encrypted config value is invalid")
+	ErrWrongPassword    = errors.New("config password is incorrect")
+	ErrPasswordRequired = errors.New("config password is required")
+	ErrPasswordTooShort = errors.New("config password must be at least 8 characters")
+	ErrConfigLocked     = errors.New("config is locked")
 )
+
+// LockState tells the frontend whether the config needs a password.
+type LockState struct {
+	NeedsUnlock bool
+	NeedsSetup  bool
+}
 
 func keyFile(configFile string) string {
 	return configFile + ".key"
 }
 
-func loadOrCreateKey(configFile string, create bool) ([]byte, error) {
-	path := keyFile(configFile)
+func deriveKey(password string, salt []byte) []byte {
+	return argon2.IDKey([]byte(password), salt, argonTime, argonMemory, argonThreads, secretKeyLen)
+}
 
-	key, err := os.ReadFile(path)
-	if err == nil {
-		if len(key) != secretKeyLen {
-			return nil, fmt.Errorf("%w: %s", ErrInvalidConfigKey, path)
-		}
-
-		_ = os.Chmod(path, mnd.Mode0600)
-
-		return key, nil
+func newSalt() ([]byte, error) {
+	salt := make([]byte, secretSaltLen)
+	if _, err := io.ReadFull(rand.Reader, salt); err != nil {
+		return nil, fmt.Errorf("creating config salt: %w", err)
 	}
 
-	if !errors.Is(err, os.ErrNotExist) {
-		return nil, fmt.Errorf("reading config key: %s: %w", path, err)
-	}
-
-	if !create {
-		return nil, fmt.Errorf("%w: %s", ErrMissingConfigKey, path)
-	}
-
-	key = make([]byte, secretKeyLen)
-	if _, err = io.ReadFull(rand.Reader, key); err != nil {
-		return nil, fmt.Errorf("creating config key: %w", err)
-	}
-
-	if err = os.WriteFile(path, key, mnd.Mode0600); err != nil {
-		return nil, fmt.Errorf("writing config key: %s: %w", path, err)
-	}
-
-	_ = os.Chmod(path, mnd.Mode0600)
-
-	return key, nil
+	return salt, nil
 }
 
 func encryptSecret(key []byte, plain string) (string, error) {
@@ -185,14 +178,13 @@ func mapSecrets(settings *Settings, convert func(string) (string, error)) error 
 	return nil
 }
 
-func encryptSettings(configFile string, settings *Settings) error {
+func encryptSettings(key []byte, settings *Settings) error {
 	if !settingsHaveSecrets(settings) {
 		return nil
 	}
 
-	key, err := loadOrCreateKey(configFile, true)
-	if err != nil {
-		return err
+	if len(key) != secretKeyLen {
+		return ErrPasswordRequired
 	}
 
 	return mapSecrets(settings, func(value string) (string, error) {
@@ -200,18 +192,23 @@ func encryptSettings(configFile string, settings *Settings) error {
 	})
 }
 
-func decryptSettings(configFile string, settings *Settings) error {
+func decryptSettings(key []byte, settings *Settings) error {
 	if !settingsHaveEncryptedSecrets(settings) {
 		return nil
 	}
 
-	key, err := loadOrCreateKey(configFile, false)
-	if err != nil {
-		return err
+	if len(key) != secretKeyLen {
+		return ErrConfigLocked
 	}
 
 	return mapSecrets(settings, func(value string) (string, error) {
 		return decryptSecret(key, value)
+	})
+}
+
+func redactSecrets(settings *Settings) {
+	_ = mapSecrets(settings, func(string) (string, error) {
+		return "", nil
 	})
 }
 
@@ -221,4 +218,31 @@ func cloneForDisk(settings *Settings) *Settings {
 	}
 
 	return settings.copy()
+}
+
+func loadMachineKey(configFile string) ([]byte, error) {
+	path := keyFile(configFile)
+
+	key, err := os.ReadFile(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, fmt.Errorf("%w: %s", ErrMissingConfigKey, path)
+		}
+
+		return nil, fmt.Errorf("reading config key: %s: %w", path, err)
+	}
+
+	if len(key) != secretKeyLen {
+		return nil, fmt.Errorf("%w: %s", ErrInvalidConfigKey, path)
+	}
+
+	return key, nil
+}
+
+func passwordOK(password string) error {
+	if len(password) < minPassword {
+		return ErrPasswordTooShort
+	}
+
+	return nil
 }

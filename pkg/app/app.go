@@ -102,6 +102,45 @@ func (a *App) GetConfig() *config.Settings {
 	return a.config.Settings()
 }
 
+// GetConfigLock reports whether the UI must unlock or create a password.
+func (a *App) GetConfigLock() config.LockState {
+	a.log.Tracef("Call:GetConfigLock()")
+	return a.config.LockState()
+}
+
+// UnlockConfig decrypts API keys and instance passwords.
+func (a *App) UnlockConfig(password string) (*config.Settings, error) {
+	a.log.Tracef("Call:UnlockConfig()")
+
+	if err := a.config.Unlock(password); err != nil {
+		return nil, errors.New(a.log.Translate("Unlocking config: %v", err))
+	}
+
+	return a.config.Settings(), nil
+}
+
+// SetupConfigPassword encrypts saved secrets with a new password.
+func (a *App) SetupConfigPassword(password string) (*config.Settings, error) {
+	a.log.Tracef("Call:SetupConfigPassword()")
+
+	if err := a.config.SetPassword(password); err != nil {
+		return nil, errors.New(a.log.Translate("Saving config password: %v", err))
+	}
+
+	return a.config.Settings(), nil
+}
+
+// ResetConfigSecrets wipes API keys and instance passwords, then sets a new password.
+func (a *App) ResetConfigSecrets(password string) (*config.Settings, error) {
+	a.log.Tracef("Call:ResetConfigSecrets()")
+
+	if err := a.config.ResetSecrets(password); err != nil {
+		return nil, errors.New(a.log.Translate("Resetting config secrets: %v", err))
+	}
+
+	return a.config.Settings(), nil
+}
+
 // ConfigSaved sends back the value and a message when a config item changes.
 type ConfigSaved struct {
 	Msg string

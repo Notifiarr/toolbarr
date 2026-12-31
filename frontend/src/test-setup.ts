@@ -15,6 +15,7 @@ const emptyConfig = {
   app: {
     App: {
       GetConfig: async () => emptyConfig,
+      GetConfigLock: async () => ({ NeedsUnlock: false, NeedsSetup: false }),
       Version: async () => ({ Title: 'Toolbarr', StartTime: 0 }),
       Languages: async () => ({ en: 'English' }),
     },
