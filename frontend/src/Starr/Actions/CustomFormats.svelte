@@ -45,6 +45,7 @@
     info = $bindable(),
     instance = $bindable(),
     updating = $bindable(),
+    mutating = $bindable(false),
     selected = $bindable({}),
     str = $bindable(''),
     form = $bindable(undefined),
@@ -113,8 +114,13 @@
     editor.specifications = editor.specifications.filter((_, idx) => idx != index)
   }
 
+  function setBusy(busy: boolean) {
+    updating = busy
+    mutating = busy
+  }
+
   async function saveFormat() {
-    updating = true
+    setBusy(true)
     editorError = ''
     const payload = toFormatInput(editor)
     const save = payload.id ? UpdateCustomFormat : AddCustomFormat
@@ -129,7 +135,7 @@
         toast('error', err)
       },
     )
-    updating = false
+    setBusy(false)
   }
 
   async function reloadFormats() {
@@ -143,7 +149,7 @@
     parseError = ''
     parseResult = undefined
     if (!parseTitle.trim()) return
-    updating = true
+    setBusy(true)
     await ParseRelease(instance, parseTitle.trim()).then(
       (resp: any) => {
         parseResult = resp
@@ -152,7 +158,7 @@
         parseError = err
       },
     )
-    updating = false
+    setBusy(false)
   }
 
   function fieldOptions(field: FormatField) {
@@ -285,6 +291,7 @@
     {tab}
     bind:selected
     bind:updating
+    bind:mutating
     bind:info
     bind:form
     bind:str />

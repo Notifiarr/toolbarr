@@ -55,6 +55,15 @@ const downloadClient = {
   fields: [],
 }
 
+const customFormats = [
+  {
+    id: 1,
+    name: 'My Format',
+    includeCustomFormatWhenRenaming: false,
+    specifications: [],
+  },
+]
+
 const systemStatus = { appName: 'Radarr', instanceName: 'Radarr', version: '5.0.0' }
 
 const media = {
@@ -101,6 +110,9 @@ describe('Actions tool switching', () => {
     GetMediaManagement: vi.fn(),
     UpdateMediaManagement: vi.fn(),
     SystemStatus: vi.fn(),
+    CustomFormats: vi.fn(),
+    CustomFormatSchema: vi.fn(),
+    ParseRelease: vi.fn(),
   }
 
   beforeEach(() => {
@@ -135,6 +147,9 @@ describe('Actions tool switching', () => {
       Data: item,
     }))
     api.SystemStatus.mockReset().mockResolvedValue(systemStatus)
+    api.CustomFormats.mockReset().mockResolvedValue(customFormats)
+    api.CustomFormatSchema.mockReset().mockResolvedValue([])
+    api.ParseRelease.mockReset().mockResolvedValue({ customFormats: [] })
 
     ;(window as any).go.starrs = { Starrs: api }
   })
@@ -378,5 +393,58 @@ describe('Actions tool switching', () => {
       expect(screen.getByText('Client One')).toBeInTheDocument()
     })
     expect(screen.queryByText('5.0.0')).not.toBeInTheDocument()
+  })
+
+  it('switches away while Custom Formats is still loading', async () => {
+    const formatsLoad = deferred<typeof customFormats>()
+    api.CustomFormats.mockReturnValue(formatsLoad.promise)
+
+    await renderActions()
+    expect(await screen.findByText('Indexer One')).toBeInTheDocument()
+
+    await fireEvent.click(tabLink('Custom Formats'))
+    expect(screen.getByText('Loading ...')).toBeInTheDocument()
+
+    await fireEvent.click(tabLink('Download Clients'))
+    expect(await screen.findByText('Client One')).toBeInTheDocument()
+
+    formatsLoad.resolve(customFormats)
+    await waitFor(() => {
+      expect(screen.getByText('Client One')).toBeInTheDocument()
+    })
+    expect(screen.queryByText('My Format')).not.toBeInTheDocument()
+  })
+
+  it('blocks tool switches while Custom Formats is parsing a release', async () => {
+    const parse = deferred<{ customFormats: [] }>()
+    api.ParseRelease.mockReturnValue(parse.promise)
+
+    await renderActions()
+    expect(await screen.findByText('Indexer One')).toBeInTheDocument()
+
+    await fireEvent.click(tabLink('Custom Formats'))
+    expect(await screen.findByText('My Format')).toBeInTheDocument()
+
+    await fireEvent.input(
+      screen.getByPlaceholderText('Movie.Title.2020.2160p.BluRay.x265-GROUP'),
+      { target: { value: 'Movie.Title.2020.1080p.BluRay-GROUP' } },
+    )
+    await fireEvent.click(screen.getByRole('button', { name: 'Test' }))
+    await waitFor(() => {
+      expect(api.ParseRelease).toHaveBeenCalled()
+    })
+
+    await fireEvent.click(tabLink('Indexers'))
+    expect(screen.getByText('My Format')).toBeInTheDocument()
+    expect(screen.queryByText('Indexer One')).not.toBeInTheDocument()
+    expect(tabLink('Custom Formats')).toHaveClass('active')
+
+    parse.resolve({ customFormats: [] })
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Test' })).toBeEnabled()
+    })
+
+    await fireEvent.click(tabLink('Indexers'))
+    expect(await screen.findByText('Indexer One')).toBeInTheDocument()
   })
 })
