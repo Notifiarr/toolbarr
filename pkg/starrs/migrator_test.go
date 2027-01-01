@@ -169,6 +169,26 @@ func TestArtistParentRootIgnoresShareFolderNamedLikeArtist(t *testing.T) {
 	if got != `//NAS/Music` {
 		t.Fatalf("got %q", got)
 	}
+
+	got = artistParentRoot(`//NAS/Music/Unknown/Album/track.mp3`, folders)
+	if got != "" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestArtistParentRootKeepsSelfTitledDiscAlbum(t *testing.T) {
+	t.Parallel()
+
+	folders := artistFolderMap([]string{`/data/media/Music/Muse`})
+	got := artistParentRoot(`/old/Muse/Muse/Disc 1/track.mp3`, folders)
+	if got != `/old` {
+		t.Fatalf("got %q", got)
+	}
+
+	got = artistParentRoot(`/old/Muse/Absolution/CD2/track.mp3`, folders)
+	if got != `/old` {
+		t.Fatalf("got %q", got)
+	}
 }
 
 func TestMediaEntryRootsKeepsTwoSourceShares(t *testing.T) {
@@ -250,6 +270,63 @@ func TestUpdateInvalidMediaFilesSkipsUnmatchedTrack(t *testing.T) {
 	}
 
 	assertQuery(t, sql.conn, `SELECT Path FROM TrackFiles WHERE Id=1`, `/old/Unknown/Album/track.mp3`)
+}
+
+func TestUpdateInvalidMediaFilesUsesUnselectedSiblingRoot(t *testing.T) {
+	dbPath := writeLidarrFixture(t)
+	starrs := &Starrs{log: logs.New()}
+	sql, err := starrs.newSQL(&AppConfig{DBPath: dbPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sql.Close()
+
+	if _, err := sql.conn.Exec(`UPDATE Artists SET Path='/media/Music/+44 - band' WHERE Id=1`); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := sql.conn.Exec(`UPDATE TrackFiles SET Path='\\NAS\Music\+44\Album\one.mp3' WHERE Id=1`); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := sql.conn.Exec(
+		`INSERT INTO TrackFiles (Id, Path, OriginalFilePath) VALUES (2, '\\NAS\Music\Unknown\Album\two.mp3', 'two.mp3')`,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	column := AppTables("Lidarr")["TrackFiles"]
+	if _, err := starrs.updateInvalidMediaFiles(sql, &column, `/media/Music/`, map[int64]bool{2: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	assertQuery(t, sql.conn, `SELECT Path FROM TrackFiles WHERE Id=1`, `\\NAS\Music\+44\Album\one.mp3`)
+	assertQuery(t, sql.conn, `SELECT Path FROM TrackFiles WHERE Id=2`, `/media/Music/Unknown/Album/two.mp3`)
+}
+
+func TestUpdateInvalidMediaFilesKeepsSelfTitledDiscAlbum(t *testing.T) {
+	dbPath := writeLidarrFixture(t)
+	starrs := &Starrs{log: logs.New()}
+	sql, err := starrs.newSQL(&AppConfig{DBPath: dbPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sql.Close()
+
+	if _, err := sql.conn.Exec(`UPDATE Artists SET Path='/media/Music/Muse' WHERE Id=1`); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := sql.conn.Exec(`UPDATE TrackFiles SET Path='/old/Muse/Muse/Disc 1/track.mp3' WHERE Id=1`); err != nil {
+		t.Fatal(err)
+	}
+
+	column := AppTables("Lidarr")["TrackFiles"]
+	if _, err := starrs.updateInvalidMediaFiles(sql, &column, `/media/Music/`, map[int64]bool{1: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	assertQuery(t, sql.conn, `SELECT Path FROM TrackFiles WHERE Id=1`, `/media/Music/Muse/Muse/Disc 1/track.mp3`)
 }
 
 func TestUpdateRootFolderRewritesLidarrPaths(t *testing.T) {

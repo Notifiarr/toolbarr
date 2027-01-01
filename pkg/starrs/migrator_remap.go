@@ -33,15 +33,15 @@ func (s *Starrs) updateInvalidMediaFiles(
 	}
 
 	folders := artistFolderMap(parents)
-	oldRoots := mediaEntryRoots(selected, folders)
+	rootByID := mediaRootByID(current, folders)
 	counter := 0
 	rows := int64(0)
 
-	for idx, entry := range selected {
+	for _, entry := range selected {
 		counter++
 		s.emit("DBfileCount", map[string]int{column.Table: counter})
 
-		updatePath, ok := remapMediaFilePath(entry.Path, oldRoots[idx], newPath, folders)
+		updatePath, ok := remapMediaFilePath(entry.Path, rootByID[entry.ID], newPath, folders)
 		if !ok {
 			s.log.Debugf("Skipping media path (no remap): %s", entry.Path)
 			continue
@@ -70,7 +70,17 @@ func (s *Starrs) parentFolders(sql *sqlConn, table string) ([]string, error) {
 	}
 }
 
-// mediaEntryRoots returns the old library root for each selected file.
+func mediaRootByID(entries []*Entry, folders map[string]string) map[uint64]string {
+	roots := mediaEntryRoots(entries, folders)
+	rootByID := make(map[uint64]string, len(entries))
+	for idx, entry := range entries {
+		rootByID[entry.ID] = roots[idx]
+	}
+
+	return rootByID
+}
+
+// mediaEntryRoots returns the old library root for each file.
 // Roots come from a matched artist or author folder. Files with no match reuse
 // a sibling root when they already sit under it. Unmatched files with no such
 // sibling are left blank so the remap skips them instead of guessing.
@@ -145,20 +155,49 @@ func artistParentRoot(path string, folders map[string]string) string {
 
 // artistFolderIndex finds the artist or author folder from the file side.
 // Lidarr and Readarr normally store Artist/Album/file, or Author/Book/file.
-// An extra Disc folder is also accepted. Share and root names are ignored.
+// A Disc folder between the album and file is accepted. Share and root names
+// are ignored, and an album folder is never treated as the artist.
 func artistFolderIndex(parts []string, folders map[string]string) int {
-	for _, offset := range []int{3, 4} {
-		idx := len(parts) - offset
-		if idx <= 0 {
-			continue
-		}
+	offset := 3
+	if len(parts) >= 4 && discFolder(parts[len(parts)-2]) {
+		offset = 4
+	}
 
-		if _, ok := folders[normalizeFolder(parts[idx])]; ok {
-			return idx
-		}
+	idx := len(parts) - offset
+	if idx <= 0 {
+		return -1
+	}
+
+	if _, ok := folders[normalizeFolder(parts[idx])]; ok {
+		return idx
 	}
 
 	return -1
+}
+
+func discFolder(name string) bool {
+	norm := strings.Join(strings.Fields(strings.NewReplacer("_", " ", "-", " ").Replace(normalizeFolder(name))), " ")
+	for _, prefix := range []string{"disc", "disk", "dvd", "cd"} {
+		rest, ok := strings.CutPrefix(norm, prefix)
+		if !ok {
+			continue
+		}
+
+		rest = strings.TrimSpace(rest)
+		if rest == "" {
+			return true
+		}
+
+		for _, char := range rest {
+			if char < '0' || char > '9' {
+				return false
+			}
+		}
+
+		return true
+	}
+
+	return false
 }
 
 func remapMediaFilePath(path, oldRoot, newRoot string, folders map[string]string) (string, bool) {
