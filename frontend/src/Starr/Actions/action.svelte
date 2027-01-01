@@ -23,13 +23,14 @@
     tab = $bindable(),
     showTitle,
     updating = $bindable(),
+    mutating = $bindable(false),
     hidden = $bindable(),
   } = $props()
 
   let rawOpen = $state(false)
   let info: any = $state(undefined)
   let loadError = $state('')
-  let prevTab = $state(tab)
+  let prevTabId = $state(tab?.id ?? '')
   let prevInstance = $state(instanceFingerprint(instance))
   // These are only used for pageable content.
   let page = $state(1)
@@ -38,19 +39,28 @@
   let sortKey = $state('date')
   let sortDir: boolean = $state(false)
   let loadSeq = 0
-  let infoReady = $derived.by(() => {
-    if (!info) return false
-    if (tab?.pageData) return Array.isArray(info.records)
-    return Array.isArray(info)
+  let tabId = $derived(tab?.id ?? '')
+  let instanceKey = $derived(instanceFingerprint(instance))
+  let infoReady = $derived.by(() => infoMatchesTab(info, tab))
+
+  // Reload whenever the selected tool or instance changes. Track tab.id rather
+  // than the tab object so a menu click always starts a new request.
+  $effect(() => {
+    const currentTabId = tabId
+    const currentInstanceKey = instanceKey
+    const isHidden = hidden
+    if (currentTabId && currentInstanceKey && !isHidden) {
+      // Keep loaded tool state when returning from Config or DB Tools.
+      // Tab and instance changes still reload because update() tracks those.
+      untrack(() => update(!info))
+    }
   })
 
-  // update info when tab or instance changes.
-  $effect(() => {
-    const currentTab = tab
-    const currentInstance = instance
-    const isHidden = hidden
-    if (currentTab && currentInstance && !isHidden) untrack(() => update(!info))
-  })
+  function infoMatchesTab(data: any, current: Tab | undefined): boolean {
+    if (!data || !current) return false
+    if (current.pageData) return Array.isArray(data.records)
+    return Array.isArray(data)
+  }
 
   function instanceFingerprint(inst: Instance | undefined): string {
     if (!inst) return ''
@@ -68,16 +78,21 @@
   }
 
   async function update(force: boolean | CustomEvent) {
-    if (instance === undefined) return
+    if (instance === undefined || !tab) return
     const fingerprint = instanceFingerprint(instance)
-    if (prevInstance === fingerprint && prevTab === tab && force !== true) return
+    const tabChanged = prevTabId !== tab.id
+    if (prevInstance === fingerprint && !tabChanged && force !== true) return
 
     const seq = ++loadSeq
     const requestTab = tab
     const requestInstance = instance
-    const retrying = force === true && (!!loadError || !info)
-    prevTab = requestTab
-    if (!force || retrying) updating = true
+    prevTabId = requestTab.id
+    if (tabChanged) {
+      page = 1
+      sortKey = 'date'
+      sortDir = false
+    }
+    updating = true
     info = undefined
     loadError = ''
 
@@ -131,33 +146,36 @@
   {/if}
 
   <CardBody>
-    {#if infoReady}
-      <div id="container" class={$conf.Dark ? 'dark-mode' : ''}>
-        <!-- We have all the pieces we need. Load the selected tab's component. -->
-        {#if !tab.pageData}
-          {const TabComponent = $derived(tab.component)}
-          <TabComponent {instance} {tab} bind:info bind:updating />
-        {:else}<!-- tab is pagable-->
-          {const TabComponent = $derived(tab.component)}
-          <TabComponent
-            {instance}
-            {tab}
-            bind:info
-            bind:updating
-            bind:sortKey
-            bind:sortDir
-            onupdate={() => update(true)} />
-          <Paginate
-            {updating}
-            {pages}
-            bind:pageSize
-            bind:page
-            records={info.records.length}
-            total={info.totalRecords}
-            onupdate={() => update(true)} />
-        {/if}
-      </div>
-    {/if}
+    {#key tab.id}
+      {#if infoReady}
+        <div id="container" class={$conf.Dark ? 'dark-mode' : ''}>
+          <!-- We have all the pieces we need. Load the selected tab's component. -->
+          {#if !tab.pageData}
+            {const TabComponent = $derived(tab.component)}
+            <TabComponent {instance} {tab} bind:info bind:updating bind:mutating />
+          {:else}<!-- tab is pagable-->
+            {const TabComponent = $derived(tab.component)}
+            <TabComponent
+              {instance}
+              {tab}
+              bind:info
+              bind:updating
+              bind:mutating
+              bind:sortKey
+              bind:sortDir
+              onupdate={() => update(true)} />
+            <Paginate
+              {updating}
+              {pages}
+              bind:pageSize
+              bind:page
+              records={info.records.length}
+              total={info.totalRecords}
+              onupdate={() => update(true)} />
+          {/if}
+        </div>
+      {/if}
+    {/key}
     <!-- show raw data button for dev mode -->
     <Collapse isOpen={$conf.DevMode}>
       <hr />

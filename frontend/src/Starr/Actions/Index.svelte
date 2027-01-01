@@ -13,7 +13,6 @@
     Badge,
     Card,
     Col,
-    Collapse,
     FormGroup,
     Input,
     InputGroup,
@@ -23,6 +22,7 @@
   let { starrApp, hidden = $bindable() } = $props()
 
   let updating = $state(false)
+  let mutating = $state(false)
   let menuOpen = $state(true)
   let showTitle = $state(true)
   let tab = $state(startTab)
@@ -39,14 +39,35 @@
     }
   })
 
-  let width = $state(0)
+  function viewportWidth() {
+    // WKWebView on macOS can report a stale innerWidth during resize.
+    return document.documentElement.clientWidth || window.innerWidth
+  }
+
+  let width = $state(viewportWidth())
   let small = $derived(width < 1200)
+
+  function updateWidth() {
+    width = viewportWidth()
+    if (width < 1200) menuOpen = true
+  }
+
   $effect(() => {
-    if (small) menuOpen = true
+    updateWidth()
+    const onResize = () => {
+      updateWidth()
+      requestAnimationFrame(updateWidth)
+      setTimeout(updateWidth, 50)
+    }
+    window.addEventListener('resize', onResize)
+    const observer = new ResizeObserver(onResize)
+    observer.observe(document.documentElement)
+    return () => {
+      window.removeEventListener('resize', onResize)
+      observer.disconnect()
+    }
   })
 </script>
-
-<svelte:window bind:innerWidth={width} />
 
 <Accordion>
   <AccordionItem active on:toggle={() => (showTitle = !showTitle)}>
@@ -79,7 +100,7 @@
 
     <!-- Display the nav links in the accordion header when the screen is small. -->
     {#if small}
-      <Tabs bind:tab fill pills {starrApp} {updating} />
+      <Tabs bind:tab fill pills {starrApp} {mutating} />
     {/if}
   </AccordionItem>
 </Accordion>
@@ -98,17 +119,24 @@
           <Fa class="toggle" pull="left" icon={menuOpen ? faCaretRight : faCaretLeft} />
         </a>
         <!-- Display the nav links in the side bar when the screen is not small. -->
-        <div class="left">
-          <Collapse horizontal isOpen={menuOpen}>
+        {#if menuOpen}
+          <div class="left">
             <Card color={$conf.Dark ? 'dark' : 'secondary'}>
-              <Tabs bind:tab showTitle vertical pills {starrApp} {updating} />
+              <Tabs bind:tab showTitle vertical pills {starrApp} {mutating} />
             </Card>
-          </Collapse>
-        </div>
+          </div>
+        {/if}
       {/if}
       <div class="right">
         <!-- Display the selected tool, pass in selected instance. -->
-        <Action bind:updating {starrApp} {showTitle} {tab} {hidden} {instance} />
+        <Action
+          bind:updating
+          bind:mutating
+          {starrApp}
+          {showTitle}
+          bind:tab
+          {hidden}
+          {instance} />
       </div>
     </Col>
   </div>

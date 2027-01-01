@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { TabContent, TabPane } from '@sveltestrap/sveltestrap'
+  import { Nav, NavItem, NavLink } from '@sveltestrap/sveltestrap'
   import Actions from './Actions/Index.svelte'
   import Config from './Config/Index.svelte'
   import Database from './Database/Index.svelte'
@@ -8,59 +8,58 @@
   import type { StarrApp } from '/src/libs/config'
   let { starrApp, hidden = $bindable(true) } = $props()
 
-  // Keep track of the active tab. sveltestrap still dispatches a legacy `tab`
-  // event, which Svelte 5 does not deliver here, so watch the active nav link.
-  let tab: string | number = $state('Config')
-  let root: HTMLDivElement | undefined = $state()
+  // Drive the top tabs ourselves so the active nav link follows the selected tab.
+  let tab = $state('Config')
   // Mount Actions and Database on first visit, then keep them alive so tab
   // switches do not discard the selected instance, tool, or unsaved edits.
   let actionsReady = $state(false)
   let databaseReady = $state(false)
-  $effect(() => {
-    if (tab == 'Actions') actionsReady = true
-    if (tab == 'Database') databaseReady = true
-  })
-  const tabIds = $derived(
-    starrApp == 'Prowlarr' ? ['Config', 'Actions'] : ['Config', 'Actions', 'Database'],
-  )
-  $effect(() => {
-    if (!root) return
-    const sync = () => {
-      const links = [...root!.querySelectorAll('.nav-tabs .nav-link')]
-      const idx = links.findIndex(link => link.classList.contains('active'))
-      if (idx >= 0) tab = tabIds[idx]
-    }
-    sync()
-    const observer = new MutationObserver(sync)
-    observer.observe(root, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class'],
-    })
-    return () => observer.disconnect()
-  })
+
+  function selectTab(e: MouseEvent, next: string) {
+    e.preventDefault()
+    tab = next
+    if (next == 'Actions') actionsReady = true
+    if (next == 'Database') databaseReady = true
+  }
 </script>
 
 <BackgroundLogo {hidden} url="starr">
-  <div class="container" bind:this={root}>
-    <TabContent>
-      <TabPane tabId="Config" tab={$_('words.Config')} active>
-        <Config {starrApp} />
-      </TabPane>
-      <TabPane tabId="Actions" tab={$_('words.Actions')}></TabPane>
+  <div class="container">
+    <Nav tabs>
+      <NavItem>
+        <NavLink href="#" active={tab == 'Config'} onclick={e => selectTab(e, 'Config')}>
+          {$_('words.Config')}
+        </NavLink>
+      </NavItem>
+      <NavItem>
+        <NavLink
+          href="#"
+          active={tab == 'Actions'}
+          onclick={e => selectTab(e, 'Actions')}>
+          {$_('words.Actions')}
+        </NavLink>
+      </NavItem>
       {#if starrApp != 'Prowlarr'}
-        <TabPane tabId="Database">
-          {#snippet tab()}{@html $_('instances.DBTools')}{/snippet}
-        </TabPane>
+        <NavItem>
+          <NavLink
+            href="#"
+            active={tab == 'Database'}
+            onclick={e => selectTab(e, 'Database')}>
+            {@html $_('instances.DBTools')}
+          </NavLink>
+        </NavItem>
       {/if}
-    </TabContent>
+    </Nav>
+    <div class="tab-body" style={tab == 'Config' ? '' : 'display:none'}>
+      <Config {starrApp} />
+    </div>
     {#if actionsReady}
-      <div style={tab == 'Actions' ? '' : 'display:none'}>
+      <div class="tab-body" style={tab == 'Actions' ? '' : 'display:none'}>
         <Actions hidden={tab != 'Actions'} {starrApp} />
       </div>
     {/if}
     {#if databaseReady}
-      <div style={tab == 'Database' ? '' : 'display:none'}>
+      <div class="tab-body" style={tab == 'Database' ? '' : 'display:none'}>
         <Database hidden={tab != 'Database'} {starrApp} />
       </div>
     {/if}
@@ -79,7 +78,7 @@
     max-width: 160px;
   }
 
-  .container :global(.tab-pane) {
+  .tab-body {
     margin-top: 3px;
     width: 100%;
   }
