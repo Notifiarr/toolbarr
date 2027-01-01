@@ -32,6 +32,7 @@
         "ERROR": "ERROR",
         "Standard": "Standard",
         "Indexer": "Indexer",
+        "Query": "Query",
         "Size": "Size",
         "DownloadClient": "Download Client",
         "ReleaseGroup": "Release Group",

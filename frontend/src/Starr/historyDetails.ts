@@ -1,22 +1,53 @@
 export type HistoryDetail = { label: string; value: string; href?: string }
 
+export function historyDataValue(data: any, key: string): string {
+  if (!data || typeof data != 'object') return ''
+  if (data[key] != undefined) return clean(data[key])
+
+  const wanted = key.toLowerCase()
+  for (const name of Object.keys(data)) {
+    if (name.toLowerCase() == wanted) return clean(data[name])
+  }
+
+  return ''
+}
+
 export function historyDetails(list: any): HistoryDetail[] {
   const data = list?.data ?? {}
   const rows: HistoryDetail[] = []
 
   add(rows, 'words.Quality', list?.quality?.quality?.name)
-  add(rows, 'words.Indexer', data.indexer, data.nzbInfoUrl)
-  add(rows, 'words.Protocol', protocolName(data.protocol))
-  add(rows, 'words.DownloadClient', data.downloadClientName || data.downloadClient)
-  add(rows, 'words.Size', formatSize(data.size))
-  add(rows, 'words.ReleaseGroup', data.releaseGroup)
+  add(
+    rows,
+    'words.Indexer',
+    historyDataValue(data, 'indexer'),
+    historyDataValue(data, 'nzbInfoUrl') || historyDataValue(data, 'infoUrl'),
+  )
+  add(rows, 'words.Query', historyDataValue(data, 'query'))
+  add(rows, 'words.Protocol', protocolName(historyDataValue(data, 'protocol')))
+  add(
+    rows,
+    'words.DownloadClient',
+    historyDataValue(data, 'downloadClientName') ||
+      historyDataValue(data, 'downloadClient'),
+  )
+  add(rows, 'words.Size', formatSize(historyDataValue(data, 'size')))
+  add(rows, 'words.ReleaseGroup', historyDataValue(data, 'releaseGroup'))
   add(rows, 'words.Languages', languageNames(list))
   add(rows, 'instances.CustomFormats', formatNames(list?.customFormats))
-  add(rows, 'words.Message', data.message || data.statusMessages)
-  add(rows, 'words.Reason', data.reason)
-  add(rows, 'words.ImportedPath', data.importedPath)
-  add(rows, 'words.DroppedPath', data.droppedPath)
-  add(rows, 'words.DownloadID', list?.downloadId || data.torrentInfoHash)
+  add(
+    rows,
+    'words.Message',
+    historyDataValue(data, 'message') || historyDataValue(data, 'statusMessages'),
+  )
+  add(rows, 'words.Reason', historyDataValue(data, 'reason'))
+  add(rows, 'words.ImportedPath', historyDataValue(data, 'importedPath'))
+  add(rows, 'words.DroppedPath', historyDataValue(data, 'droppedPath'))
+  add(
+    rows,
+    'words.DownloadID',
+    list?.downloadId || historyDataValue(data, 'torrentInfoHash'),
+  )
 
   return rows
 }

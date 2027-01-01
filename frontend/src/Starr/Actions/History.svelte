@@ -3,26 +3,59 @@
   import { _, date } from '/src/libs/Translate.svelte'
   import { conf } from '/src/libs/config'
   import Fa from 'svelte-fa'
-  import { historyDetails } from '../historyDetails'
+  import { historyDataValue, historyDetails } from '../historyDetails'
   import { historyEventColor, historyEventIcon, historyEventKey } from '../historyEvents'
+  import { Indexers } from '/wailsjs/go/starrs/Starrs'
 
   let {
     info = $bindable(),
+    instance = $bindable(),
     sortKey = $bindable(),
     sortDir = $bindable(),
     onupdate = undefined,
   } = $props()
 
   let caret = $derived(sortDir ? 'caret-up' : 'caret-down')
+  let isProwlarr = $derived(instance?.App == 'Prowlarr')
+  let indexerNames: Record<string, string> = $state({})
 
-  function sort(e: any) {
-    if (e.target && e.target.id == sortKey) sortDir = !sortDir
-    sortKey = e.target.id
+  $effect(() => {
+    const current = instance
+    if (current?.App == 'Prowlarr' && current.URL) {
+      Indexers(current).then(
+        (list: any[]) => {
+          const names: Record<string, string> = {}
+          for (const indexer of list ?? []) names[indexer.id] = indexer.name
+          indexerNames = names
+        },
+        () => {
+          indexerNames = {}
+        },
+      )
+    }
+  })
+
+  function sort(key: string) {
+    if (sortKey == key) sortDir = !sortDir
+    sortKey = key
     onupdate?.(true)
   }
 
   function eventLabel(eventType: string | undefined) {
     return historyEventKey(eventType) ? $_(historyEventKey(eventType)) : eventType
+  }
+
+  function rowTitle(list: any) {
+    return (
+      list.sourceTitle ||
+      historyDataValue(list.data, 'query') ||
+      historyDataValue(list.data, 'grabTitle') ||
+      ''
+    )
+  }
+
+  function rowIndexer(list: any) {
+    return historyDataValue(list.data, 'indexer') || indexerNames[list.indexerId] || ''
   }
 </script>
 
@@ -33,30 +66,28 @@
     <tr>
       <th class="nowrap"></th>
       <th class="nowrap">
-        <span
-          class="link"
-          id="date"
-          onkeyup={sort}
-          onclick={sort}
-          role="link"
-          tabindex="-1">
+        <button type="button" class="link sort" id="date" onclick={() => sort('date')}>
           {$_('words.Date')}
-        </span>
+        </button>
         <Icon name={sortKey == 'date' ? caret : ''} />
       </th>
       <th>
-        <span
-          class="link"
-          id="sourceTitle"
-          onkeyup={sort}
-          onclick={sort}
-          role="link"
-          tabindex="-2">
-          {$_('configvalues.SourceTitle')}
-        </span>
-        <Icon name={sortKey == 'sourceTitle' ? caret : ''} />
+        {#if isProwlarr}
+          {$_('words.Query')}
+        {:else}
+          <button
+            type="button"
+            class="link sort"
+            id="sourceTitle"
+            onclick={() => sort('sourceTitle')}>
+            {$_('configvalues.SourceTitle')}
+          </button>
+          <Icon name={sortKey == 'sourceTitle' ? caret : ''} />
+        {/if}
       </th>
-      <th class="d-none d-md-table-cell nowrap">{$_('words.Quality')}</th>
+      {#if !isProwlarr}
+        <th class="d-none d-md-table-cell nowrap">{$_('words.Quality')}</th>
+      {/if}
       <th class="d-none d-md-table-cell nowrap">{$_('words.Indexer')}</th>
     </tr>
   </thead>
@@ -73,12 +104,18 @@
             </Tooltip>
           </td>
           <td class="nowrap">{date(list.date)}</td>
-          <td class="pop" id={'history-title-' + list.id}>
-            {list.sourceTitle}
+          <td class="pop">
+            <button
+              type="button"
+              class="details"
+              id={'history-title-' + list.id}
+              onmouseenter={e => e.currentTarget.focus()}>
+              {rowTitle(list)}
+            </button>
             <div class="popover-content {$conf.Dark ? 'dark-mode' : ''}">
               <Popover
                 container="inline"
-                trigger="hover"
+                trigger="focus"
                 placement="top"
                 target={'history-title-' + list.id}>
                 {#snippet title()}
@@ -97,8 +134,10 @@
                       <td>{date(list.date)}</td>
                     </tr>
                     <tr>
-                      <th class="nowrap">{$_('configvalues.SourceTitle')}</th>
-                      <td class="break">{list.sourceTitle}</td>
+                      <th class="nowrap">
+                        {isProwlarr ? $_('words.Query') : $_('configvalues.SourceTitle')}
+                      </th>
+                      <td class="break">{rowTitle(list)}</td>
                     </tr>
                     {#each historyDetails(list) as row (row.label)}
                       <tr>
@@ -117,10 +156,12 @@
               </Popover>
             </div>
           </td>
-          <td class="d-none d-md-table-cell nowrap">
-            {list.quality?.quality?.name ?? ''}
-          </td>
-          <td class="d-none d-md-table-cell nowrap">{list.data?.indexer ?? ''}</td>
+          {#if !isProwlarr}
+            <td class="d-none d-md-table-cell nowrap">
+              {list.quality?.quality?.name ?? ''}
+            </td>
+          {/if}
+          <td class="d-none d-md-table-cell nowrap">{rowIndexer(list)}</td>
         </tr>
       {/if}
     {/each}
@@ -133,8 +174,21 @@
     width: max-content;
   }
 
+  .sort {
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+
   .pop {
     cursor: context-menu;
+  }
+
+  .details {
+    background: none;
+    border: 0;
+    padding: 0;
+    text-align: left;
     text-decoration-style: dashed;
     text-decoration-line: underline;
     text-decoration-color: rgb(113, 156, 247);

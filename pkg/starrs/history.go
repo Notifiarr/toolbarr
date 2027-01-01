@@ -141,7 +141,7 @@ func (s *Starrs) databaseHistory(
 	}
 	defer rows.Close()
 
-	records, err := scanHistoryRows(config.App, rows, pageSize)
+	records, err := scanHistoryRows(sqlDB, config.App, rows, pageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -166,8 +166,9 @@ func historyPageBounds(pageSize, page int) (int, int) {
 	return pageSize, page
 }
 
-func scanHistoryRows(app string, rows *sqlx.Rows, pageSize int) ([]*HistoryRecord, error) {
+func scanHistoryRows(sqlDB *sqlConn, app string, rows *sqlx.Rows, pageSize int) ([]*HistoryRecord, error) {
 	records := make([]*HistoryRecord, 0, pageSize)
+	indexers := historyIndexerNames(sqlDB)
 
 	for rows.Next() {
 		row := map[string]any{}
@@ -175,7 +176,7 @@ func scanHistoryRows(app string, rows *sqlx.Rows, pageSize int) ([]*HistoryRecor
 			return nil, fmt.Errorf("reading history rows: %w", err)
 		}
 
-		records = append(records, historyRecordFromRow(app, row))
+		records = append(records, historyRecordFromRow(app, row, indexers))
 	}
 
 	if err := rows.Err(); err != nil {
@@ -384,23 +385,35 @@ func historyKeepLatestQuery(app string) (string, error) {
 		return "DELETE FROM History WHERE 0", nil
 	}
 
+	partition := column
+	if starr.App(app) == starr.Lidarr {
+		// Album grabs leave TrackId at 0, so partition those rows by album.
+		partition = "CASE WHEN IFNULL(TrackId,0)=0 THEN 'album:'||IFNULL(AlbumId,0) " +
+			"ELSE 'track:'||TrackId END"
+	}
+
 	return "DELETE FROM History WHERE Id NOT IN (" +
 		"SELECT Id FROM (" +
-		"SELECT Id, ROW_NUMBER() OVER (PARTITION BY " + column + " ORDER BY Date DESC, Id DESC) AS rn " +
+		"SELECT Id, ROW_NUMBER() OVER (PARTITION BY " + partition + " ORDER BY Date DESC, Id DESC) AS rn " +
 		"FROM History) WHERE rn=1)", nil
 }
 
 func historyOlderThanKeepDiskQuery(app string) (string, error) {
 	switch starr.App(app) {
 	case starr.Lidarr:
-		return "DELETE FROM History WHERE datetime(Date)<datetime(?) AND TrackId NOT IN (" +
-			"SELECT Id FROM Tracks WHERE TrackFileId IS NOT NULL AND TrackFileId!=0)", nil
+		return "DELETE FROM History WHERE datetime(Date)<datetime(?) AND NOT (" +
+			"(IFNULL(TrackId,0)!=0 AND TrackId IN (" +
+			"SELECT Id FROM Tracks WHERE TrackFileId IS NOT NULL AND TrackFileId!=0)) OR " +
+			"(IFNULL(TrackId,0)=0 AND IFNULL(AlbumId,0)!=0 AND AlbumId IN (" +
+			"SELECT AlbumId FROM TrackFiles WHERE AlbumId IS NOT NULL AND AlbumId!=0))" +
+			")", nil
 	case starr.Radarr:
 		return "DELETE FROM History WHERE datetime(Date)<datetime(?) AND MovieId NOT IN (" +
 			"SELECT Id FROM Movies WHERE MovieFileId IS NOT NULL AND MovieFileId!=0)", nil
 	case starr.Readarr:
 		return "DELETE FROM History WHERE datetime(Date)<datetime(?) AND BookId NOT IN (" +
-			"SELECT BookId FROM BookFiles)", nil
+			"SELECT Editions.BookId FROM BookFiles " +
+			"INNER JOIN Editions ON Editions.Id=BookFiles.EditionId)", nil
 	case starr.Sonarr, starr.Whisparr:
 		return "DELETE FROM History WHERE datetime(Date)<datetime(?) AND EpisodeId NOT IN (" +
 			"SELECT Id FROM Episodes WHERE EpisodeFileId IS NOT NULL AND EpisodeFileId!=0)", nil
@@ -449,21 +462,21 @@ func historyOrder(sqlDB *sqlConn, sortKey, sortDir string) (string, error) {
 	return column + " " + dir + ", Id " + dir, nil
 }
 
-func historyRecordFromRow(app string, row map[string]any) *HistoryRecord {
+func historyRecordFromRow(app string, row map[string]any, indexers map[int64]string) *HistoryRecord {
 	data := historyJSONMap(rowValue(row, "Data"))
 
 	title := historyString(rowValue(row, "SourceTitle"))
 	if title == "" {
-		title = historyString(data["query"])
+		title = historyDataValue(data, "query")
 	}
 
 	if title == "" {
-		title = historyString(data["grabTitle"])
+		title = historyDataValue(data, "grabTitle")
 	}
 
-	indexer := historyString(data["indexer"])
+	indexer := historyDataValue(data, "indexer")
 	if indexer == "" {
-		indexer = historyString(rowValue(row, "IndexerId"))
+		indexer = indexers[historyInt(rowValue(row, "IndexerId"))]
 	}
 
 	return &HistoryRecord{
@@ -556,6 +569,44 @@ func rowValue(row map[string]any, name string) any {
 	}
 
 	return nil
+}
+
+func historyIndexerNames(sqlDB *sqlConn) map[int64]string {
+	names := map[int64]string{}
+
+	rows, err := sqlDB.conn.Queryx("SELECT Id, Name FROM Indexers")
+	if err != nil {
+		return names
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var (
+			indexerID int64
+			name      string
+		)
+		if err := rows.Scan(&indexerID, &name); err != nil {
+			return names
+		}
+
+		names[indexerID] = name
+	}
+
+	return names
+}
+
+func historyDataValue(data map[string]any, key string) string {
+	if value, ok := data[key]; ok {
+		return historyString(value)
+	}
+
+	for name, value := range data {
+		if strings.EqualFold(name, key) {
+			return historyString(value)
+		}
+	}
+
+	return ""
 }
 
 func historyJSONMap(value any) map[string]any {

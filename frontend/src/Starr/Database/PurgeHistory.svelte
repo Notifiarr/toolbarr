@@ -48,16 +48,25 @@
   let selected: { [key: string]: boolean } = $state({})
   let selectedCount = $derived(count(selected))
   let isProwlarr = $derived(starrApp == 'Prowlarr')
+  let loadSeq = 0
+
+  function instanceKey(value: any) {
+    if (!value) return ''
+    return JSON.stringify([value.Name, value.URL, value.DBPath])
+  }
 
   function loadInfo() {
+    const seq = ++loadSeq
+    const request = instance
     info = undefined
     loadError = ''
     selected = {}
     all = false
-    if (instance && instance.DBPath) {
+    if (request && request.DBPath) {
       updating = true
-      DatabaseHistory(instance, pageSize, page, 'date', 'descending').then(
+      DatabaseHistory(request, pageSize, page, 'date', 'descending').then(
         rep => {
+          if (seq !== loadSeq) return
           info = rep
           pages = Math.max(
             1,
@@ -66,6 +75,7 @@
           updating = false
         },
         err => {
+          if (seq !== loadSeq) return
           loadError = String(err)
           toast('error', err)
           updating = false
@@ -83,23 +93,27 @@
   })
 
   async function cleanup(mode: string) {
+    const request = instance
+    const key = instanceKey(request)
     const cleanupReq = { mode, days: Number(days), keepOnDisk: keepOnDisk == 'yes' }
     let count = 0
     try {
-      count = await CountHistoryCleanup(instance, cleanupReq)
+      count = await CountHistoryCleanup(request, cleanupReq)
     } catch (err) {
       toast('error', String(err))
       return
     }
 
+    if (instanceKey(instance) != key) return
+
     const ok = await Ask(
       $_('instances.PurgeHistory'),
       $_('instances.HistoryConfirmCleanup', { values: { count } }),
     )
-    if (!ok) return
+    if (!ok || instanceKey(instance) != key) return
 
     updating = true
-    await CleanupHistory(instance, cleanupReq).then(
+    await CleanupHistory(request, cleanupReq).then(
       (msg: string) => {
         toast('success', msg)
         loadInfo()
@@ -112,6 +126,8 @@
   }
 
   async function deleteSelected() {
+    const request = instance
+    const key = instanceKey(request)
     const ids = (info?.records ?? [])
       .filter((item: any) => selected[item.id])
       .map((item: any) => item.id)
@@ -121,10 +137,10 @@
       $_('instances.PurgeHistory'),
       $_('instances.HistoryConfirmDelete', { values: { count: ids.length } }),
     )
-    if (!ok) return
+    if (!ok || instanceKey(instance) != key) return
 
     updating = true
-    await DeleteHistory(instance, ids).then(
+    await DeleteHistory(request, ids).then(
       (msg: string) => {
         toast('success', msg)
         loadInfo()
@@ -286,8 +302,7 @@
           bind:pageSize
           bind:page
           records={info.records.length}
-          total={info.totalRecords}
-          onupdate={() => loadInfo()} />
+          total={info.totalRecords} />
       {:else if loadError}
         <Card body color="danger">
           <T id="instances.LoadFailed" {starrApp} />

@@ -31,6 +31,18 @@ describe('history details', () => {
     ])
   })
 
+  it('reads Prowlarr query fields regardless of key case', () => {
+    expect(
+      historyDetails({
+        data: {
+          Query: 'ubuntu',
+          GrabTitle: 'Ubuntu.ISO',
+          InfoUrl: 'https://example.test',
+        },
+      }),
+    ).toEqual([{ label: 'words.Query', value: 'ubuntu' }])
+  })
+
   it('skips empty import fields', () => {
     expect(
       historyDetails({
