@@ -51,7 +51,7 @@ func TestHistoryCleanup(t *testing.T) {
 		INSERT INTO History (Id, MovieId, Date, EventType) VALUES
 			(1, 1, '2020-01-01T00:00:00Z', 1),
 			(2, 1, ?, 3),
-			(3, 2, '2020-01-01T00:00:00Z', 7),
+			(3, 2, '2020-01-01T00:00:00Z', 9),
 			(4, 2, ?, 1);
 	`, recent, recent)
 	if err != nil {
@@ -163,4 +163,47 @@ func TestHistoryOlderThanDeletesUnprotectedRows(t *testing.T) {
 	}
 
 	assertHistoryIDs(t, path, nil)
+}
+
+func TestDatabaseHistory(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "radarr.db")
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = db.Exec(`
+		CREATE TABLE History (
+			Id INTEGER PRIMARY KEY, MovieId INTEGER, Date TEXT, EventType INTEGER,
+			SourceTitle TEXT, Data TEXT
+		);
+		INSERT INTO History (Id, MovieId, Date, EventType, SourceTitle, Data) VALUES
+			(1, 1, '2020-01-01T00:00:00Z', 1, 'Old.Movie', '{"indexer":"NZBgeek"}'),
+			(2, 1, '2026-01-02T00:00:00Z', 9, 'Ignored.Movie', '{"indexer":"Prowlarr"}');
+	`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = db.Close()
+
+	starrs := &Starrs{ctx: t.Context(), log: logs.New()}
+	page, err := starrs.DatabaseHistory(
+		&AppConfig{App: "Radarr", Name: "Radarr", DBPath: path},
+		10, 1, "date", "descending",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if page.TotalRecords != 2 || len(page.Records) != 2 {
+		t.Fatalf("unexpected page: %+v", page)
+	}
+
+	if page.Records[0].ID != 2 || page.Records[0].EventType != "downloadIgnored" {
+		t.Fatalf("unexpected first row: %+v", page.Records[0])
+	}
+
+	if page.Records[0].Indexer != "Prowlarr" {
+		t.Fatalf("unexpected indexer: %q", page.Records[0].Indexer)
+	}
 }

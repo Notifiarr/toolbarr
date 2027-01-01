@@ -9,6 +9,7 @@
     selected = $bindable(),
     icon = 'trash',
     color = 'danger',
+    showID = true,
   } = $props()
 
   function selectAll() {
@@ -41,7 +42,9 @@
     </span>
   </span>
 </th>
-<th class="d-none d-md-table-cell">ID</th>
+{#if showID}
+  <th class="d-none d-md-table-cell">ID</th>
+{/if}
 
 <style>
   .link {

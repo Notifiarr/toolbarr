@@ -1,11 +1,15 @@
 package starrs
 
 import (
+	"context"
+	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
 	"time"
 
+	"github.com/jmoiron/sqlx"
 	"golift.io/starr"
 	"golift.io/starr/lidarr"
 	"golift.io/starr/prowlarr"
@@ -15,10 +19,9 @@ import (
 )
 
 const (
-	historyIgnoredEvent = 7
-	historyKeepLatest   = "keepLatest"
-	historyIgnored      = "ignored"
-	historyOlderThan    = "olderThan"
+	historyKeepLatest = "keepLatest"
+	historyIgnored    = "ignored"
+	historyOlderThan  = "olderThan"
 )
 
 // HistoryCleanup selects which history rows to remove.
@@ -26,6 +29,23 @@ type HistoryCleanup struct {
 	Mode       string `json:"mode"`
 	Days       int    `json:"days"`
 	KeepOnDisk bool   `json:"keepOnDisk"`
+}
+
+// HistoryPage is a SQLite history page for the Purge History tool.
+type HistoryPage struct {
+	Page         int              `json:"page"`
+	PageSize     int              `json:"pageSize"`
+	TotalRecords int              `json:"totalRecords"`
+	Records      []*HistoryRecord `json:"records"`
+}
+
+// HistoryRecord is one SQLite history row.
+type HistoryRecord struct {
+	ID          int64  `json:"id"`
+	Date        string `json:"date"`
+	EventType   string `json:"eventType"`
+	SourceTitle string `json:"sourceTitle"`
+	Indexer     string `json:"indexer"`
 }
 
 func (s *Starrs) History(config *AppConfig, pageSize, page int, sortKey, sortDir string) (any, error) {
@@ -69,6 +89,100 @@ func (s *Starrs) history(config *AppConfig, params *starr.PageReq) (any, error) 
 	default:
 		return nil, fmt.Errorf("%w: missing app", starr.ErrRequestError)
 	}
+}
+
+func (s *Starrs) DatabaseHistory(
+	config *AppConfig, pageSize, page int, sortKey, sortDir string,
+) (*HistoryPage, error) {
+	s.log.Tracef("Call:DatabaseHistory(%s, %s)", config.App, config.Name)
+
+	list, err := s.databaseHistory(config, pageSize, page, sortKey, sortDir)
+	if err != nil {
+		msg := s.log.Translate("Getting history from the database: %v", err)
+		s.log.Wails.Error(msg)
+
+		return nil, errors.New(msg)
+	}
+
+	return list, nil
+}
+
+func (s *Starrs) databaseHistory(
+	config *AppConfig, pageSize, page int, sortKey, sortDir string,
+) (*HistoryPage, error) {
+	pageSize, page = historyPageBounds(pageSize, page)
+
+	sqlDB, err := s.newSQL(config)
+	if err != nil {
+		return nil, err
+	}
+	defer sqlDB.Close()
+
+	var total int
+	if err = sqlDB.conn.Get(&total, "SELECT COUNT(*) FROM History"); err != nil {
+		return nil, fmt.Errorf("counting history rows: %w", err)
+	}
+
+	order, err := historyOrder(sqlDB, sortKey, sortDir)
+	if err != nil {
+		return nil, err
+	}
+
+	columns, err := historySelectColumns(sqlDB)
+	if err != nil {
+		return nil, err
+	}
+
+	offset := (page - 1) * pageSize
+	query := "SELECT " + columns + " FROM History ORDER BY " + order + " LIMIT ? OFFSET ?"
+	rows, err := sqlDB.conn.Queryx(query, pageSize, offset)
+	if err != nil {
+		return nil, fmt.Errorf("reading history rows: %w", err)
+	}
+	defer rows.Close()
+
+	records, err := scanHistoryRows(config.App, rows, pageSize)
+	if err != nil {
+		return nil, err
+	}
+
+	return &HistoryPage{
+		Page:         page,
+		PageSize:     pageSize,
+		TotalRecords: total,
+		Records:      records,
+	}, nil
+}
+
+func historyPageBounds(pageSize, page int) (int, int) {
+	if pageSize < 1 {
+		pageSize = 10
+	}
+
+	if page < 1 {
+		page = 1
+	}
+
+	return pageSize, page
+}
+
+func scanHistoryRows(app string, rows *sqlx.Rows, pageSize int) ([]*HistoryRecord, error) {
+	records := make([]*HistoryRecord, 0, pageSize)
+
+	for rows.Next() {
+		row := map[string]any{}
+		if err := rows.MapScan(row); err != nil {
+			return nil, fmt.Errorf("reading history rows: %w", err)
+		}
+
+		records = append(records, historyRecordFromRow(app, row))
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("reading history rows: %w", err)
+	}
+
+	return records, nil
 }
 
 func (s *Starrs) DeleteHistory(config *AppConfig, ids []int64) (any, error) {
@@ -135,23 +249,9 @@ func (s *Starrs) cleanupHistory(config *AppConfig, cleanup HistoryCleanup) (int6
 
 	switch cleanup.Mode {
 	case historyIgnored:
-		return execHistoryDelete(sqlDB, "DELETE FROM History WHERE EventType=?", historyIgnoredEvent)
+		return cleanupIgnoredHistory(sqlDB, config.App)
 	case historyOlderThan:
-		if cleanup.Days < 1 {
-			return 0, errors.New("days must be at least 1")
-		}
-
-		cutoff := time.Now().AddDate(0, 0, -cleanup.Days).UTC().Format(time.RFC3339)
-		if !cleanup.KeepOnDisk {
-			return execHistoryDelete(sqlDB, "DELETE FROM History WHERE Date<?", cutoff)
-		}
-
-		query, err := historyOlderThanKeepDiskQuery(config.App)
-		if err != nil {
-			return 0, err
-		}
-
-		return execHistoryDelete(sqlDB, query, cutoff)
+		return cleanupOlderHistory(sqlDB, config.App, cleanup)
 	case historyKeepLatest:
 		query, err := historyKeepLatestQuery(config.App)
 		if err != nil {
@@ -164,6 +264,37 @@ func (s *Starrs) cleanupHistory(config *AppConfig, cleanup HistoryCleanup) (int6
 	}
 }
 
+func cleanupIgnoredHistory(sqlDB *sqlConn, app string) (int64, error) {
+	eventType, err := historyIgnoredEvent(app)
+	if err != nil {
+		return 0, err
+	}
+
+	if eventType == 0 {
+		return 0, nil
+	}
+
+	return execHistoryDelete(sqlDB, "DELETE FROM History WHERE EventType=?", eventType)
+}
+
+func cleanupOlderHistory(sqlDB *sqlConn, app string, cleanup HistoryCleanup) (int64, error) {
+	if cleanup.Days < 1 {
+		return 0, errors.New("days must be at least 1")
+	}
+
+	cutoff := time.Now().AddDate(0, 0, -cleanup.Days).UTC().Format(time.RFC3339)
+	if !cleanup.KeepOnDisk {
+		return execHistoryDelete(sqlDB, "DELETE FROM History WHERE datetime(Date)<datetime(?)", cutoff)
+	}
+
+	query, err := historyOlderThanKeepDiskQuery(app)
+	if err != nil {
+		return 0, err
+	}
+
+	return execHistoryDelete(sqlDB, query, cutoff)
+}
+
 func execHistoryDelete(sqlDB *sqlConn, query string, args ...any) (int64, error) {
 	result, err := sqlDB.conn.Exec(query, args...)
 	if err != nil {
@@ -171,6 +302,21 @@ func execHistoryDelete(sqlDB *sqlConn, query string, args ...any) (int64, error)
 	}
 
 	return result.RowsAffected()
+}
+
+func historyIgnoredEvent(app string) (int, error) {
+	switch starr.App(app) {
+	case starr.Sonarr, starr.Whisparr:
+		return 7, nil
+	case starr.Radarr:
+		return 9, nil
+	case starr.Lidarr, starr.Readarr:
+		return 10, nil
+	case starr.Prowlarr:
+		return 0, nil
+	default:
+		return 0, fmt.Errorf("%w: missing app", starr.ErrRequestError)
+	}
 }
 
 func historyEntityColumn(app string) (string, error) {
@@ -209,20 +355,221 @@ func historyKeepLatestQuery(app string) (string, error) {
 func historyOlderThanKeepDiskQuery(app string) (string, error) {
 	switch starr.App(app) {
 	case starr.Lidarr:
-		return "DELETE FROM History WHERE Date<? AND TrackId NOT IN (" +
+		return "DELETE FROM History WHERE datetime(Date)<datetime(?) AND TrackId NOT IN (" +
 			"SELECT Id FROM Tracks WHERE TrackFileId IS NOT NULL AND TrackFileId!=0)", nil
 	case starr.Radarr:
-		return "DELETE FROM History WHERE Date<? AND MovieId NOT IN (" +
+		return "DELETE FROM History WHERE datetime(Date)<datetime(?) AND MovieId NOT IN (" +
 			"SELECT Id FROM Movies WHERE MovieFileId IS NOT NULL AND MovieFileId!=0)", nil
 	case starr.Readarr:
-		return "DELETE FROM History WHERE Date<? AND BookId NOT IN (" +
+		return "DELETE FROM History WHERE datetime(Date)<datetime(?) AND BookId NOT IN (" +
 			"SELECT BookId FROM BookFiles)", nil
 	case starr.Sonarr, starr.Whisparr:
-		return "DELETE FROM History WHERE Date<? AND EpisodeId NOT IN (" +
+		return "DELETE FROM History WHERE datetime(Date)<datetime(?) AND EpisodeId NOT IN (" +
 			"SELECT Id FROM Episodes WHERE EpisodeFileId IS NOT NULL AND EpisodeFileId!=0)", nil
 	case starr.Prowlarr:
-		return "DELETE FROM History WHERE Date<?", nil
+		return "DELETE FROM History WHERE datetime(Date)<datetime(?)", nil
 	default:
 		return "", fmt.Errorf("%w: missing app", starr.ErrRequestError)
+	}
+}
+
+func historySelectColumns(sqlDB *sqlConn) (string, error) {
+	columns := []string{"Id", "Date", "EventType", "Data"}
+
+	for _, column := range []string{"SourceTitle", "IndexerId"} {
+		hasColumn, err := sqlDB.TableHasColumn(context.Background(), "History", column)
+		if err != nil {
+			return "", err
+		}
+
+		if hasColumn {
+			columns = append(columns, column)
+		}
+	}
+
+	return strings.Join(columns, ", "), nil
+}
+
+func historyOrder(sqlDB *sqlConn, sortKey, sortDir string) (string, error) {
+	column := "Date"
+	if strings.EqualFold(sortKey, "sourceTitle") {
+		hasTitle, err := sqlDB.TableHasColumn(context.Background(), "History", "SourceTitle")
+		if err != nil {
+			return "", err
+		}
+
+		if hasTitle {
+			column = "SourceTitle"
+		}
+	}
+
+	dir := "DESC"
+	if strings.EqualFold(sortDir, "ascending") {
+		dir = "ASC"
+	}
+
+	return column + " " + dir + ", Id " + dir, nil
+}
+
+func historyRecordFromRow(app string, row map[string]any) *HistoryRecord {
+	data := historyJSONMap(rowValue(row, "Data"))
+
+	title := historyString(rowValue(row, "SourceTitle"))
+	if title == "" {
+		title = historyString(data["query"])
+	}
+
+	if title == "" {
+		title = historyString(data["grabTitle"])
+	}
+
+	indexer := historyString(data["indexer"])
+	if indexer == "" {
+		indexer = historyString(rowValue(row, "IndexerId"))
+	}
+
+	return &HistoryRecord{
+		ID:          historyInt(rowValue(row, "Id")),
+		Date:        historyString(rowValue(row, "Date")),
+		EventType:   historyEventName(app, historyInt(rowValue(row, "EventType"))),
+		SourceTitle: title,
+		Indexer:     indexer,
+	}
+}
+
+func historyEventName(app string, eventType int64) string {
+	names := historyEventNames(app)
+	if name, ok := names[eventType]; ok {
+		return name
+	}
+
+	return "unknown"
+}
+
+func historyEventNames(app string) map[int64]string {
+	switch starr.App(app) {
+	case starr.Radarr:
+		return map[int64]string{
+			1: "grabbed",
+			3: "downloadFolderImported",
+			4: "downloadFailed",
+			6: "movieFileDeleted",
+			7: "movieFolderImported",
+			8: "movieFileRenamed",
+			9: "downloadIgnored",
+		}
+	case starr.Sonarr, starr.Whisparr:
+		return map[int64]string{
+			1: "grabbed",
+			2: "seriesFolderImported",
+			3: "downloadFolderImported",
+			4: "downloadFailed",
+			5: "episodeFileDeleted",
+			6: "episodeFileRenamed",
+			7: "downloadIgnored",
+		}
+	case starr.Lidarr:
+		return map[int64]string{
+			1:  "grabbed",
+			2:  "artistFolderImported",
+			3:  "trackFileImported",
+			4:  "downloadFailed",
+			5:  "trackFileDeleted",
+			6:  "trackFileRenamed",
+			7:  "albumImportIncomplete",
+			8:  "downloadImported",
+			9:  "trackFileRetagged",
+			10: "downloadIgnored",
+		}
+	case starr.Readarr:
+		return map[int64]string{
+			1:  "grabbed",
+			3:  "bookFileImported",
+			4:  "downloadFailed",
+			5:  "bookFileDeleted",
+			6:  "bookFileRenamed",
+			7:  "bookImportIncomplete",
+			8:  "downloadImported",
+			9:  "bookFileRetagged",
+			10: "downloadIgnored",
+		}
+	case starr.Prowlarr:
+		return map[int64]string{
+			1: "releaseGrabbed",
+			2: "indexerQuery",
+			3: "indexerRss",
+			4: "indexerAuth",
+			5: "indexerInfo",
+		}
+	default:
+		return map[int64]string{}
+	}
+}
+
+func rowValue(row map[string]any, name string) any {
+	if value, ok := row[name]; ok {
+		return value
+	}
+
+	for key, value := range row {
+		if strings.EqualFold(key, name) {
+			return value
+		}
+	}
+
+	return nil
+}
+
+func historyJSONMap(value any) map[string]any {
+	raw := historyString(value)
+	if raw == "" {
+		return map[string]any{}
+	}
+
+	out := map[string]any{}
+	if err := json.Unmarshal([]byte(raw), &out); err != nil {
+		return map[string]any{}
+	}
+
+	return out
+}
+
+func historyString(value any) string {
+	switch typed := value.(type) {
+	case nil:
+		return ""
+	case string:
+		return typed
+	case []byte:
+		return string(typed)
+	case time.Time:
+		return typed.UTC().Format(time.RFC3339)
+	default:
+		return fmt.Sprint(typed)
+	}
+}
+
+func historyInt(value any) int64 {
+	switch typed := value.(type) {
+	case nil:
+		return 0
+	case int64:
+		return typed
+	case int:
+		return int64(typed)
+	case float64:
+		return int64(typed)
+	case []byte:
+		var parsed int64
+		_, _ = fmt.Sscan(string(typed), &parsed)
+
+		return parsed
+	case sql.NullInt64:
+		return typed.Int64
+	default:
+		var parsed int64
+		_, _ = fmt.Sscan(fmt.Sprint(typed), &parsed)
+
+		return parsed
 	}
 }

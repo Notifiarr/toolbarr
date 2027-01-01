@@ -25,7 +25,6 @@
     CustomFormats,
     DeleteBlockLists,
     DeleteCustomFormats,
-    DeleteHistory,
   } from '/wailsjs/go/starrs/Starrs'
   import type { Instance } from '/src/libs/config'
   import ConfigModal from './configModal.svelte'
@@ -133,13 +132,8 @@
     goodMsg = badMsg = ''
     setBusy(true)
 
-    if (tab.id == 'BlockLists' || tab.id == 'CustomFormats' || tab.id == 'History') {
-      const bulkDelete =
-        tab.id == 'BlockLists'
-          ? DeleteBlockLists
-          : tab.id == 'CustomFormats'
-            ? DeleteCustomFormats
-            : DeleteHistory
+    if (tab.id == 'BlockLists' || tab.id == 'CustomFormats') {
+      const bulkDelete = tab.id == 'BlockLists' ? DeleteBlockLists : DeleteCustomFormats
       const ids = info
         .filter((item: any) => selected[item.id])
         .map((item: any) => item.id)

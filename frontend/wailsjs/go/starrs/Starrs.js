@@ -154,6 +154,10 @@ export function DeleteCustomFormats(arg1, arg2) {
   return window['go']['starrs']['Starrs']['DeleteCustomFormats'](arg1, arg2);
 }
 
+export function DatabaseHistory(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['starrs']['Starrs']['DatabaseHistory'](arg1, arg2, arg3, arg4, arg5);
+}
+
 export function DeleteHistory(arg1, arg2) {
   return window['go']['starrs']['Starrs']['DeleteHistory'](arg1, arg2);
 }

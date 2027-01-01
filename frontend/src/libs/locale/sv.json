@@ -168,6 +168,7 @@
         "EnterNewRecycleBin": "Ange ny sökväg för papperskorgen. Det måste sluta med ett snedstreck.",
         "EnterNewRootFolder": "Ange ny rotmappssökväg. Det måste sluta med ett snedstreck. Alla databastabeller uppdateras när spara klickas.",
         "FilesystemPathsMigrator": "Filsystem Paths Migrator",
+        "PurgeHistory": "Rensa historik",
         "InvalidPaths": "Ogiltiga sökvägar",
         "Invalidpathsintable": "Ogiltiga sökvägar i tabell {table}",
         "noInstancesConfigured": "Inga instanser har konfigurerats.",

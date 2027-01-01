@@ -189,6 +189,7 @@
         "EnterNewRecycleBin": "Entrez le nouveau chemin de la corbeille.  Il doit se terminer par un slash.",
         "EnterNewRootFolder": "Entrez le nouveau chemin du dossier racine. Il doit se terminer par un slash. Toutes les tables de la base de données sont mises à jour lorsque vous cliquez sur Enregistrer.",
         "FilesystemPathsMigrator": "Migrateur de chemins de système de fichiers",
+        "PurgeHistory": "Purger l'historique",
         "SQLite3DatabaseInspector": "Inspecteur de base de données SQLite3",
         "NoDatabasePathConfigured": "L'instance {starrApp} sélectionnée ({name}) n'a pas de chemin de fichier de base de données SQLite3 configuré.",
         "unsupportedColumn": "Cette colonne ne peut pas être corrigée par cet outil pour le moment.",

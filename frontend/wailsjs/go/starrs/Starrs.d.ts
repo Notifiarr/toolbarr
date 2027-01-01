@@ -83,6 +83,8 @@ export function DeleteCustomFormat(arg1:starrs.AppConfig,arg2:number):Promise<an
 
 export function DeleteCustomFormats(arg1:starrs.AppConfig,arg2:Array<number>):Promise<any>;
 
+export function DatabaseHistory(arg1:starrs.AppConfig,arg2:number,arg3:number,arg4:string,arg5:string):Promise<any>;
+
 export function DeleteHistory(arg1:starrs.AppConfig,arg2:Array<number>):Promise<any>;
 
 export function DeleteDownloader(arg1:starrs.AppConfig,arg2:number):Promise<any>;
