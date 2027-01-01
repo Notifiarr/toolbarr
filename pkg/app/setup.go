@@ -29,8 +29,9 @@ type Config struct {
 }
 
 // New creates a new App application struct.
-func New(logger *logs.Logger, config *Config) *App {
-	return &App{log: logger, Config: config}
+// loaded may be nil; Startup loads the config file when it is missing.
+func New(logger *logs.Logger, config *Config, loaded *config.Config) *App {
+	return &App{log: logger, Config: config, config: loaded}
 }
 
 // Startup is called when the app starts.
@@ -40,20 +41,23 @@ func (a *App) Startup(ctx context.Context) {
 
 	defer a.log.CapturePanic()
 
-	conf, err := config.Get(&config.Input{
-		File: a.ConfigFile,
-		Name: mnd.Name,
-		Dir:  "com.notifiarr." + mnd.Name,
-	})
-	if err != nil {
-		a.ErrorDialog(a.log.Translate("Config Problem"), err.Error())
-		a.Quit()
+	if a.config == nil {
+		conf, err := config.Get(&config.Input{
+			File: a.ConfigFile,
+			Name: mnd.Name,
+			Dir:  "com.notifiarr." + mnd.Name,
+		})
+		if err != nil {
+			a.ErrorDialog(a.log.Translate("Config Problem"), err.Error())
+			a.Quit()
 
-		return
+			return
+		}
+
+		a.config = conf
 	}
 
-	a.config = conf
-	a.log.Setup(ctx, conf.Settings().LogConfig)
+	a.log.Setup(ctx, a.config.Settings().LogConfig)
 	starrs.Startup(ctx, a.Starrs, a.log, a)
 	a.setupMenu()
 }

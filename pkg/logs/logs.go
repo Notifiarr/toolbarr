@@ -10,7 +10,6 @@ import (
 
 	"github.com/Notifiarr/toolbarr/pkg/mnd"
 	"github.com/wailsapp/wails/v2/pkg/logger"
-	wailsRuntime "github.com/wailsapp/wails/v2/pkg/runtime"
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
 	"golift.io/rotatorr"
@@ -86,20 +85,28 @@ func New() *Logger {
 	return logger
 }
 
+// WailsLevel maps a Toolbarr log level onto the Wails logger.
+// Wails SetLogLevel is not safe to call after the frontend starts, so the
+// process log level is chosen before wails.Run.
+func WailsLevel(level Level) logger.LogLevel {
+	switch {
+	case level >= LogLevelTrace:
+		return logger.TRACE
+	case level >= LogLevelDebug:
+		return logger.DEBUG
+	default:
+		return logger.INFO
+	}
+}
+
 // SetupLogging splits log writers into a file and/or stdout.
 // Config is optional, but must be provided here or with New().
-func (l *Logger) Setup(ctx context.Context, config LogConfig) {
+func (l *Logger) Setup(_ context.Context, config LogConfig) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
 	l.config = &config
 	l.printer = message.NewPrinter(message.MatchLanguage(language.English.String(), config.Lang))
-
-	wailsRuntime.LogSetLogLevel(ctx, map[Level]logger.LogLevel{
-		LogLevelDebug:  logger.DEBUG,
-		LogLevelNormal: logger.INFO,
-		LogLevelTrace:  logger.TRACE,
-	}[config.Level])
 	l.setLogPaths()
 	l.openLogFile()
 
