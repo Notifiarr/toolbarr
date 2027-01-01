@@ -24,6 +24,19 @@ const fingerprintOptions: ConfigOption[] = [
   { value: 'allFiles', label: 'All Files' },
 ]
 
+const seasonPackUpgradeOptions: ConfigOption[] = [
+  { value: 'all', label: 'All' },
+  { value: 'threshold', label: 'Threshold' },
+  { value: 'any', label: 'Any' },
+]
+
+const namingSeparatorOptions: ConfigOption[] = [
+  { value: ' ', label: 'Space ( )' },
+  { value: '.', label: 'Period (.)' },
+  { value: '_', label: 'Underscore (_)' },
+  { value: '-', label: 'Dash (-)' },
+]
+
 const radarrColonOptions: ConfigOption[] = [
   { value: 'delete', label: 'Delete' },
   { value: 'dash', label: 'Replace with Dash' },
@@ -92,6 +105,8 @@ const namingOrder: Record<string, string[]> = {
     'includeAlbumTitle',
     'includeQuality',
     'replaceSpaces',
+    'separator',
+    'numberStyle',
   ],
   Radarr: [
     'renameMovies',
@@ -110,6 +125,8 @@ const namingOrder: Record<string, string[]> = {
     'includeBookTitle',
     'includeQuality',
     'replaceSpaces',
+    'separator',
+    'numberStyle',
   ],
   Sonarr: [
     'renameEpisodes',
@@ -144,9 +161,12 @@ const mediaOrder: Record<string, string[]> = {
     'copyUsingHardlinks',
     'importExtraFiles',
     'extraFileExtensions',
+    'enableMediaInfo',
     'setPermissionsLinux',
     'chmodFolder',
     'chownGroup',
+    'useScriptImport',
+    'scriptImportPath',
   ],
   Radarr: [
     'autoUnmonitorPreviouslyDownloadedMovies',
@@ -200,11 +220,15 @@ const mediaOrder: Record<string, string[]> = {
     'deleteEmptyFolders',
     'fileDate',
     'rescanAfterRefresh',
+    'skipFreeSpaceCheckWhenGrabbing',
     'skipFreeSpaceCheckWhenImporting',
     'minimumFreeSpaceWhenImporting',
     'copyUsingHardlinks',
     'importExtraFiles',
     'extraFileExtensions',
+    'userRejectedExtensions',
+    'seasonPackUpgrade',
+    'seasonPackUpgradeThreshold',
     'enableMediaInfo',
     'setPermissionsLinux',
     'chmodFolder',
@@ -262,6 +286,8 @@ const fieldLabels: Record<string, string> = {
   includeBookTitle: 'Include Book Title',
   includeQuality: 'Include Quality',
   replaceSpaces: 'Replace Spaces',
+  separator: 'Separator',
+  numberStyle: 'Number Style',
   autoUnmonitorPreviouslyDownloadedMovies: 'Unmonitor Deleted Movies',
   autoUnmonitorPreviouslyDownloadedEpisodes: 'Unmonitor Deleted Episodes',
   autoUnmonitorPreviouslyDownloadedTracks: 'Unmonitor Deleted Tracks',
@@ -277,11 +303,15 @@ const fieldLabels: Record<string, string> = {
   fileDate: 'File Date',
   rescanAfterRefresh: 'Rescan After Refresh',
   autoRenameFolders: 'Auto Rename Folders',
-  skipFreeSpaceCheckWhenImporting: 'Skip Free Space Check',
+  skipFreeSpaceCheckWhenGrabbing: 'Skip Free Space Check When Grabbing',
+  skipFreeSpaceCheckWhenImporting: 'Skip Free Space Check When Importing',
   minimumFreeSpaceWhenImporting: 'Minimum Free Space (MB)',
   copyUsingHardlinks: 'Use Hardlinks instead of Copy',
   importExtraFiles: 'Import Extra Files',
   extraFileExtensions: 'Extra File Extensions',
+  userRejectedExtensions: 'Additional Rejected File Extensions',
+  seasonPackUpgrade: 'Allow Season Pack Upgrades',
+  seasonPackUpgradeThreshold: 'Season Pack Upgrade Threshold (%)',
   enableMediaInfo: 'Analyze Video Files',
   setPermissionsLinux: 'Set Permissions',
   chmodFolder: 'chmod Folder',
@@ -329,6 +359,8 @@ const fieldHelp: Record<string, string> = {
   includeBookTitle: 'When enabled, the book title is included in the book file name.',
   includeQuality: 'When enabled, the quality name is included in the file name.',
   replaceSpaces: 'When enabled, spaces in file names are replaced.',
+  separator: 'Character used between naming tokens when the app builds a file name.',
+  numberStyle: 'Number format used in generated file names.',
   autoUnmonitorPreviouslyDownloadedMovies:
     'When enabled, movies deleted from disk are unmonitored so they are not downloaded again.',
   autoUnmonitorPreviouslyDownloadedEpisodes:
@@ -358,6 +390,8 @@ const fieldHelp: Record<string, string> = {
     'Always rescans after every refresh. After Manual rescans only after a manual refresh. Never skips the rescan.',
   autoRenameFolders:
     'When enabled, movie folders are renamed when the movie is refreshed or renamed.',
+  skipFreeSpaceCheckWhenGrabbing:
+    'Skip checking the root folder for enough free space for the release size before grabbing.',
   skipFreeSpaceCheckWhenImporting:
     'Use this when the app cannot detect free space on the root folder.',
   minimumFreeSpaceWhenImporting:
@@ -368,6 +402,12 @@ const fieldHelp: Record<string, string> = {
     'When enabled, matching extra files such as subtitles and nfo files are imported with the media file.',
   extraFileExtensions:
     'Comma-separated extra file extensions to import, for example sub,srt,nfo.',
+  userRejectedExtensions:
+    'Comma-separated file extensions that fail a download. Fail Downloads also needs to be enabled on the indexer.',
+  seasonPackUpgrade:
+    'All requires a season pack to upgrade every episode. Threshold requires an upgrade for at least the given percent of episodes. Any allows a pack that upgrades any episode.',
+  seasonPackUpgradeThreshold:
+    'Used when Allow Season Pack Upgrades is Threshold. Require a season pack to upgrade at least this percent of episodes.',
   enableMediaInfo:
     'When enabled, the app reads resolution, runtime, and codec details from files. This can cause high disk or network activity during scans.',
   setPermissionsLinux:
@@ -414,6 +454,10 @@ export function optionsFor(app: string, key: string): ConfigOption[] | undefined
       return episodeTitleOptions
     case 'allowFingerprinting':
       return fingerprintOptions
+    case 'seasonPackUpgrade':
+      return seasonPackUpgradeOptions
+    case 'separator':
+      return namingSeparatorOptions
     case 'fileDate':
       return fileDateOptions[app]
     case 'colonReplacementFormat':

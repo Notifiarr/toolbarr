@@ -37,6 +37,14 @@ describe('configFields', () => {
     ])
   })
 
+  it('returns season pack upgrade options', () => {
+    expect(optionsFor('Sonarr', 'seasonPackUpgrade')?.map(o => o.value)).toEqual([
+      'all',
+      'threshold',
+      'any',
+    ])
+  })
+
   it('uses integer colon options outside Radarr', () => {
     expect(optionsFor('Sonarr', 'colonReplacementFormat')?.map(o => o.value)).toContain(5)
     expect(optionsFor('Radarr', 'colonReplacementFormat')?.map(o => o.value)).toContain(
@@ -67,6 +75,31 @@ describe('configFields', () => {
         'fileDate',
       ]),
     ).toEqual(['recycleBin', 'fileDate'])
+  })
+
+  it('keeps Sonarr media fields added in starr 1.5.2', () => {
+    expect(
+      orderedKeys('Sonarr', 'MediaManagement', [
+        'seasonPackUpgradeThreshold',
+        'skipFreeSpaceCheckWhenGrabbing',
+        'userRejectedExtensions',
+        'seasonPackUpgrade',
+      ]),
+    ).toEqual([
+      'skipFreeSpaceCheckWhenGrabbing',
+      'userRejectedExtensions',
+      'seasonPackUpgrade',
+      'seasonPackUpgradeThreshold',
+    ])
+    expect(fieldLabel('skipFreeSpaceCheckWhenGrabbing')).toBe(
+      'Skip Free Space Check When Grabbing',
+    )
+  })
+
+  it('keeps Lidarr naming fields added in starr 1.5.2', () => {
+    expect(
+      orderedKeys('Lidarr', 'Naming', ['numberStyle', 'renameTracks', 'separator']),
+    ).toEqual(['renameTracks', 'separator', 'numberStyle'])
   })
 
   it('coerces select strings back to numbers and booleans', () => {
