@@ -7,6 +7,8 @@ import {radarr} from '../models';
 import {readarr} from '../models';
 import {sonarr} from '../models';
 
+export function AddCustomFormat(arg1:starrs.AppConfig,arg2:any):Promise<starrs.DataReply>;
+
 export function AddLidarrDownloadClient(arg1:starrs.AppConfig,arg2:lidarr.DownloadClientInput):Promise<starrs.DataReply>;
 
 export function AddLidarrExclusion(arg1:starrs.AppConfig,arg2:lidarr.Exclusion):Promise<starrs.DataReply>;
@@ -65,11 +67,19 @@ export function AppProfiles(arg1:starrs.AppConfig):Promise<any>;
 
 export function BlockList(arg1:starrs.AppConfig,arg2:number,arg3:number,arg4:string,arg5:string):Promise<any>;
 
+export function CustomFormatSchema(arg1:starrs.AppConfig):Promise<any>;
+
+export function CustomFormats(arg1:starrs.AppConfig):Promise<any>;
+
 export function CustomFilters(arg1:starrs.AppConfig):Promise<any>;
 
 export function DeleteBlockList(arg1:starrs.AppConfig,arg2:number):Promise<any>;
 
 export function DeleteBlockLists(arg1:starrs.AppConfig,arg2:Array<number>):Promise<any>;
+
+export function DeleteCustomFormat(arg1:starrs.AppConfig,arg2:number):Promise<any>;
+
+export function DeleteCustomFormats(arg1:starrs.AppConfig,arg2:Array<number>):Promise<any>;
 
 export function DeleteDownloader(arg1:starrs.AppConfig,arg2:number):Promise<any>;
 
@@ -127,6 +137,8 @@ export function MetadataProfiles(arg1:starrs.AppConfig):Promise<any>;
 
 export function MigratorInfo(arg1:starrs.AppConfig):Promise<starrs.MigratorInfo>;
 
+export function ParseRelease(arg1:starrs.AppConfig,arg2:string):Promise<any>;
+
 export function QualityProfiles(arg1:starrs.AppConfig):Promise<any>;
 
 export function RootFolders(arg1:starrs.AppConfig):Promise<any>;
@@ -170,6 +182,8 @@ export function TestWhisparrDownloadClient(arg1:starrs.AppConfig,arg2:sonarr.Dow
 export function TestWhisparrImportList(arg1:starrs.AppConfig,arg2:sonarr.ImportListInput):Promise<string>;
 
 export function TestWhisparrIndexer(arg1:starrs.AppConfig,arg2:sonarr.IndexerInput):Promise<string>;
+
+export function UpdateCustomFormat(arg1:starrs.AppConfig,arg2:any):Promise<starrs.DataReply>;
 
 export function UpdateInvalidItems(arg1:starrs.AppConfig,arg2:string,arg3:string,arg4:{[key: number]: boolean}):Promise<starrs.RootFolders>;
 

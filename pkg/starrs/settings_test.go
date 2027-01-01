@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Notifiarr/toolbarr/pkg/logs"
+	"golift.io/starr/radarr"
 )
 
 func TestGetNaming(t *testing.T) {
@@ -95,6 +96,105 @@ func TestSystemStatus(t *testing.T) {
 
 	if !strings.Contains(string(encoded), `"appName":"Radarr"`) {
 		t.Fatalf("status %s", encoded)
+	}
+}
+
+func TestCustomFormatsDelete(t *testing.T) {
+	deleted := []string{}
+	server := httptest.NewServer(customFormatHandler(&deleted))
+	t.Cleanup(server.Close)
+
+	starrs := &Starrs{ctx: context.Background(), log: logs.New()}
+	config := testConfig(server.URL)
+
+	formats, err := starrs.CustomFormats(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	list, ok := formats.([]*radarr.CustomFormatOutput)
+	if !ok || len(list) != 1 || list[0].Name != "Remux" {
+		t.Fatalf("formats %+v", formats)
+	}
+
+	if _, err := starrs.DeleteCustomFormats(config, []int64{3, 4}); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(deleted) != 2 {
+		t.Fatalf("deleted %v", deleted)
+	}
+}
+
+func TestCustomFormatSchemaAndParse(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(customFormatEditHandler))
+	t.Cleanup(server.Close)
+
+	starrs := &Starrs{ctx: context.Background(), log: logs.New()}
+	config := testConfig(server.URL)
+
+	schema, err := starrs.CustomFormatSchema(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	list, ok := schema.([]map[string]any)
+	if !ok || len(list) != 1 {
+		t.Fatalf("schema %+v", schema)
+	}
+
+	parsed, err := starrs.ParseRelease(config, "Movie.x265")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	result, ok := parsed.(map[string]any)
+	if !ok || result["customFormatScore"] != float64(10) {
+		t.Fatalf("parse %+v", parsed)
+	}
+
+	reply, err := starrs.AddCustomFormat(config, map[string]any{
+		"name":                            "HEVC",
+		"includeCustomFormatWhenRenaming": false,
+		"specifications":                  []any{},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if reply.Data == nil {
+		t.Fatal("missing added format")
+	}
+}
+
+func customFormatEditHandler(w http.ResponseWriter, r *http.Request) {
+	switch {
+	case r.Method == http.MethodGet && r.URL.Path == "/api/v3/customFormat/schema":
+		writeJSON(w, `[{"implementation":"ReleaseTitleSpecification","fields":[{"name":"value"}]}]`)
+	case r.Method == http.MethodGet && r.URL.Path == "/api/v3/parse":
+		writeJSON(w, `{"customFormats":[{"name":"HEVC"}],"customFormatScore":10}`)
+	case r.Method == http.MethodPost && r.URL.Path == "/api/v3/customFormat":
+		writeJSON(w, `{"id":9,"name":"HEVC","includeCustomFormatWhenRenaming":false,"specifications":[]}`)
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+func customFormatHandler(deleted *[]string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && r.URL.Path == "/api/v3/customFormat" {
+			writeJSON(w, `[{"id":3,"name":"Remux","includeCustomFormatWhenRenaming":true,"specifications":[]}]`)
+			return
+		}
+
+		if r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/api/v3/customFormat/") {
+			*deleted = append(*deleted, r.URL.Path)
+			w.WriteHeader(http.StatusOK)
+
+			return
+		}
+
+		http.NotFound(w, r)
 	}
 }
 
