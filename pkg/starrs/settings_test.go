@@ -56,6 +56,28 @@ func TestUpdateNaming(t *testing.T) {
 	}
 }
 
+func TestGetMediaManagement(t *testing.T) {
+	starrs, config := radarrTestStarrs(t)
+
+	media, err := starrs.GetMediaManagement(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, ok := media.(map[string]any)
+	if !ok {
+		t.Fatalf("media type %T", media)
+	}
+
+	if got["recycleBinCleanupDays"] != int64(7) {
+		t.Fatalf("recycle days %v", got["recycleBinCleanupDays"])
+	}
+
+	if _, ok := got["enableMediaInfo"]; !ok {
+		t.Fatal("expected enableMediaInfo to be present even when false")
+	}
+}
+
 func TestSettingsRejectProwlarrNaming(t *testing.T) {
 	starrs := &Starrs{ctx: context.Background(), log: logs.New()}
 	_, err := starrs.GetNaming(&AppConfig{
@@ -100,6 +122,8 @@ func radarrSettingsHandler(w http.ResponseWriter, r *http.Request) {
 	case r.Method == http.MethodPut && r.URL.Path == "/api/v3/config/naming":
 		body, _ := io.ReadAll(r.Body)
 		writeJSON(w, string(body))
+	case r.Method == http.MethodGet && r.URL.Path == "/api/v3/config/mediaManagement":
+		writeJSON(w, `{"id":1,"recycleBinCleanupDays":7,"recycleBin":"","chownGroup":"","enableMediaInfo":false}`)
 	default:
 		http.NotFound(w, r)
 	}

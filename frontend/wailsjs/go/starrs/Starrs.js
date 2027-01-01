@@ -178,12 +178,20 @@ export function ExportIndexer(arg1, arg2) {
   return window['go']['starrs']['Starrs']['ExportIndexer'](arg1, arg2);
 }
 
+export function ExportMediaManagement(arg1) {
+  return window['go']['starrs']['Starrs']['ExportMediaManagement'](arg1);
+}
+
 export function ExportNaming(arg1) {
   return window['go']['starrs']['Starrs']['ExportNaming'](arg1);
 }
 
 export function ExportQualityProfiles(arg1, arg2) {
   return window['go']['starrs']['Starrs']['ExportQualityProfiles'](arg1, arg2);
+}
+
+export function GetMediaManagement(arg1) {
+  return window['go']['starrs']['Starrs']['GetMediaManagement'](arg1);
 }
 
 export function GetNaming(arg1) {
@@ -208,6 +216,10 @@ export function ImportIndexer(arg1) {
 
 export function ImportLists(arg1) {
   return window['go']['starrs']['Starrs']['ImportLists'](arg1);
+}
+
+export function ImportMediaManagement(arg1) {
+  return window['go']['starrs']['Starrs']['ImportMediaManagement'](arg1);
 }
 
 export function ImportNaming(arg1) {
@@ -336,6 +348,10 @@ export function UpdateLidarrIndexer(arg1, arg2, arg3) {
 
 export function UpdateLidarrQualityProfile(arg1, arg2) {
   return window['go']['starrs']['Starrs']['UpdateLidarrQualityProfile'](arg1, arg2);
+}
+
+export function UpdateMediaManagement(arg1, arg2) {
+  return window['go']['starrs']['Starrs']['UpdateMediaManagement'](arg1, arg2);
 }
 
 export function UpdateNaming(arg1, arg2) {

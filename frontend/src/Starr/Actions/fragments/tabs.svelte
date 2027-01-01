@@ -9,6 +9,7 @@
   import blockList from '../BlockLists.svelte'
   import qualityProfiles from '../QualityProfiles.svelte'
   import naming from '../Naming.svelte'
+  import mediaManagement from '../MediaManagement.svelte'
   import {
     AppProfiles,
     Indexers,
@@ -18,6 +19,7 @@
     BlockList,
     QualityProfiles,
     GetNaming,
+    GetMediaManagement,
   } from '/wailsjs/go/starrs/Starrs'
 
   export type Tab = {
@@ -45,6 +47,7 @@
     { data: QualityProfiles, id: 'QualityProfiles', component: qualityProfiles },
     { data: ImportLists, id: 'ImportLists', component: importLists },
     { data: GetNaming, id: 'Naming', component: naming },
+    { data: GetMediaManagement, id: 'MediaManagement', component: mediaManagement },
   ])
 
   const tabs = {

@@ -21,7 +21,14 @@
     optionsWithCurrent,
     orderedKeys,
   } from './configFields'
-  import { ExportNaming, ImportNaming, UpdateNaming } from '/wailsjs/go/starrs/Starrs'
+  import {
+    ExportMediaManagement,
+    ExportNaming,
+    ImportMediaManagement,
+    ImportNaming,
+    UpdateMediaManagement,
+    UpdateNaming,
+  } from '/wailsjs/go/starrs/Starrs'
 
   let {
     info = $bindable(),
@@ -71,7 +78,8 @@
   async function save() {
     updating = true
     goodMsg = badMsg = ''
-    await UpdateNaming(instance, payload()).then(
+    const update = tab.id == 'Naming' ? UpdateNaming : UpdateMediaManagement
+    await update(instance, payload()).then(
       (resp: any) => {
         info = resp.Data
         goodMsg = resp.Msg
@@ -88,7 +96,8 @@
   async function exportConfig() {
     updating = true
     goodMsg = badMsg = ''
-    await ExportNaming(instance).then(
+    const exportFile = tab.id == 'Naming' ? ExportNaming : ExportMediaManagement
+    await exportFile(instance).then(
       (msg: string) => {
         if (msg != '') {
           goodMsg = msg
@@ -106,7 +115,8 @@
   async function importConfig() {
     updating = true
     goodMsg = badMsg = ''
-    await ImportNaming(instance).then(
+    const importFile = tab.id == 'Naming' ? ImportNaming : ImportMediaManagement
+    await importFile(instance).then(
       (resp: any) => {
         if (resp && resp.Data) {
           form = coerceConfig(cloneConfig(resp.Data), cloneConfig(info))
