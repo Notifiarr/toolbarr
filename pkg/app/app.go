@@ -141,6 +141,28 @@ func (a *App) ResetConfigSecrets(password string) (*config.Settings, error) {
 	return a.config.Settings(), nil
 }
 
+// ChangeConfigPassword replaces the current config password.
+func (a *App) ChangeConfigPassword(current, next string) (*config.Settings, error) {
+	a.log.Tracef("Call:ChangeConfigPassword()")
+
+	if err := a.config.ChangePassword(current, next); err != nil {
+		return nil, errors.New(a.log.Translate("Changing config password: %v", err))
+	}
+
+	return a.config.Settings(), nil
+}
+
+// RemoveConfigPassword stores API keys and instance passwords without a password.
+func (a *App) RemoveConfigPassword(password string) (*config.Settings, error) {
+	a.log.Tracef("Call:RemoveConfigPassword()")
+
+	if err := a.config.RemovePassword(password); err != nil {
+		return nil, errors.New(a.log.Translate("Removing config password: %v", err))
+	}
+
+	return a.config.Settings(), nil
+}
+
 // ConfigSaved sends back the value and a message when a config item changes.
 type ConfigSaved struct {
 	Msg string

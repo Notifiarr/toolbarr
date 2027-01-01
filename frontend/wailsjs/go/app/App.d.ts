@@ -6,6 +6,8 @@ import {starrs} from '../models';
 
 export function Ask(arg1:string,arg2:string):Promise<boolean>;
 
+export function ChangeConfigPassword(arg1:string,arg2:string):Promise<config.Settings>;
+
 export function CheckUpdate():Promise<app.Release>;
 
 export function CreateShortcut():Promise<string>;
@@ -16,7 +18,7 @@ export function ErrorDialog(arg1:string,arg2:string):Promise<void>;
 
 export function GetConfig():Promise<config.Settings>;
 
-export function GetConfigLock():Promise<{NeedsUnlock: boolean, NeedsSetup: boolean}>;
+export function GetConfigLock():Promise<{NeedsUnlock: boolean, NeedsSetup: boolean, HasPassword: boolean}>;
 
 export function Languages():Promise<{[key: string]: string}>;
 
@@ -29,6 +31,8 @@ export function PickFile(arg1:string,arg2:string,arg3:string):Promise<string>;
 export function PickFolder(arg1:string):Promise<string>;
 
 export function Quit():Promise<void>;
+
+export function RemoveConfigPassword(arg1:string):Promise<config.Settings>;
 
 export function ResetConfigSecrets(arg1:string):Promise<config.Settings>;
 

@@ -28,12 +28,12 @@ func (c *Config) prepareLoaded(settings *Settings) error {
 
 			c.settings = settings
 			c.locked = false
-			c.needsSetup = settingsHaveSecrets(settings)
+			c.needsSetup = false
 		}
 	case settingsHavePlainSecrets(settings):
 		c.settings = settings
 		c.locked = false
-		c.needsSetup = true
+		c.needsSetup = false
 	default:
 		c.settings = settings
 		c.locked = false
@@ -50,7 +50,17 @@ func (c *Config) LockState() LockState {
 	return LockState{
 		NeedsUnlock: c.locked,
 		NeedsSetup:  c.needsSetup,
+		HasPassword: c.hasPassword(),
 	}
+}
+
+func (c *Config) hasPassword() bool {
+	if c.locked {
+		return true
+	}
+
+	settings := c.Settings()
+	return settings != nil && len(settings.SecretSalt) > 0 && settings.SecretCheck != ""
 }
 
 // Unlock decrypts API keys and instance passwords with the user password.
@@ -86,6 +96,10 @@ func (c *Config) Unlock(password string) error {
 func (c *Config) SetPassword(password string) error {
 	if c.locked {
 		return ErrConfigLocked
+	}
+
+	if c.hasPassword() {
+		return ErrPasswordAlreadySet
 	}
 
 	if err := passwordOK(password); err != nil {
@@ -130,6 +144,8 @@ func (c *Config) ResetSecrets(password string) error {
 	}
 
 	redactSecrets(settings)
+	settings.SecretSalt = nil
+	settings.SecretCheck = ""
 	c.locked = false
 	c.needsSetup = false
 	c.derived = nil
@@ -138,8 +154,63 @@ func (c *Config) ResetSecrets(password string) error {
 	return c.SetPassword(password)
 }
 
+// ChangePassword replaces the current config password.
+func (c *Config) ChangePassword(current, next string) error {
+	if err := passwordOK(next); err != nil {
+		return err
+	}
+
+	if err := c.verifyPassword(current); err != nil {
+		return err
+	}
+
+	c.derived = nil
+	settings := c.Settings()
+	settings.SecretSalt = nil
+	settings.SecretCheck = ""
+	c.Update(settings)
+
+	return c.SetPassword(next)
+}
+
+// RemovePassword decrypts saved secrets and stores them without a password.
+func (c *Config) RemovePassword(password string) error {
+	if err := c.verifyPassword(password); err != nil {
+		return err
+	}
+
+	settings := c.Settings()
+	settings.SecretSalt = nil
+	settings.SecretCheck = ""
+	c.derived = nil
+	c.needsSetup = false
+
+	_, err := c.Write(settings)
+
+	return err
+}
+
+func (c *Config) verifyPassword(password string) error {
+	if c.locked {
+		return ErrConfigLocked
+	}
+
+	settings := c.Settings()
+	if settings == nil || len(settings.SecretSalt) == 0 || settings.SecretCheck == "" {
+		return ErrPasswordNotSet
+	}
+
+	key := deriveKey(password, settings.SecretSalt)
+	check, err := decryptSecret(key, settings.SecretCheck)
+	if err != nil || check != secretCheck {
+		return ErrWrongPassword
+	}
+
+	return nil
+}
+
 func (c *Config) keepLockMetadata(settings *Settings) {
-	if settings == nil {
+	if settings == nil || (!c.locked && len(c.derived) == 0) {
 		return
 	}
 
@@ -167,8 +238,6 @@ func (c *Config) writeSecrets(settings *Settings) (*Settings, error) {
 		stored.SecretSalt = append([]byte(nil), c.disk.SecretSalt...)
 		stored.SecretCheck = c.disk.SecretCheck
 		restoreEncryptedSecrets(stored, c.disk)
-	case settingsHaveSecrets(settings) && len(c.derived) == 0:
-		return nil, ErrPasswordRequired
 	case len(c.derived) > 0:
 		if err := encryptSettings(c.derived, stored); err != nil {
 			return nil, err

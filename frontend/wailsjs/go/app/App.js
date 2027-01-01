@@ -6,6 +6,10 @@ export function Ask(arg1, arg2) {
   return window['go']['app']['App']['Ask'](arg1, arg2);
 }
 
+export function ChangeConfigPassword(arg1, arg2) {
+  return window['go']['app']['App']['ChangeConfigPassword'](arg1, arg2);
+}
+
 export function CheckUpdate() {
   return window['go']['app']['App']['CheckUpdate']();
 }
@@ -52,6 +56,10 @@ export function PickFolder(arg1) {
 
 export function Quit() {
   return window['go']['app']['App']['Quit']();
+}
+
+export function RemoveConfigPassword(arg1) {
+  return window['go']['app']['App']['RemoveConfigPassword'](arg1);
 }
 
 export function ResetConfigSecrets(arg1) {

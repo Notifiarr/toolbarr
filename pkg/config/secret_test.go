@@ -12,40 +12,189 @@ import (
 	"golift.io/starr"
 )
 
-func TestPasswordEncryptsSecretsAndRequiresUnlock(t *testing.T) {
+func TestWriteWithoutPasswordKeepsSecretsPlain(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "toolbarr.conf")
+	cfg := newTestConfig(t, path)
+	writeRadarrSecrets(t, cfg, "plain-api-key", "plain-password")
+
+	if cfg.LockState().HasPassword {
+		t.Fatal("expected no password after a plain write")
+	}
+
+	got := readConfigFile(t, path).Instances[starr.Radarr.String()][0]
+	if got.Key != "plain-api-key" || got.Pass != "plain-password" {
+		t.Fatalf("secrets were not stored in plaintext: %+v", got)
+	}
+
+	assertMode0600(t, path)
+
 	cfg, err := Get(&Input{File: path, Name: "toolbarr"})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	settings := cfg.Settings()
-	settings.Instances[starr.Radarr.String()] = []starrs.AppConfig{{
-		App:  starr.Radarr.String(),
-		Name: "Radarr2",
-		URL:  "http://127.0.0.1:7878",
-		Key:  "plain-api-key",
-		Pass: "plain-password",
-		User: "admin",
-	}}
-
-	if _, err = cfg.Write(settings); err == nil {
-		t.Fatal("expected write without a password to fail")
+	if cfg.LockState().NeedsUnlock || cfg.LockState().NeedsSetup {
+		t.Fatalf("plain config asked for a password: %+v", cfg.LockState())
 	}
 
-	if err = cfg.SetPassword("correct-horse"); err != nil {
+	assertRadarrSecrets(t, cfg)
+}
+
+func TestPasswordEncryptsSecretsAndRequiresUnlock(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "toolbarr.conf")
+	cfg := newTestConfig(t, path)
+	writeRadarrSecrets(t, cfg, "plain-api-key", "plain-password")
+
+	if err := cfg.SetPassword("correct-horse"); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err = cfg.Write(settings); err != nil {
-		t.Fatal(err)
+	if !cfg.LockState().HasPassword {
+		t.Fatal("expected password to be set")
 	}
 
 	assertRunningKey(t, cfg, "plain-api-key")
 	assertEncryptedFile(t, path)
 	assertMode0600(t, path)
 	assertReloadRequiresUnlock(t, path)
+}
+
+func TestChangeAndRemovePassword(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "toolbarr.conf")
+	cfg := newTestConfig(t, path)
+	writeRadarrSecrets(t, cfg, "plain-api-key", "plain-password")
+
+	if err := cfg.SetPassword("correct-horse"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := cfg.ChangePassword("wrong-password", "new-password"); err == nil {
+		t.Fatal("expected wrong current password to fail")
+	}
+
+	if err := cfg.ChangePassword("correct-horse", "new-password"); err != nil {
+		t.Fatal(err)
+	}
+
+	assertReloadUnlocksWith(t, path, "new-password")
+	assertPasswordRemoved(t, path)
+}
+
+func TestLoadPlaintextDoesNotForcePassword(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "toolbarr.conf")
+
+	plain := &Settings{
+		Instances: starrs.Instances{
+			starr.Radarr.String(): {{
+				App:  starr.Radarr.String(),
+				Name: "Radarr2",
+				Key:  "legacy-key",
+				Pass: "legacy-pass",
+			}},
+		},
+	}
+	writePlainConfig(t, path, plain)
+
+	cfg, err := Get(&Input{File: path, Name: "toolbarr"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.LockState().NeedsSetup || cfg.LockState().NeedsUnlock {
+		t.Fatalf("plaintext config asked for a password: %+v", cfg.LockState())
+	}
+
+	got := cfg.Settings().Instances[starr.Radarr.String()][0]
+	if got.Key != "legacy-key" || got.Pass != "legacy-pass" {
+		t.Fatalf("loaded secrets = %+v", got)
+	}
+
+	if err = cfg.SetPassword("correct-horse"); err != nil {
+		t.Fatal(err)
+	}
+
+	stored := readConfigFile(t, path).Instances[starr.Radarr.String()][0]
+	if !strings.HasPrefix(stored.Key, secretPrefix) || !strings.HasPrefix(stored.Pass, secretPrefix) {
+		t.Fatalf("plaintext config was not encrypted: %+v", stored)
+	}
+}
+
+func TestResetSecretsWipesKeysAndSetsNewPassword(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "toolbarr.conf")
+	cfg := newTestConfig(t, path)
+
+	if err := cfg.SetPassword("correct-horse"); err != nil {
+		t.Fatal(err)
+	}
+
+	settings := cfg.Settings()
+	settings.Instances[starr.Sonarr.String()] = []starrs.AppConfig{{
+		App: starr.Sonarr.String(),
+		Key: "secret",
+	}}
+	if _, err := cfg.Write(settings); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg, err := Get(&Input{File: path, Name: "toolbarr"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err = cfg.ResetSecrets("new-password"); err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.Settings().Instances[starr.Sonarr.String()][0].Key != "" {
+		t.Fatal("reset did not wipe the API key")
+	}
+
+	cfg, err = Get(&Input{File: path, Name: "toolbarr"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err = cfg.Unlock("new-password"); err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.Settings().Instances[starr.Sonarr.String()][0].Key != "" {
+		t.Fatal("wiped key came back after unlock")
+	}
+}
+
+func newTestConfig(t *testing.T, path string) *Config {
+	t.Helper()
+
+	cfg, err := Get(&Input{File: path, Name: "toolbarr"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return cfg
+}
+
+func writeRadarrSecrets(t *testing.T, cfg *Config, key, pass string) {
+	t.Helper()
+
+	settings := cfg.Settings()
+	settings.Instances[starr.Radarr.String()] = []starrs.AppConfig{{
+		App:  starr.Radarr.String(),
+		Name: "Radarr2",
+		URL:  "http://127.0.0.1:7878",
+		Key:  key,
+		Pass: pass,
+		User: "admin",
+	}}
+
+	if _, err := cfg.Write(settings); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func assertRunningKey(t *testing.T, cfg *Config, key string) {
@@ -89,98 +238,32 @@ func assertReloadRequiresUnlock(t *testing.T, path string) {
 		t.Fatal("expected wrong password to fail")
 	}
 
-	unlockAndCheck(t, cfg, "correct-horse", "plain-api-key", "plain-password")
+	if err = cfg.Unlock("correct-horse"); err != nil {
+		t.Fatal(err)
+	}
+
+	assertRadarrSecrets(t, cfg)
 }
 
-func unlockAndCheck(t *testing.T, cfg *Config, password, key, pass string) {
+func assertReloadUnlocksWith(t *testing.T, path, password string) {
 	t.Helper()
 
-	if err := cfg.Unlock(password); err != nil {
-		t.Fatal(err)
-	}
-
-	got := cfg.Settings().Instances[starr.Radarr.String()][0]
-	if got.Key != key || got.Pass != pass {
-		t.Fatalf("unlocked secrets = %+v", got)
-	}
-}
-
-func TestLoadPlaintextNeedsPasswordSetup(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "toolbarr.conf")
-
-	plain := &Settings{
-		Instances: starrs.Instances{
-			starr.Radarr.String(): {{
-				App:  starr.Radarr.String(),
-				Name: "Radarr2",
-				Key:  "legacy-key",
-				Pass: "legacy-pass",
-			}},
-		},
-	}
-	writePlainConfig(t, path, plain)
-
 	cfg, err := Get(&Input{File: path, Name: "toolbarr"})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if !cfg.LockState().NeedsSetup {
-		t.Fatal("expected password setup for plaintext secrets")
-	}
-
-	got := cfg.Settings().Instances[starr.Radarr.String()][0]
-	if got.Key != "legacy-key" || got.Pass != "legacy-pass" {
-		t.Fatalf("loaded secrets = %+v", got)
-	}
-
-	if err = cfg.SetPassword("correct-horse"); err != nil {
+	if err = cfg.Unlock(password); err != nil {
 		t.Fatal(err)
 	}
 
-	disk := readConfigFile(t, path)
-	stored := disk.Instances[starr.Radarr.String()][0]
-	if !strings.HasPrefix(stored.Key, secretPrefix) || !strings.HasPrefix(stored.Pass, secretPrefix) {
-		t.Fatalf("plaintext config was not encrypted: %+v", stored)
-	}
+	assertRadarrSecrets(t, cfg)
 }
 
-func TestResetSecretsWipesKeysAndSetsNewPassword(t *testing.T) {
-	dir := t.TempDir()
-	path := filepath.Join(dir, "toolbarr.conf")
+func assertPasswordRemoved(t *testing.T, path string) {
+	t.Helper()
+
 	cfg, err := Get(&Input{File: path, Name: "toolbarr"})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if err = cfg.SetPassword("correct-horse"); err != nil {
-		t.Fatal(err)
-	}
-
-	settings := cfg.Settings()
-	settings.Instances[starr.Sonarr.String()] = []starrs.AppConfig{{
-		App: starr.Sonarr.String(),
-		Key: "secret",
-	}}
-	if _, err = cfg.Write(settings); err != nil {
-		t.Fatal(err)
-	}
-
-	cfg, err = Get(&Input{File: path, Name: "toolbarr"})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if err = cfg.ResetSecrets("new-password"); err != nil {
-		t.Fatal(err)
-	}
-
-	if cfg.Settings().Instances[starr.Sonarr.String()][0].Key != "" {
-		t.Fatal("reset did not wipe the API key")
-	}
-
-	cfg, err = Get(&Input{File: path, Name: "toolbarr"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,8 +272,37 @@ func TestResetSecretsWipesKeysAndSetsNewPassword(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if cfg.Settings().Instances[starr.Sonarr.String()][0].Key != "" {
-		t.Fatal("wiped key came back after unlock")
+	if err = cfg.RemovePassword("new-password"); err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.LockState().HasPassword {
+		t.Fatal("expected password to be removed")
+	}
+
+	got := readConfigFile(t, path).Instances[starr.Radarr.String()][0]
+	if got.Key != "plain-api-key" || got.Pass != "plain-password" {
+		t.Fatalf("removed password left encrypted secrets: %+v", got)
+	}
+
+	cfg, err = Get(&Input{File: path, Name: "toolbarr"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.LockState().NeedsUnlock {
+		t.Fatal("removed password still required unlock")
+	}
+
+	assertRadarrSecrets(t, cfg)
+}
+
+func assertRadarrSecrets(t *testing.T, cfg *Config) {
+	t.Helper()
+
+	got := cfg.Settings().Instances[starr.Radarr.String()][0]
+	if got.Key != "plain-api-key" || got.Pass != "plain-password" {
+		t.Fatalf("secrets = %+v", got)
 	}
 }
 

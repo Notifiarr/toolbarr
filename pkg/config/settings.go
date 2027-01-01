@@ -2,7 +2,6 @@ package config
 
 import (
 	"encoding/gob"
-	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -72,10 +71,6 @@ func (c *Config) Write(settings *Settings) (*Settings, error) {
 
 	stored, err := c.writeSecrets(settings)
 	if err != nil {
-		if errors.Is(err, ErrPasswordRequired) {
-			c.needsSetup = true
-		}
-
 		return nil, fmt.Errorf("encrypting config file: %s: %w", c.file, err)
 	}
 

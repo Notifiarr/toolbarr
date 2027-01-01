@@ -37,7 +37,7 @@
 
   let isOpen = $state(false)
   let pageName = $derived($app.Title ? $app.Title : 'Unknown')
-  let locked = $derived($lock.NeedsUnlock || $lock.NeedsSetup)
+  let locked = $derived($lock.NeedsUnlock)
   // Keep dark-mode class up to date with dark config setting.
   $effect(() => {
     $conf.Dark

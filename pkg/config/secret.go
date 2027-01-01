@@ -27,19 +27,22 @@ const (
 )
 
 var (
-	ErrMissingConfigKey = errors.New("config key file is missing")
-	ErrInvalidConfigKey = errors.New("config key file is invalid")
-	ErrInvalidSecret    = errors.New("encrypted config value is invalid")
-	ErrWrongPassword    = errors.New("config password is incorrect")
-	ErrPasswordRequired = errors.New("config password is required")
-	ErrPasswordTooShort = errors.New("config password must be at least 8 characters")
-	ErrConfigLocked     = errors.New("config is locked")
+	ErrMissingConfigKey   = errors.New("config key file is missing")
+	ErrInvalidConfigKey   = errors.New("config key file is invalid")
+	ErrInvalidSecret      = errors.New("encrypted config value is invalid")
+	ErrWrongPassword      = errors.New("config password is incorrect")
+	ErrPasswordRequired   = errors.New("config password is required")
+	ErrPasswordTooShort   = errors.New("config password must be at least 8 characters")
+	ErrPasswordAlreadySet = errors.New("config password is already set")
+	ErrPasswordNotSet     = errors.New("config password is not set")
+	ErrConfigLocked       = errors.New("config is locked")
 )
 
 // LockState tells the frontend whether the config needs a password.
 type LockState struct {
 	NeedsUnlock bool
 	NeedsSetup  bool
+	HasPassword bool
 }
 
 func keyFile(configFile string) string {

@@ -70,9 +70,17 @@ const config: AppConfig = {
 
 const appData: Partial<AppData> = {}
 
-export type LockState = { NeedsUnlock: boolean; NeedsSetup: boolean }
+export type LockState = {
+  NeedsUnlock: boolean
+  NeedsSetup: boolean
+  HasPassword: boolean
+}
 
-export const lock = writable({ NeedsUnlock: false, NeedsSetup: false })
+export const lock = writable({
+  NeedsUnlock: false,
+  NeedsSetup: false,
+  HasPassword: false,
+})
 export const lockReady = writable(false)
 export const conf = writable(config, set => {
   GetConfig().then(v => set(v))
