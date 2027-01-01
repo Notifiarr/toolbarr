@@ -41,7 +41,7 @@
   let infoReady = $derived.by(() => {
     if (!info) return false
     if (tab?.pageData) return Array.isArray(info.records)
-    return Array.isArray(info)
+    return Array.isArray(info) || (typeof info == 'object' && info !== null)
   })
 
   // update info when tab or instance changes.

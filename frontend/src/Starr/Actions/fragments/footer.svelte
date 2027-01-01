@@ -21,7 +21,7 @@
     add,
     fixFieldValues,
   } from '../methods'
-  import { DeleteBlockLists } from '/wailsjs/go/starrs/Starrs'
+  import { DeleteBlockLists, DeleteCustomFormats } from '/wailsjs/go/starrs/Starrs'
   import type { Instance } from '/src/libs/config'
   import ConfigModal from './configModal.svelte'
   let {
@@ -96,13 +96,14 @@
     goodMsg = badMsg = ''
     updating = true
 
-    if (tab.id == 'BlockLists') {
+    if (tab.id == 'BlockLists' || tab.id == 'CustomFormats') {
+      const bulkDelete = tab.id == 'BlockLists' ? DeleteBlockLists : DeleteCustomFormats
       const ids = info
         .filter((item: any) => selected[item.id])
         .map((item: any) => item.id)
       const submitted = new Set(ids)
       const requestInstance = instance
-      await DeleteBlockLists(requestInstance, ids).then(
+      await bulkDelete(requestInstance, ids).then(
         (msg: string) => {
           goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: msg } })}</li>`
           for (var idx = info.length - 1; idx >= 0; idx--) {

@@ -1,5 +1,6 @@
 import {
   DeleteBlockList,
+  DeleteCustomFormat,
   DeleteDownloader,
   DeleteExclusion,
   DeleteIndexer,
@@ -150,6 +151,12 @@ export const remove: {
     Readarr: DeleteExclusion,
     Sonarr: DeleteExclusion,
     Whisparr: DeleteExclusion,
+  },
+  CustomFormats: {
+    Lidarr: DeleteCustomFormat,
+    Radarr: DeleteCustomFormat,
+    Sonarr: DeleteCustomFormat,
+    Whisparr: DeleteCustomFormat,
   },
 }
 

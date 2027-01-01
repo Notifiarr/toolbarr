@@ -13,7 +13,6 @@
     Badge,
     Card,
     Col,
-    Collapse,
     FormGroup,
     Input,
     InputGroup,
@@ -39,7 +38,7 @@
     }
   })
 
-  let width = $state(0)
+  let width = $state(window.innerWidth)
   let small = $derived(width < 1200)
   $effect(() => {
     if (small) menuOpen = true
@@ -98,13 +97,13 @@
           <Fa class="toggle" pull="left" icon={menuOpen ? faCaretRight : faCaretLeft} />
         </a>
         <!-- Display the nav links in the side bar when the screen is not small. -->
-        <div class="left">
-          <Collapse horizontal isOpen={menuOpen}>
+        {#if menuOpen}
+          <div class="left">
             <Card color={$conf.Dark ? 'dark' : 'secondary'}>
               <Tabs bind:tab showTitle vertical pills {starrApp} {updating} />
             </Card>
-          </Collapse>
-        </div>
+          </div>
+        {/if}
       {/if}
       <div class="right">
         <!-- Display the selected tool, pass in selected instance. -->

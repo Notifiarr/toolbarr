@@ -67,9 +67,15 @@ export function BlockList(arg1:starrs.AppConfig,arg2:number,arg3:number,arg4:str
 
 export function CustomFilters(arg1:starrs.AppConfig):Promise<any>;
 
+export function CustomFormats(arg1:starrs.AppConfig):Promise<any>;
+
 export function DeleteBlockList(arg1:starrs.AppConfig,arg2:number):Promise<any>;
 
 export function DeleteBlockLists(arg1:starrs.AppConfig,arg2:Array<number>):Promise<any>;
+
+export function DeleteCustomFormat(arg1:starrs.AppConfig,arg2:number):Promise<any>;
+
+export function DeleteCustomFormats(arg1:starrs.AppConfig,arg2:Array<number>):Promise<any>;
 
 export function DeleteDownloader(arg1:starrs.AppConfig,arg2:number):Promise<any>;
 
@@ -95,7 +101,15 @@ export function ExportImportLists(arg1:starrs.AppConfig,arg2:starrs.Selected):Pr
 
 export function ExportIndexer(arg1:starrs.AppConfig,arg2:starrs.Selected):Promise<string>;
 
+export function ExportMediaManagement(arg1:starrs.AppConfig):Promise<string>;
+
+export function ExportNaming(arg1:starrs.AppConfig):Promise<string>;
+
 export function ExportQualityProfiles(arg1:starrs.AppConfig,arg2:starrs.Selected):Promise<string>;
+
+export function GetMediaManagement(arg1:starrs.AppConfig):Promise<any>;
+
+export function GetNaming(arg1:starrs.AppConfig):Promise<any>;
 
 export function ImportDownloadClients(arg1:starrs.AppConfig):Promise<starrs.DataReply>;
 
@@ -106,6 +120,10 @@ export function ImportImportLists(arg1:starrs.AppConfig):Promise<starrs.DataRepl
 export function ImportIndexer(arg1:starrs.AppConfig):Promise<starrs.DataReply>;
 
 export function ImportLists(arg1:starrs.AppConfig):Promise<any>;
+
+export function ImportMediaManagement(arg1:starrs.AppConfig):Promise<starrs.DataReply>;
+
+export function ImportNaming(arg1:starrs.AppConfig):Promise<starrs.DataReply>;
 
 export function ImportQualityProfiles(arg1:starrs.AppConfig):Promise<starrs.DataReply>;
 
@@ -119,7 +137,9 @@ export function QualityProfiles(arg1:starrs.AppConfig):Promise<any>;
 
 export function RootFolders(arg1:starrs.AppConfig):Promise<any>;
 
-export function Tags(arg1:starrs.AppConfig):Promise<{[key: number]: string}>;
+export function SystemStatus(arg1:starrs.AppConfig):Promise<any>;
+
+export function Tags(arg1:starrs.AppConfig):Promise<Record<number, string>>;
 
 export function TestInstance(arg1:starrs.AppConfig):Promise<string>;
 
@@ -157,7 +177,7 @@ export function TestWhisparrImportList(arg1:starrs.AppConfig,arg2:sonarr.ImportL
 
 export function TestWhisparrIndexer(arg1:starrs.AppConfig,arg2:sonarr.IndexerInput):Promise<string>;
 
-export function UpdateInvalidItems(arg1:starrs.AppConfig,arg2:string,arg3:string,arg4:{[key: number]: boolean}):Promise<starrs.RootFolders>;
+export function UpdateInvalidItems(arg1:starrs.AppConfig,arg2:string,arg3:string,arg4:Record<number, boolean>):Promise<starrs.RootFolders>;
 
 export function UpdateLidarrDownloadClient(arg1:starrs.AppConfig,arg2:lidarr.DownloadClientInput,arg3:boolean):Promise<starrs.DataReply>;
 
@@ -168,6 +188,10 @@ export function UpdateLidarrImportList(arg1:starrs.AppConfig,arg2:boolean,arg3:l
 export function UpdateLidarrIndexer(arg1:starrs.AppConfig,arg2:lidarr.IndexerInput,arg3:boolean):Promise<starrs.DataReply>;
 
 export function UpdateLidarrQualityProfile(arg1:starrs.AppConfig,arg2:lidarr.QualityProfile):Promise<starrs.DataReply>;
+
+export function UpdateMediaManagement(arg1:starrs.AppConfig,arg2:any):Promise<starrs.DataReply>;
+
+export function UpdateNaming(arg1:starrs.AppConfig,arg2:any):Promise<starrs.DataReply>;
 
 export function UpdateProwlarrDownloadClient(arg1:starrs.AppConfig,arg2:prowlarr.DownloadClientInput,arg3:boolean):Promise<starrs.DataReply>;
 

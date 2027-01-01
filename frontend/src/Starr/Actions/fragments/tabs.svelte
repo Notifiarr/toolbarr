@@ -8,6 +8,10 @@
   import customFilters from '../CustomFilters.svelte'
   import blockList from '../BlockLists.svelte'
   import qualityProfiles from '../QualityProfiles.svelte'
+  import naming from '../Naming.svelte'
+  import mediaManagement from '../MediaManagement.svelte'
+  import systemStatus from '../SystemStatus.svelte'
+  import customFormats from '../CustomFormats.svelte'
   import {
     AppProfiles,
     Indexers,
@@ -16,6 +20,10 @@
     CustomFilters,
     BlockList,
     QualityProfiles,
+    GetNaming,
+    GetMediaManagement,
+    SystemStatus,
+    CustomFormats,
   } from '/wailsjs/go/starrs/Starrs'
 
   export type Tab = {
@@ -42,18 +50,26 @@
     { pageData: BlockList, id: 'BlockLists', component: blockList },
     { data: QualityProfiles, id: 'QualityProfiles', component: qualityProfiles },
     { data: ImportLists, id: 'ImportLists', component: importLists },
+    { data: GetNaming, id: 'Naming', component: naming },
+    { data: GetMediaManagement, id: 'MediaManagement', component: mediaManagement },
+    { data: SystemStatus, id: 'SystemStatus', component: systemStatus },
+  ])
+
+  const formatTabs = starrTabs.concat([
+    { data: CustomFormats, id: 'CustomFormats', component: customFormats },
   ])
 
   const tabs = {
-    Lidarr: starrTabs,
+    Lidarr: formatTabs,
     Prowlarr: commonTabs.concat([
       { data: AppProfiles, id: 'AppProfiles', component: appProfiles },
       { data: CustomFilters, id: 'CustomFilters', component: customFilters },
+      { data: SystemStatus, id: 'SystemStatus', component: systemStatus },
     ]),
-    Radarr: starrTabs,
+    Radarr: formatTabs,
     Readarr: starrTabs,
-    Sonarr: starrTabs,
-    Whisparr: starrTabs,
+    Sonarr: formatTabs,
+    Whisparr: formatTabs,
   }
 
   // So consumers can find the start page.

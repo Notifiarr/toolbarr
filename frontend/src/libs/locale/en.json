@@ -87,7 +87,10 @@
         "Profiles": "Profiles",
         "Qualities": "Qualities",
         "Readonly": "Read-only",
-        "Retry": "Retry"
+        "Retry": "Retry",
+        "Yes": "Yes",
+        "No": "No",
+        "Export": "Export"
     },
     "customconfig": {
         "CustomConfigPath": "Custom Config Path",
@@ -202,6 +205,15 @@
         "qualityProfileIdTitle": "Quality Profile",
         "metadataProfileIdTitle": "Metadata Profile",
         "BlockLists": "Block Lists",
+        "Naming": "Naming",
+        "MediaManagement": "Media Management",
+        "SystemStatus": "System Status",
+        "CustomFormats": "Custom Formats",
+        "ConfigJSONHelp": "Review the current settings, edit the JSON if needed, then save. Export writes the instance settings to a file. Import loads a file into the editor so you can review it before saving.",
+        "ConfigJSONObject": "The config must be a JSON object.",
+        "IncludeCFWhenRenaming": "Include When Renaming",
+        "Specifications": "Specifications",
+        "DeletingCustomFormats": "Deleting Custom Formats",
         "DBTools": "DB&nbsp;Tools",
         "DBTool": "DB Tool",
         "seriesTypeTitle": "Series Type",
