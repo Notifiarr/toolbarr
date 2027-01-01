@@ -55,6 +55,14 @@ const downloadClient = {
   fields: [],
 }
 
+const media = {
+  id: 1,
+  enableMediaInfo: true,
+  recycleBinCleanupDays: 7,
+  recycleBin: '',
+  downloadPropersAndRepacks: 'preferAndUpgrade',
+}
+
 const naming = {
   id: 1,
   renameMovies: true,
@@ -88,6 +96,8 @@ describe('Actions tool switching', () => {
     DeleteIndexer: vi.fn(),
     GetNaming: vi.fn(),
     UpdateNaming: vi.fn(),
+    GetMediaManagement: vi.fn(),
+    UpdateMediaManagement: vi.fn(),
   }
 
   beforeEach(() => {
@@ -113,6 +123,11 @@ describe('Actions tool switching', () => {
     api.DeleteIndexer.mockReset().mockResolvedValue('deleted')
     api.GetNaming.mockReset().mockResolvedValue(naming)
     api.UpdateNaming.mockReset().mockImplementation(async (_instance, item) => ({
+      Msg: 'saved',
+      Data: item,
+    }))
+    api.GetMediaManagement.mockReset().mockResolvedValue(media)
+    api.UpdateMediaManagement.mockReset().mockImplementation(async (_instance, item) => ({
       Msg: 'saved',
       Data: item,
     }))
@@ -302,6 +317,37 @@ describe('Actions tool switching', () => {
     expect(tabLink('Naming')).toHaveClass('active')
 
     save.resolve({ Msg: 'saved', Data: { ...naming, renameMovies: false } })
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    })
+
+    await fireEvent.click(tabLink('Indexers'))
+    expect(await screen.findByText('Indexer One')).toBeInTheDocument()
+  })
+
+  it('blocks tool switches while Media Management is saving', async () => {
+    const save = deferred<{ Msg: string; Data: typeof media }>()
+    api.UpdateMediaManagement.mockReturnValue(save.promise)
+
+    await renderActions()
+    expect(await screen.findByText('Indexer One')).toBeInTheDocument()
+
+    await fireEvent.click(tabLink('Media Management'))
+    expect(await screen.findByText('Analyze Video Files')).toBeInTheDocument()
+
+    const analyze = screen.getAllByRole('combobox')[0]
+    await fireEvent.change(analyze, { target: { value: 'false' } })
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => {
+      expect(api.UpdateMediaManagement).toHaveBeenCalled()
+    })
+
+    await fireEvent.click(tabLink('Indexers'))
+    expect(screen.getByText('Analyze Video Files')).toBeInTheDocument()
+    expect(screen.queryByText('Indexer One')).not.toBeInTheDocument()
+    expect(tabLink('Media Management')).toHaveClass('active')
+
+    save.resolve({ Msg: 'saved', Data: { ...media, enableMediaInfo: false } })
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     })
