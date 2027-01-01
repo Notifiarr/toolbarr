@@ -82,11 +82,14 @@
     <!-- Instance selector menu. -->
     <FormGroup>
       <InputGroup>
-        <InputGroupText class="setting-name">{$_('words.Instance')}</InputGroupText>
+        <InputGroupText class="setting-name" id="actions-instance">
+          {$_('words.Instance')}
+        </InputGroupText>
         <Input
           invalid={!instance || !instance.URL}
           type="select"
           disabled={mutating}
+          aria-labelledby="actions-instance"
           bind:value={selectedIndex}>
           {#if instances.length}
             {#each instances as i, idx (idx)}
