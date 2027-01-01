@@ -20,6 +20,7 @@
     info = $bindable(),
     instance = $bindable(),
     updating = $bindable(),
+    mutating = $bindable(false),
     footer = true,
     selected = $bindable({}),
     str = $bindable(''),
@@ -97,6 +98,7 @@
     {instance}
     bind:selected
     bind:updating
+    bind:mutating
     bind:info
     bind:form
     bind:str
