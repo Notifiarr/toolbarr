@@ -319,7 +319,7 @@
               href="/"
               onclick={e => {
                 e.preventDefault()
-                openEditor(format)
+                if (!updating) openEditor(format)
               }}>
               {format.name}
             </a>

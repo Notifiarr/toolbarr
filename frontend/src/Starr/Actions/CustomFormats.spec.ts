@@ -141,6 +141,29 @@ describe('CustomFormats', () => {
     )
   })
 
+  it('does not open the editor while an update is running', async () => {
+    renderFormats({ updating: true })
+    await fireEvent.click(screen.getByText('My Format'))
+    expect(screen.queryByRole('combobox', { name: 'Negate' })).not.toBeInTheDocument()
+  })
+
+  it('reloads remaining formats after a failed delete and escapes the error', async () => {
+    api.DeleteCustomFormats.mockRejectedValue('<img src=x onerror=alert(1)>')
+    api.CustomFormats.mockResolvedValue([])
+    renderFormats({ selected: { 1: true } })
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Delete 1 Selected' }))
+
+    await waitFor(() => {
+      expect(api.DeleteCustomFormats).toHaveBeenCalled()
+    })
+    await waitFor(() => {
+      expect(screen.queryByText('My Format')).not.toBeInTheDocument()
+    })
+    expect(screen.getByText(/ERROR: <img src=x onerror=alert\(1\)>/)).toBeInTheDocument()
+    expect(document.querySelector('img')).toBeNull()
+  })
+
   it('reloads the schema when the instance changes', async () => {
     const view = renderFormats()
     await waitFor(() => {
