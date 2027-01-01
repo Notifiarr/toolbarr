@@ -200,12 +200,14 @@ func (s *Starrs) UpdateInvalidItems(
 		return nil, errors.New(s.log.Translate("Unknown table: %s", table))
 	}
 
-	fn := s.updateInvalidBasePath // column.Column == "Path"
+	updateFn := s.updateInvalidBasePath // column.Column == "Path"
 	if column.Column == "RootFolderPath" {
-		fn = s.updateInvalidRootFolders
+		updateFn = s.updateInvalidRootFolders
+	} else if column.Name != `""` {
+		updateFn = s.updateInvalidMediaFiles
 	}
 
-	msg, err := fn(sql, &column, newPath, ids)
+	msg, err := updateFn(sql, &column, newPath, ids)
 	if err != nil {
 		return nil, errors.New(s.log.Translate("Querying Sqlite3 DB: %v", err.Error()))
 	}

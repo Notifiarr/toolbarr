@@ -103,6 +103,232 @@ func TestJoinPathAddsSeparator(t *testing.T) {
 	}
 }
 
+func TestRemapMediaFilePathKeepsAlbumAndFile(t *testing.T) {
+	t.Parallel()
+
+	folders := artistFolderMap([]string{`/data/media/Music/+44 - pop rock+punk band`})
+	got, ok := remapMediaFilePath(
+		`\\NAS\Music\+44\Album\track.mp3`,
+		`//NAS/Music`,
+		`/data/media/Music/`,
+		folders,
+	)
+	if !ok {
+		t.Fatal("expected UNC track path to remap")
+	}
+
+	want := `/data/media/Music/+44 - pop rock+punk band/Album/track.mp3`
+	if got != want {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestMediaOldRootStopsAboveSharedArtistFolder(t *testing.T) {
+	t.Parallel()
+
+	got := mediaOldRoot([]*Entry{
+		{Path: `\\NAS-1701-D\Music\+44\Album\one.mp3`},
+		{Path: `\\NAS-1701-D\Music\+44\Album\two.mp3`},
+	}, artistFolderMap([]string{`/data/media/Music/+44 - band`}))
+	if got != `//NAS-1701-D/Music` {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestArtistFolderMapSkipsAmbiguousNames(t *testing.T) {
+	t.Parallel()
+
+	folders := artistFolderMap([]string{
+		`/data/media/Music/Alice Cooper - 1964`,
+		`/data/media/Music/Alice Cooper - later`,
+	})
+	if _, ok := folders[normalizeFolder("Alice Cooper")]; ok {
+		t.Fatal("expected ambiguous artist folder to stay unmapped")
+	}
+}
+
+func TestMediaOldRootSkipsUnmatchedSingleTrack(t *testing.T) {
+	t.Parallel()
+
+	got := mediaOldRoot([]*Entry{
+		{Path: `/old/Artist/Album/track.mp3`},
+	}, artistFolderMap([]string{`/new/Other Artist`}))
+	if got != "" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestArtistParentRootIgnoresShareFolderNamedLikeArtist(t *testing.T) {
+	t.Parallel()
+
+	folders := artistFolderMap([]string{
+		`/data/media/Music/Music`,
+		`/data/media/Music/ActualArtist`,
+	})
+	got := artistParentRoot(`//NAS/Music/ActualArtist/Album/track.mp3`, folders)
+	if got != `//NAS/Music` {
+		t.Fatalf("got %q", got)
+	}
+
+	got = artistParentRoot(`//NAS/Music/Unknown/Album/track.mp3`, folders)
+	if got != "" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestArtistParentRootKeepsSelfTitledDiscAlbum(t *testing.T) {
+	t.Parallel()
+
+	folders := artistFolderMap([]string{`/data/media/Music/Muse`})
+	got := artistParentRoot(`/old/Muse/Muse/Disc 1/track.mp3`, folders)
+	if got != `/old` {
+		t.Fatalf("got %q", got)
+	}
+
+	got = artistParentRoot(`/old/Muse/Absolution/CD2/track.mp3`, folders)
+	if got != `/old` {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestMediaEntryRootsKeepsTwoSourceShares(t *testing.T) {
+	t.Parallel()
+
+	folders := artistFolderMap([]string{
+		`/data/media/Music/+44 - band`,
+		`/data/media/Music/Muse`,
+	})
+	entries := []*Entry{
+		{Path: `\\NAS1\Music\+44\Album\one.mp3`},
+		{Path: `\\NAS2\Music\Muse\Album\two.mp3`},
+		{Path: `\\NAS1\Music\Unknown\Album\three.mp3`},
+	}
+
+	got := mediaEntryRoots(entries, folders)
+	want := []string{`//NAS1/Music`, `//NAS2/Music`, `//NAS1/Music`}
+	for idx := range want {
+		if got[idx] != want[idx] {
+			t.Fatalf("entry %d: got %q want %q", idx, got[idx], want[idx])
+		}
+	}
+}
+
+func TestRemapMediaFilePathSkipsWhenRootUnknown(t *testing.T) {
+	t.Parallel()
+
+	if _, ok := remapMediaFilePath(`/old/Artist/Album/track.mp3`, "", `/new/`, nil); ok {
+		t.Fatal("expected unmatched path with no root to skip")
+	}
+}
+
+func TestUpdateInvalidMediaFilesRemapsLidarrTracks(t *testing.T) {
+	dbPath := writeLidarrFixture(t)
+	starrs := &Starrs{log: logs.New()}
+	sql, err := starrs.newSQL(&AppConfig{DBPath: dbPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sql.Close()
+
+	if _, err := sql.conn.Exec(`UPDATE Artists SET Path='/media/Music/+44 - band' WHERE Id=1`); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := sql.conn.Exec(`UPDATE TrackFiles SET Path='\\NAS\Music\+44\Album\track.mp3' WHERE Id=1`); err != nil {
+		t.Fatal(err)
+	}
+
+	column := AppTables("Lidarr")["TrackFiles"]
+	msg, err := starrs.updateInvalidMediaFiles(sql, &column, `/media/Music/`, map[int64]bool{1: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if msg == "" {
+		t.Fatal("expected a result message")
+	}
+
+	assertQuery(t, sql.conn, `SELECT Path FROM TrackFiles WHERE Id=1`, `/media/Music/+44 - band/Album/track.mp3`)
+}
+
+func TestUpdateInvalidMediaFilesSkipsUnmatchedTrack(t *testing.T) {
+	dbPath := writeLidarrFixture(t)
+	starrs := &Starrs{log: logs.New()}
+	sql, err := starrs.newSQL(&AppConfig{DBPath: dbPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sql.Close()
+
+	if _, err := sql.conn.Exec(`UPDATE TrackFiles SET Path='/old/Unknown/Album/track.mp3' WHERE Id=1`); err != nil {
+		t.Fatal(err)
+	}
+
+	column := AppTables("Lidarr")["TrackFiles"]
+	if _, err := starrs.updateInvalidMediaFiles(sql, &column, `/media/Music/`, map[int64]bool{1: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	assertQuery(t, sql.conn, `SELECT Path FROM TrackFiles WHERE Id=1`, `/old/Unknown/Album/track.mp3`)
+}
+
+func TestUpdateInvalidMediaFilesUsesUnselectedSiblingRoot(t *testing.T) {
+	dbPath := writeLidarrFixture(t)
+	starrs := &Starrs{log: logs.New()}
+	sql, err := starrs.newSQL(&AppConfig{DBPath: dbPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sql.Close()
+
+	if _, err := sql.conn.Exec(`UPDATE Artists SET Path='/media/Music/+44 - band' WHERE Id=1`); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := sql.conn.Exec(`UPDATE TrackFiles SET Path='\\NAS\Music\+44\Album\one.mp3' WHERE Id=1`); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := sql.conn.Exec(
+		`INSERT INTO TrackFiles (Id, Path, OriginalFilePath) VALUES (2, '\\NAS\Music\Unknown\Album\two.mp3', 'two.mp3')`,
+	); err != nil {
+		t.Fatal(err)
+	}
+
+	column := AppTables("Lidarr")["TrackFiles"]
+	if _, err := starrs.updateInvalidMediaFiles(sql, &column, `/media/Music/`, map[int64]bool{2: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	assertQuery(t, sql.conn, `SELECT Path FROM TrackFiles WHERE Id=1`, `\\NAS\Music\+44\Album\one.mp3`)
+	assertQuery(t, sql.conn, `SELECT Path FROM TrackFiles WHERE Id=2`, `/media/Music/Unknown/Album/two.mp3`)
+}
+
+func TestUpdateInvalidMediaFilesKeepsSelfTitledDiscAlbum(t *testing.T) {
+	dbPath := writeLidarrFixture(t)
+	starrs := &Starrs{log: logs.New()}
+	sql, err := starrs.newSQL(&AppConfig{DBPath: dbPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sql.Close()
+
+	if _, err := sql.conn.Exec(`UPDATE Artists SET Path='/media/Music/Muse' WHERE Id=1`); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := sql.conn.Exec(`UPDATE TrackFiles SET Path='/old/Muse/Muse/Disc 1/track.mp3' WHERE Id=1`); err != nil {
+		t.Fatal(err)
+	}
+
+	column := AppTables("Lidarr")["TrackFiles"]
+	if _, err := starrs.updateInvalidMediaFiles(sql, &column, `/media/Music/`, map[int64]bool{1: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	assertQuery(t, sql.conn, `SELECT Path FROM TrackFiles WHERE Id=1`, `/media/Music/Muse/Muse/Disc 1/track.mp3`)
+}
+
 func TestUpdateRootFolderRewritesLidarrPaths(t *testing.T) {
 	dbPath := writeLidarrFixture(t)
 	starrs := &Starrs{log: logs.New()}

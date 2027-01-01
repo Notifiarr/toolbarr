@@ -336,6 +336,7 @@
         "InvalidPaths": "Invalid Paths",
         "Invalidpathsintable": "Invalid paths in table {table}",
         "unsupportedColumn": "This column cannot be remediated by this tool at this time.",
+        "mediaFileRemapHelp": "Selected files keep their album and file names. The old folder prefix is replaced with the new root, and an artist or author folder is updated when it uniquely matches the current library folder.",
         "SaveSelected": "Save Selected",
         "SelectAll": "Select All",
         "SelectNone": "Select None",
