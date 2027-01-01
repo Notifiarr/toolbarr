@@ -122,20 +122,28 @@ export function BlockList(arg1, arg2, arg3, arg4, arg5) {
   return window['go']['starrs']['Starrs']['BlockList'](arg1, arg2, arg3, arg4, arg5);
 }
 
-export function CustomFormatSchema(arg1) {
-  return window['go']['starrs']['Starrs']['CustomFormatSchema'](arg1);
-}
-
 export function CleanupHistory(arg1, arg2) {
   return window['go']['starrs']['Starrs']['CleanupHistory'](arg1, arg2);
+}
+
+export function CountHistoryCleanup(arg1, arg2) {
+  return window['go']['starrs']['Starrs']['CountHistoryCleanup'](arg1, arg2);
+}
+
+export function CustomFilters(arg1) {
+  return window['go']['starrs']['Starrs']['CustomFilters'](arg1);
+}
+
+export function CustomFormatSchema(arg1) {
+  return window['go']['starrs']['Starrs']['CustomFormatSchema'](arg1);
 }
 
 export function CustomFormats(arg1) {
   return window['go']['starrs']['Starrs']['CustomFormats'](arg1);
 }
 
-export function CustomFilters(arg1) {
-  return window['go']['starrs']['Starrs']['CustomFilters'](arg1);
+export function DatabaseHistory(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['starrs']['Starrs']['DatabaseHistory'](arg1, arg2, arg3, arg4, arg5);
 }
 
 export function DeleteBlockList(arg1, arg2) {
@@ -154,20 +162,16 @@ export function DeleteCustomFormats(arg1, arg2) {
   return window['go']['starrs']['Starrs']['DeleteCustomFormats'](arg1, arg2);
 }
 
-export function DatabaseHistory(arg1, arg2, arg3, arg4, arg5) {
-  return window['go']['starrs']['Starrs']['DatabaseHistory'](arg1, arg2, arg3, arg4, arg5);
-}
-
-export function DeleteHistory(arg1, arg2) {
-  return window['go']['starrs']['Starrs']['DeleteHistory'](arg1, arg2);
-}
-
 export function DeleteDownloader(arg1, arg2) {
   return window['go']['starrs']['Starrs']['DeleteDownloader'](arg1, arg2);
 }
 
 export function DeleteExclusion(arg1, arg2) {
   return window['go']['starrs']['Starrs']['DeleteExclusion'](arg1, arg2);
+}
+
+export function DeleteHistory(arg1, arg2) {
+  return window['go']['starrs']['Starrs']['DeleteHistory'](arg1, arg2);
 }
 
 export function DeleteImportList(arg1, arg2) {

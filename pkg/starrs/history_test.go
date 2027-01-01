@@ -62,6 +62,15 @@ func TestHistoryCleanup(t *testing.T) {
 	starrs := &Starrs{ctx: t.Context(), log: logs.New()}
 	config := &AppConfig{App: "Radarr", Name: "Radarr", DBPath: path}
 
+	count, err := starrs.CountHistoryCleanup(config, HistoryCleanup{Mode: historyIgnored})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if count != 1 {
+		t.Fatalf("ignored cleanup count %d, want 1", count)
+	}
+
 	if _, err = starrs.CleanupHistory(config, HistoryCleanup{Mode: historyIgnored}); err != nil {
 		t.Fatal(err)
 	}

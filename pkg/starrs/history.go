@@ -199,6 +199,20 @@ func (s *Starrs) DeleteHistory(config *AppConfig, ids []int64) (any, error) {
 	return s.log.Translate("Deleted %d %s history items.", deleted, config.Name), nil
 }
 
+func (s *Starrs) CountHistoryCleanup(config *AppConfig, cleanup HistoryCleanup) (int64, error) {
+	s.log.Tracef("Call:CountHistoryCleanup(%s, %s, %s)", config.App, config.Name, cleanup.Mode)
+
+	count, err := s.countHistoryCleanup(config, cleanup)
+	if err != nil {
+		msg := s.log.Translate("Counting %s history cleanup: %v", config.Name, err)
+		s.log.Wails.Error(msg)
+
+		return 0, errors.New(msg)
+	}
+
+	return count, nil
+}
+
 func (s *Starrs) CleanupHistory(config *AppConfig, cleanup HistoryCleanup) (any, error) {
 	s.log.Tracef("Call:CleanupHistory(%s, %s, %s)", config.App, config.Name, cleanup.Mode)
 
@@ -241,6 +255,14 @@ func (s *Starrs) deleteHistoryIDs(config *AppConfig, ids []int64) (int64, error)
 }
 
 func (s *Starrs) cleanupHistory(config *AppConfig, cleanup HistoryCleanup) (int64, error) {
+	return s.runHistoryCleanup(config, cleanup, false)
+}
+
+func (s *Starrs) countHistoryCleanup(config *AppConfig, cleanup HistoryCleanup) (int64, error) {
+	return s.runHistoryCleanup(config, cleanup, true)
+}
+
+func (s *Starrs) runHistoryCleanup(config *AppConfig, cleanup HistoryCleanup, countOnly bool) (int64, error) {
 	sqlDB, err := s.newSQL(config)
 	if err != nil {
 		return 0, err
@@ -249,22 +271,22 @@ func (s *Starrs) cleanupHistory(config *AppConfig, cleanup HistoryCleanup) (int6
 
 	switch cleanup.Mode {
 	case historyIgnored:
-		return cleanupIgnoredHistory(sqlDB, config.App)
+		return runIgnoredHistory(sqlDB, config.App, countOnly)
 	case historyOlderThan:
-		return cleanupOlderHistory(sqlDB, config.App, cleanup)
+		return runOlderHistory(sqlDB, config.App, cleanup, countOnly)
 	case historyKeepLatest:
 		query, err := historyKeepLatestQuery(config.App)
 		if err != nil {
 			return 0, err
 		}
 
-		return execHistoryDelete(sqlDB, query)
+		return execHistoryChange(sqlDB, query, countOnly)
 	default:
 		return 0, fmt.Errorf("unknown history cleanup mode: %s", cleanup.Mode)
 	}
 }
 
-func cleanupIgnoredHistory(sqlDB *sqlConn, app string) (int64, error) {
+func runIgnoredHistory(sqlDB *sqlConn, app string, countOnly bool) (int64, error) {
 	eventType, err := historyIgnoredEvent(app)
 	if err != nil {
 		return 0, err
@@ -274,17 +296,22 @@ func cleanupIgnoredHistory(sqlDB *sqlConn, app string) (int64, error) {
 		return 0, nil
 	}
 
-	return execHistoryDelete(sqlDB, "DELETE FROM History WHERE EventType=?", eventType)
+	return execHistoryChange(sqlDB, "DELETE FROM History WHERE EventType=?", countOnly, eventType)
 }
 
-func cleanupOlderHistory(sqlDB *sqlConn, app string, cleanup HistoryCleanup) (int64, error) {
+func runOlderHistory(sqlDB *sqlConn, app string, cleanup HistoryCleanup, countOnly bool) (int64, error) {
 	if cleanup.Days < 1 {
 		return 0, errors.New("days must be at least 1")
 	}
 
 	cutoff := time.Now().AddDate(0, 0, -cleanup.Days).UTC().Format(time.RFC3339)
 	if !cleanup.KeepOnDisk {
-		return execHistoryDelete(sqlDB, "DELETE FROM History WHERE datetime(Date)<datetime(?)", cutoff)
+		return execHistoryChange(
+			sqlDB,
+			"DELETE FROM History WHERE datetime(Date)<datetime(?)",
+			countOnly,
+			cutoff,
+		)
 	}
 
 	query, err := historyOlderThanKeepDiskQuery(app)
@@ -292,10 +319,21 @@ func cleanupOlderHistory(sqlDB *sqlConn, app string, cleanup HistoryCleanup) (in
 		return 0, err
 	}
 
-	return execHistoryDelete(sqlDB, query, cutoff)
+	return execHistoryChange(sqlDB, query, countOnly, cutoff)
 }
 
-func execHistoryDelete(sqlDB *sqlConn, query string, args ...any) (int64, error) {
+func execHistoryChange(sqlDB *sqlConn, query string, countOnly bool, args ...any) (int64, error) {
+	if countOnly {
+		query = strings.Replace(query, "DELETE FROM History", "SELECT COUNT(*) FROM History", 1)
+
+		var count int64
+		if err := sqlDB.conn.Get(&count, query, args...); err != nil {
+			return 0, fmt.Errorf("counting history rows: %w", err)
+		}
+
+		return count, nil
+	}
+
 	result, err := sqlDB.conn.Exec(query, args...)
 	if err != nil {
 		return 0, fmt.Errorf("deleting history rows: %w", err)

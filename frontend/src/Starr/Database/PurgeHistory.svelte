@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     Button,
+    ButtonGroup,
     Card,
     CardBody,
     CardFooter,
@@ -20,9 +21,13 @@
   import SelectAll from '../Actions/fragments/selectAllHeader.svelte'
   import SelectRow from '../Actions/fragments/selectAllRow.svelte'
   import Fa from 'svelte-fa'
-  import { historyEventIcon } from '../historyEvents'
+  import { faCircleInfo } from '@fortawesome/free-solid-svg-icons'
+  import { slide } from 'svelte/transition'
+  import { historyEventColor, historyEventIcon, historyEventKey } from '../historyEvents'
+  import { Ask } from '/wailsjs/go/app/App'
   import {
     CleanupHistory,
+    CountHistoryCleanup,
     DatabaseHistory,
     DeleteHistory,
   } from '/wailsjs/go/starrs/Starrs'
@@ -37,7 +42,8 @@
   let pages = $state(1)
   let pageSize = $state(25)
   let days = $state(30)
-  let keepOnDisk = $state(true)
+  let keepOnDisk = $state('yes')
+  let help = $state('')
   let all = $state(false)
   let selected: { [key: string]: boolean } = $state({})
   let selectedCount = $derived(count(selected))
@@ -77,8 +83,23 @@
   })
 
   async function cleanup(mode: string) {
+    const cleanupReq = { mode, days: Number(days), keepOnDisk: keepOnDisk == 'yes' }
+    let count = 0
+    try {
+      count = await CountHistoryCleanup(instance, cleanupReq)
+    } catch (err) {
+      toast('error', String(err))
+      return
+    }
+
+    const ok = await Ask(
+      $_('instances.PurgeHistory'),
+      $_('instances.HistoryConfirmCleanup', { values: { count } }),
+    )
+    if (!ok) return
+
     updating = true
-    await CleanupHistory(instance, { mode, days: Number(days), keepOnDisk }).then(
+    await CleanupHistory(instance, cleanupReq).then(
       (msg: string) => {
         toast('success', msg)
         loadInfo()
@@ -95,6 +116,12 @@
       .filter((item: any) => selected[item.id])
       .map((item: any) => item.id)
     if (!ids.length) return
+
+    const ok = await Ask(
+      $_('instances.PurgeHistory'),
+      $_('instances.HistoryConfirmDelete', { values: { count: ids.length } }),
+    )
+    if (!ok) return
 
     updating = true
     await DeleteHistory(instance, ids).then(
@@ -113,6 +140,10 @@
     const parsed = Date.parse(value)
     if (Number.isNaN(parsed)) return value
     return new Date(parsed).toLocaleString()
+  }
+
+  function toggleHelp(name: string) {
+    help = help == name ? '' : name
   }
 </script>
 
@@ -133,20 +164,40 @@
       {:else if info}
         <div class="mb-2">
           {#if !isProwlarr}
-            <Button
-              size="sm"
-              color="warning"
-              disabled={updating}
-              onclick={() => cleanup('keepLatest')}>
-              {$_('instances.HistoryKeepLatest')}
-            </Button>
-            <Button
-              size="sm"
-              color="warning"
-              disabled={updating}
-              onclick={() => cleanup('ignored')}>
-              {$_('instances.HistoryPurgeIgnored')}
-            </Button>
+            <ButtonGroup class="me-1">
+              <Button
+                size="sm"
+                color="warning"
+                disabled={updating}
+                onclick={() => cleanup('keepLatest')}>
+                {$_('instances.HistoryKeepLatest')}
+              </Button>
+              <Button
+                size="sm"
+                color="secondary"
+                outline
+                aria-expanded={help == 'keepLatest'}
+                onclick={() => toggleHelp('keepLatest')}>
+                <Fa icon={faCircleInfo} />
+              </Button>
+            </ButtonGroup>
+            <ButtonGroup class="me-1">
+              <Button
+                size="sm"
+                color="warning"
+                disabled={updating}
+                onclick={() => cleanup('ignored')}>
+                {$_('instances.HistoryPurgeIgnored')}
+              </Button>
+              <Button
+                size="sm"
+                color="secondary"
+                outline
+                aria-expanded={help == 'ignored'}
+                onclick={() => toggleHelp('ignored')}>
+                <Fa icon={faCircleInfo} />
+              </Button>
+            </ButtonGroup>
           {/if}
           <InputGroup class="d-inline-flex w-auto ms-1">
             <InputGroupText>{$_('instances.HistoryOlderThan')}</InputGroupText>
@@ -159,21 +210,37 @@
             </Button>
           </InputGroup>
           {#if !isProwlarr}
-            <label class="ms-2">
-              <Input type="checkbox" bind:checked={keepOnDisk} disabled={updating} />
-              {$_('instances.HistoryKeepOnDisk')}
-            </label>
+            <InputGroup class="d-inline-flex w-auto ms-1">
+              <InputGroupText>{$_('instances.HistoryKeepOnDisk')}</InputGroupText>
+              <Input type="select" bind:value={keepOnDisk} disabled={updating}>
+                <option value="yes">{$_('words.Yes')}</option>
+                <option value="no">{$_('words.No')}</option>
+              </Input>
+            </InputGroup>
           {/if}
         </div>
+        {#if help == 'keepLatest'}
+          <div transition:slide>
+            <Card body class="mb-2" color="warning" outline>
+              {$_('instances.HistoryKeepLatestHelp')}
+            </Card>
+          </div>
+        {:else if help == 'ignored'}
+          <div transition:slide>
+            <Card body class="mb-2" color="warning" outline>
+              {$_('instances.HistoryPurgeIgnoredHelp')}
+            </Card>
+          </div>
+        {/if}
 
         <Table striped responsive size="sm">
           <thead>
             <tr>
               <SelectAll bind:all bind:selected bind:updating showID={false} />
-              <th>{$_('words.Date')}</th>
-              <th>{$_('words.Type')}</th>
+              <th class="nowrap"></th>
+              <th class="nowrap">{$_('words.Date')}</th>
               <th>{$_('configvalues.SourceTitle')}</th>
-              <th class="d-none d-md-table-cell">{$_('words.Indexer')}</th>
+              <th class="d-none d-md-table-cell nowrap">{$_('words.Indexer')}</th>
             </tr>
           </thead>
           <tbody>
@@ -185,16 +252,22 @@
                   id={list.id}
                   item={list}
                   showID={false}>
-                  <td id={'purge-date-' + list.id}>
+                  <td class="nowrap" id={'purge-type-' + list.id}>
+                    <Fa
+                      class={historyEventColor(list.eventType)}
+                      icon={historyEventIcon(list.eventType)} />
+                    <Tooltip target={'purge-type-' + list.id}>
+                      {historyEventKey(list.eventType)
+                        ? $_(historyEventKey(list.eventType))
+                        : list.eventType}
+                    </Tooltip>
+                  </td>
+                  <td class="nowrap" id={'purge-date-' + list.id}>
                     {showDate(list.date)}
                     <Tooltip target={'purge-date-' + list.id}>ID {list.id}</Tooltip>
                   </td>
-                  <td id={'purge-type-' + list.id}>
-                    <Fa icon={historyEventIcon(list.eventType)} />
-                    <Tooltip target={'purge-type-' + list.id}>{list.eventType}</Tooltip>
-                  </td>
                   <td>{list.sourceTitle}</td>
-                  <td class="d-none d-md-table-cell">{list.indexer}</td>
+                  <td class="d-none d-md-table-cell nowrap">{list.indexer}</td>
                 </SelectRow>
               {/if}
             {/each}
@@ -237,3 +310,10 @@
     <CardFooter><code>{instance.DBPath}</code></CardFooter>
   {/if}
 </Card>
+
+<style>
+  .nowrap {
+    white-space: nowrap;
+    width: max-content;
+  }
+</style>

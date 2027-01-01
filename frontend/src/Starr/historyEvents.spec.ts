@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { historyEventIcon } from './historyEvents'
+import { historyEventColor, historyEventIcon, historyEventKey } from './historyEvents'
 import {
   faBan,
   faCircleQuestion,
@@ -21,5 +21,22 @@ describe('history event icons', () => {
   it('falls back to a question icon for unknown events', () => {
     expect(historyEventIcon('somethingNew')).toBe(faCircleQuestion)
     expect(historyEventIcon(undefined)).toBe(faCircleQuestion)
+  })
+
+  it('colors grabbed, failed, and imported events', () => {
+    expect(historyEventColor('grabbed')).toBe('text-warning')
+    expect(historyEventColor('downloadFailed')).toBe('text-danger')
+    expect(historyEventColor('movieFileDeleted')).toBe('text-danger')
+    expect(historyEventColor('downloadFolderImported')).toBe('text-success')
+    expect(historyEventColor('trackFileImported')).toBe('text-success')
+    expect(historyEventColor('downloadIgnored')).toBe('')
+  })
+
+  it('maps known event types to translation keys', () => {
+    expect(historyEventKey('grabbed')).toBe('instances.historyEvent.grabbed')
+    expect(historyEventKey('downloadFolderImported')).toBe(
+      'instances.historyEvent.downloadFolderImported',
+    )
+    expect(historyEventKey('somethingNew')).toBe('')
   })
 })

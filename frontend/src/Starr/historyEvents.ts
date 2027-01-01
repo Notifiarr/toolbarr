@@ -48,3 +48,23 @@ export function historyEventIcon(eventType: string | undefined): typeof faDownlo
   if (!eventType) return faCircleQuestion
   return icons[eventType] ?? faCircleQuestion
 }
+
+export function historyEventKey(eventType: string | undefined): string {
+  if (!eventType) return 'instances.historyEvent.unknown'
+  if (eventType in icons) return 'instances.historyEvent.' + eventType
+  return ''
+}
+
+export function historyEventColor(eventType: string | undefined): string {
+  if (!eventType) return ''
+  if (eventType == 'grabbed' || eventType == 'releaseGrabbed') return 'text-warning'
+  if (eventType == 'downloadFailed' || eventType.endsWith('Deleted')) return 'text-danger'
+  if (
+    eventType.endsWith('Imported') ||
+    eventType == 'downloadImported' ||
+    eventType == 'downloadFolderImported'
+  ) {
+    return 'text-success'
+  }
+  return ''
+}
