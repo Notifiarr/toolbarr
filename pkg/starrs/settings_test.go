@@ -97,6 +97,18 @@ func TestGetMediaManagement(t *testing.T) {
 	}
 }
 
+func TestStructMapKeepsFalseMediaManagementFields(t *testing.T) {
+	got := structMap(&radarr.MediaManagement{
+		ID:              1,
+		EnableMediaInfo: false,
+		RecycleBin:      "",
+		ChownGroup:      "",
+	})
+
+	if _, ok := got["enableMediaInfo"]; !ok {
+		t.Fatal("expected enableMediaInfo to be present even when false")
+	}
+}
 
 func TestSettingsRejectProwlarrNaming(t *testing.T) {
 	starrs := &Starrs{ctx: context.Background(), log: logs.New()}
