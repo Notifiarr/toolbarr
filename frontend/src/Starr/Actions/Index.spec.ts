@@ -220,7 +220,7 @@ describe('Actions tool switching', () => {
     expect(screen.queryByText('Client One')).not.toBeInTheDocument()
     expect(tabLink('Indexers')).toHaveClass('active')
 
-    expect(screen.getByRole('combobox')).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: 'Instance' })).toBeDisabled()
 
     save.resolve({ Msg: 'saved', Data: { ...indexer, enableRss: false } })
     await waitFor(() => {
@@ -229,7 +229,7 @@ describe('Actions tool switching', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Import File' })).toBeInTheDocument()
     })
-    expect(screen.getByRole('combobox')).toBeEnabled()
+    expect(screen.getByRole('combobox', { name: 'Instance' })).toBeEnabled()
 
     await fireEvent.click(tabLink('Download Clients'))
     expect(await screen.findByText('Client One')).toBeInTheDocument()
@@ -316,14 +316,14 @@ describe('Actions tool switching', () => {
     await fireEvent.click(tabLink('Naming'))
     expect(await screen.findByText('Rename Movies')).toBeInTheDocument()
 
-    const rename = screen.getAllByRole('combobox')[1]
+    const rename = screen.getByRole('combobox', { name: 'Rename Movies' })
     await fireEvent.change(rename, { target: { value: 'false' } })
     await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => {
       expect(api.UpdateNaming).toHaveBeenCalled()
     })
 
-    expect(screen.getAllByRole('combobox')[0]).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: 'Instance' })).toBeDisabled()
     await fireEvent.click(tabLink('Indexers'))
     expect(screen.getByText('Rename Movies')).toBeInTheDocument()
     expect(screen.queryByText('Indexer One')).not.toBeInTheDocument()
@@ -333,7 +333,7 @@ describe('Actions tool switching', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     })
-    expect(screen.getAllByRole('combobox')[0]).toBeEnabled()
+    expect(screen.getByRole('combobox', { name: 'Instance' })).toBeEnabled()
 
     await fireEvent.click(tabLink('Indexers'))
     expect(await screen.findByText('Indexer One')).toBeInTheDocument()
@@ -349,14 +349,14 @@ describe('Actions tool switching', () => {
     await fireEvent.click(tabLink('Media Management'))
     expect(await screen.findByText('Analyze Video Files')).toBeInTheDocument()
 
-    const analyze = screen.getAllByRole('combobox')[1]
+    const analyze = screen.getByRole('combobox', { name: 'Analyze Video Files' })
     await fireEvent.change(analyze, { target: { value: 'false' } })
     await fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() => {
       expect(api.UpdateMediaManagement).toHaveBeenCalled()
     })
 
-    expect(screen.getAllByRole('combobox')[0]).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: 'Instance' })).toBeDisabled()
     await fireEvent.click(tabLink('Indexers'))
     expect(screen.getByText('Analyze Video Files')).toBeInTheDocument()
     expect(screen.queryByText('Indexer One')).not.toBeInTheDocument()
@@ -396,7 +396,7 @@ describe('Actions tool switching', () => {
     api.Indexers.mockReturnValue(indexers.promise)
 
     await renderActions()
-    expect(screen.getByRole('combobox')).toBeEnabled()
+    expect(screen.getByRole('combobox', { name: 'Instance' })).toBeEnabled()
 
     indexers.resolve([indexer])
     expect(await screen.findByText('Indexer One')).toBeInTheDocument()
@@ -415,7 +415,7 @@ describe('Actions tool switching', () => {
     })
 
     expect(screen.getAllByDisplayValue('{Movie Title}')).toHaveLength(2)
-    expect(screen.getAllByRole('combobox')[1]).toHaveValue('false')
+    expect(screen.getByRole('combobox', { name: 'Rename Movies' })).toHaveValue('false')
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
   })
 })

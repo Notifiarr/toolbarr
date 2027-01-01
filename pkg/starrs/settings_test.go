@@ -135,6 +135,34 @@ func TestGetMediaManagement(t *testing.T) {
 	}
 }
 
+func TestUpdateMediaManagement(t *testing.T) {
+	starrs, config := radarrTestStarrs(t)
+
+	updated, err := starrs.UpdateMediaManagement(config, map[string]any{
+		"enableMediaInfo":       true,
+		"recycleBinCleanupDays": 14,
+		"recycleBin":            "",
+		"chownGroup":            "",
+		"id":                    1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	saved, ok := updated.Data.(map[string]any)
+	if !ok {
+		t.Fatalf("updated media type %T", updated.Data)
+	}
+
+	if saved["enableMediaInfo"] != true {
+		t.Fatal("expected enableMediaInfo to stay true")
+	}
+
+	if saved["recycleBinCleanupDays"] != int64(14) {
+		t.Fatalf("recycle days %v", saved["recycleBinCleanupDays"])
+	}
+}
+
 func TestStructMapKeepsFalseMediaManagementFields(t *testing.T) {
 	got := structMap(&radarr.MediaManagement{
 		ID:              1,
@@ -212,6 +240,9 @@ func radarrSettingsHandler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, string(body))
 	case r.Method == http.MethodGet && r.URL.Path == "/api/v3/config/mediaManagement":
 		writeJSON(w, `{"id":1,"recycleBinCleanupDays":7,"recycleBin":"","chownGroup":"","enableMediaInfo":false}`)
+	case r.Method == http.MethodPut && r.URL.Path == "/api/v3/config/mediaManagement":
+		body, _ := io.ReadAll(r.Body)
+		writeJSON(w, string(body))
 	case r.Method == http.MethodGet && r.URL.Path == "/api/v3/system/status":
 		writeJSON(w, `{"appName":"Radarr","instanceName":"Radarr","version":"5.0.0","osName":"linux"}`)
 	default:
