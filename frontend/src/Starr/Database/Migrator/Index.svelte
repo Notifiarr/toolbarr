@@ -57,7 +57,7 @@
         </Card>
       {:else if info}
         <!-- We have all the pieces we need. Load the form component. -->
-        <Form {instance} {info} />
+        <Form {instance} bind:info />
       {:else if loadError}
         <Card body color="danger">
           <T id="instances.LoadFailed" {starrApp} />
