@@ -28,6 +28,7 @@
     instance = $bindable(),
     tab = $bindable(),
     updating = $bindable(),
+    mutating = $bindable(false),
   } = $props()
 
   const initial = coerceConfig(cloneConfig(info), cloneConfig(info))
@@ -69,8 +70,13 @@
     return coerceConfig(form, cloneConfig(info))
   }
 
+  function setBusy(busy: boolean) {
+    updating = busy
+    mutating = busy
+  }
+
   async function save() {
-    updating = true
+    setBusy(true)
     goodMsg = badMsg = ''
     await UpdateNaming(instance, payload()).then(
       (resp: any) => {
@@ -83,11 +89,11 @@
         toast('error', err)
       },
     )
-    updating = false
+    setBusy(false)
   }
 
   async function exportConfig() {
-    updating = true
+    setBusy(true)
     goodMsg = badMsg = ''
     await ExportNaming(instance).then(
       (msg: string) => {
@@ -101,11 +107,11 @@
         toast('error', err)
       },
     )
-    updating = false
+    setBusy(false)
   }
 
   async function importConfig() {
-    updating = true
+    setBusy(true)
     goodMsg = badMsg = ''
     await ImportNaming(instance).then(
       (resp: any) => {
@@ -123,7 +129,7 @@
         toast('error', err)
       },
     )
-    updating = false
+    setBusy(false)
   }
 </script>
 
