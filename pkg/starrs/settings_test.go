@@ -195,6 +195,24 @@ func TestSystemStatus(t *testing.T) {
 	}
 }
 
+func TestProwlarrSystemStatus(t *testing.T) {
+	starrs, config := appTestStarrs(t, "Prowlarr", prowlarrStatusHandler)
+
+	status, err := starrs.SystemStatus(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	encoded, err := json.Marshal(status)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(string(encoded), `"appName":"Prowlarr"`) {
+		t.Fatalf("status %s", encoded)
+	}
+}
+
 func TestCustomFormatsDelete(t *testing.T) {
 	deleted := []string{}
 	server := httptest.NewServer(customFormatHandler(&deleted))
@@ -485,6 +503,15 @@ func lidarrSettingsHandler(w http.ResponseWriter, r *http.Request) {
 func radarrStatusHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet && r.URL.Path == "/api/v3/system/status" {
 		writeJSON(w, `{"appName":"Radarr","instanceName":"Radarr","version":"5.0.0","osName":"linux"}`)
+		return
+	}
+
+	http.NotFound(w, r)
+}
+
+func prowlarrStatusHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet && r.URL.Path == "/api/v1/system/status" {
+		writeJSON(w, `{"appName":"Prowlarr","instanceName":"Prowlarr","version":"1.0.0","osName":"linux"}`)
 		return
 	}
 
