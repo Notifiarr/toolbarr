@@ -34,11 +34,24 @@
     msgTable = '',
   } = $props()
 
-  let tables = $derived(Object.keys(info?.Invalid ?? {}))
+  let seen: string[] = $state([])
   let selected: { [table: string]: { [id: string]: boolean } } = $state({})
   let page: { [table: string]: number } = $state({})
   let pageSize: { [table: string]: number } = $state({})
   let newPath: { [table: string]: string } = $state({})
+  let tables = $derived(seen)
+
+  function rememberTables() {
+    const next = [...seen]
+    let changed = false
+    for (const table of Object.keys(info?.Invalid ?? {})) {
+      if (!next.includes(table)) {
+        next.push(table)
+        changed = true
+      }
+    }
+    if (changed) seen = next
+  }
 
   function resetTables() {
     const nextSelected: { [table: string]: { [id: string]: boolean } } = {}
@@ -46,15 +59,15 @@
     const nextSize: { [table: string]: number } = {}
     const nextPath: { [table: string]: string } = {}
     const roots = info.RootFolders ?? []
-    for (const table of tables) {
+    for (const table of seen) {
       nextSelected[table] = {}
-      for (const item of info.Invalid[table] ?? []) {
+      for (const item of info.Invalid?.[table] ?? []) {
         nextSelected[table][item.ID] = selected[table]?.[item.ID] ?? false
       }
       nextSize[table] = pageSize[table] ?? 25
       const maxPage = Math.max(
         1,
-        Math.ceil((info.Invalid[table] ?? []).length / nextSize[table]),
+        Math.ceil((info.Invalid?.[table] ?? []).length / nextSize[table]),
       )
       nextPage[table] = Math.min(page[table] ?? 1, maxPage)
       nextPath[table] = roots.includes(newPath[table]) ? newPath[table] : roots[0] || ''
@@ -65,13 +78,17 @@
     newPath = nextPath
   }
 
-  resetTables()
+  function syncTables() {
+    rememberTables()
+    resetTables()
+  }
 
-  $effect(() => {
-    tables
+  syncTables()
+
+  $effect.pre(() => {
     info?.Invalid
     info?.RootFolders
-    untrack(() => resetTables())
+    untrack(() => syncTables())
   })
 
   function items(table: string) {
@@ -307,6 +324,8 @@
       {/each}
     </Accordion>
   </div>
+{:else if msg}
+  <Alert fade isOpen color={msgType}>{msg}</Alert>
 {/if}
 
 <style>

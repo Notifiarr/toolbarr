@@ -193,10 +193,6 @@
   msgTable={invalidMsgTable}
   onsave={updateInvalid} />
 
-{#if invalidMsg && !info?.Invalid?.[invalidMsgTable]}
-  <Alert fade isOpen color={invalidMsgType}>{invalidMsg}</Alert>
-{/if}
-
 <!-- Main page card that shows all the counters and action buttons. -->
 <Card body outline color="primary">
   <p>
