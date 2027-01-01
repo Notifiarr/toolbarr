@@ -9,6 +9,8 @@
   import Footer from './fragments/footer.svelte'
   import { QualityProfiles, MetadataProfiles } from '/wailsjs/go/starrs/Starrs'
   import BlockList from './blockListsRow.svelte'
+  import Columns from './fragments/columns.svelte'
+  import { columnShown, type ColumnOption } from './columns'
   let {
     info = $bindable(),
     instance = $bindable(),
@@ -69,7 +71,18 @@
     sortKey = e.target.id
     onupdate?.(true)
   }
+
+  let columnOptions: ColumnOption[] = $derived([
+    { id: 'title', label: cv, locked: true },
+    { id: 'sourceTitle', label: $_('configvalues.SourceTitle') },
+    { id: 'indexer', label: $_('words.Indexer') },
+    { id: 'quality', label: $_('words.Quality') },
+    { id: 'date', label: $_('words.Date') },
+  ])
+  let visible: Record<string, boolean> = $state({})
 </script>
+
+<Columns tab="BlockLists" options={columnOptions} bind:visible />
 
 <Table striped responsive size="sm">
   <thead>
@@ -85,43 +98,51 @@
       </th>
 
       <!-- All Apps -->
-      <th class="d-none d-md-table-cell">
-        <span
-          class="link"
-          id="sourceTitle"
-          onkeyup={sort}
-          onclick={sort}
-          role="link"
-          tabindex="-2">
-          {$_('configvalues.SourceTitle')}
-        </span>
-        <Icon name={sortKey == 'sourceTitle' ? caret : ''} />
-      </th>
-      <th class="d-none d-md-table-cell">
-        <span
-          class="link"
-          id="indexer"
-          onkeyup={sort}
-          onclick={sort}
-          role="link"
-          tabindex="-4">
-          {$_('words.Indexer')}
-        </span>
-        <Icon name={sortKey == 'indexer' ? caret : ''} />
-      </th>
-      <th>{$_('words.Quality')}</th>
-      <th>
-        <span
-          class="link"
-          id="date"
-          onkeyup={sort}
-          onclick={sort}
-          role="link"
-          tabindex="-3">
-          {$_('words.Date')}
-        </span>
-        <Icon name={sortKey == 'date' ? caret : ''} />
-      </th>
+      {#if columnShown(visible, 'sourceTitle')}
+        <th class="d-none d-md-table-cell">
+          <span
+            class="link"
+            id="sourceTitle"
+            onkeyup={sort}
+            onclick={sort}
+            role="link"
+            tabindex="-2">
+            {$_('configvalues.SourceTitle')}
+          </span>
+          <Icon name={sortKey == 'sourceTitle' ? caret : ''} />
+        </th>
+      {/if}
+      {#if columnShown(visible, 'indexer')}
+        <th class="d-none d-md-table-cell">
+          <span
+            class="link"
+            id="indexer"
+            onkeyup={sort}
+            onclick={sort}
+            role="link"
+            tabindex="-4">
+            {$_('words.Indexer')}
+          </span>
+          <Icon name={sortKey == 'indexer' ? caret : ''} />
+        </th>
+      {/if}
+      {#if columnShown(visible, 'quality')}
+        <th>{$_('words.Quality')}</th>
+      {/if}
+      {#if columnShown(visible, 'date')}
+        <th>
+          <span
+            class="link"
+            id="date"
+            onkeyup={sort}
+            onclick={sort}
+            role="link"
+            tabindex="-3">
+            {$_('words.Date')}
+          </span>
+          <Icon name={sortKey == 'date' ? caret : ''} />
+        </th>
+      {/if}
     </tr>
   </thead>
 
@@ -136,7 +157,8 @@
             {starrApp}
             {instance}
             {qualityProfiles}
-            {metadataProfiles} />
+            {metadataProfiles}
+            {visible} />
         </SelectRow>
       {/if}
     {/each}

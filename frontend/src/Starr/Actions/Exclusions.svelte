@@ -13,6 +13,8 @@
   import TDInput from './fragments/tableInput.svelte'
   import SelectAll from './fragments/selectAllHeader.svelte'
   import SelectRow from './fragments/selectAllRow.svelte'
+  import Columns from './fragments/columns.svelte'
+  import { columnShown, type ColumnOption } from './columns'
   import { Table } from '@sveltestrap/sveltestrap'
   import self from './Exclusions.svelte'
   import { onMount } from 'svelte'
@@ -33,6 +35,24 @@
   let reactiveForm = $state(parsedForm)
   form = reactiveForm
   let starrApp = $derived(instance.App)
+  let columnOptions: ColumnOption[] = $derived(
+    starrApp == 'Radarr'
+      ? [
+          { id: 'id', label: 'TMDb ID' },
+          { id: 'title', label: 'Movie Title', locked: true },
+          { id: 'year', label: 'Year' },
+        ]
+      : starrApp == 'Sonarr' || starrApp == 'Whisparr'
+        ? [
+            { id: 'id', label: 'TvDb ID' },
+            { id: 'title', label: 'Title', locked: true },
+          ]
+        : [
+            { id: 'id', label: 'Foreign ID' },
+            { id: 'title', label: 'Name', locked: true },
+          ],
+  )
+  let visible: Record<string, boolean> = $state({})
 
   // The module can only reference itself after mounting itself.
   onMount(() => {
@@ -40,21 +60,25 @@
   })
 </script>
 
+{#if footer}
+  <Columns tab="Exclusions" options={columnOptions} bind:visible />
+{/if}
+
 <Table bordered>
   <tr>
     <SelectAll bind:all bind:selected bind:updating icon="check2-all" />
     {#if starrApp == 'Sonarr' || starrApp == 'Whisparr'}
-      <th>TvDb ID</th>
+      {#if columnShown(visible, 'id')}<th>TvDb ID</th>{/if}
       <th>{$_('words.Title')}</th>
     {:else if starrApp == 'Radarr'}
-      <th>TMDb ID</th>
+      {#if columnShown(visible, 'id')}<th>TMDb ID</th>{/if}
       <th>{$_('configvalues.MovieTitle')}</th>
-      <th>{$_('words.Year')}</th>
+      {#if columnShown(visible, 'year')}<th>{$_('words.Year')}</th>{/if}
     {:else if starrApp == 'Lidarr'}
-      <th>{$_('configvalues.ForeignID')}</th>
+      {#if columnShown(visible, 'id')}<th>{$_('configvalues.ForeignID')}</th>{/if}
       <th>{$_('configvalues.ArtistName')}</th>
     {:else if starrApp == 'Readarr'}
-      <th>{$_('configvalues.ForeignID')}</th>
+      {#if columnShown(visible, 'id')}<th>{$_('configvalues.ForeignID')}</th>{/if}
       <th>{$_('configvalues.AuthorName')}</th>
     {/if}
   </tr>
@@ -65,25 +89,35 @@
       {const loopid = $derived(footer ? exclusion.id : idx)}
       <SelectRow {updating} bind:selected id={loopid} item={exclusion}>
         {#if starrApp == 'Sonarr' || starrApp == 'Whisparr'}
-          <TDInput {idx} {info} {updating} bind:form field="tvdbId" type="number" />
+          {#if columnShown(visible, 'id')}
+            <TDInput {idx} {info} {updating} bind:form field="tvdbId" type="number" />
+          {/if}
           <TDInput {idx} {info} {updating} bind:form field="title" type="text" />
         {:else if starrApp == 'Radarr'}
-          <TDInput {idx} {info} {updating} bind:form field="tmdbId" type="number" />
+          {#if columnShown(visible, 'id')}
+            <TDInput {idx} {info} {updating} bind:form field="tmdbId" type="number" />
+          {/if}
           <TDInput {idx} {info} {updating} bind:form field="movieTitle" type="text" />
-          <TDInput
-            {idx}
-            {info}
-            {updating}
-            bind:form
-            field="movieYear"
-            min={1895}
-            {max}
-            type="range" />
+          {#if columnShown(visible, 'year')}
+            <TDInput
+              {idx}
+              {info}
+              {updating}
+              bind:form
+              field="movieYear"
+              min={1895}
+              {max}
+              type="range" />
+          {/if}
         {:else if starrApp == 'Lidarr'}
-          <TDInput {idx} {info} {updating} bind:form field="foreignId" type="text" />
+          {#if columnShown(visible, 'id')}
+            <TDInput {idx} {info} {updating} bind:form field="foreignId" type="text" />
+          {/if}
           <TDInput {idx} {info} {updating} bind:form field="artistName" type="text" />
         {:else if starrApp == 'Readarr'}
-          <TDInput {idx} {info} {updating} bind:form field="foreignId" type="text" />
+          {#if columnShown(visible, 'id')}
+            <TDInput {idx} {info} {updating} bind:form field="foreignId" type="text" />
+          {/if}
           <TDInput {idx} {info} {updating} bind:form field="authorName" type="text" />
         {/if}
       </SelectRow>

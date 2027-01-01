@@ -206,6 +206,7 @@
         "MediaManagement": "Media Management",
         "SystemStatus": "System Status",
         "SystemStatusHelp": "These values come from the instance and are read-only. Hover or focus a label for an explanation.",
+        "Columns": "Columns",
         "CustomFormats": "Custom Formats",
         "CustomFormatsHelp": "Custom formats score releases from their conditions. Open a format to edit its conditions, or paste a release title to see which formats match.",
         "IncludeCFWhenRenaming": "Include When Renaming",
