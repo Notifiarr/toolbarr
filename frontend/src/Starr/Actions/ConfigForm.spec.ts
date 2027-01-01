@@ -17,6 +17,7 @@ describe('ConfigForm', () => {
         instance: { App: 'Radarr', Name: 'LiveRadarr', URL: 'http://127.0.0.1' },
         tab: { id: 'Naming' },
         updating: false,
+        mutating: false,
       },
     })
 
