@@ -22,6 +22,8 @@
     orderedKeys,
   } from './configFields'
   import { ExportNaming, ImportNaming, UpdateNaming } from '/wailsjs/go/starrs/Starrs'
+  import { onDestroy } from 'svelte'
+  import type { Instance } from '/src/libs/config'
 
   let {
     info = $bindable(),
@@ -37,6 +39,19 @@
   let goodMsg = $state('')
   let badMsg = $state('')
   let dirty = $derived(JSON.stringify(coerceConfig(form, cloneConfig(info))) !== saved)
+  let alive = true
+  onDestroy(() => {
+    alive = false
+  })
+
+  function instanceKey(inst: Instance | undefined): string {
+    if (!inst) return ''
+    return JSON.stringify([inst.App, inst.Name, inst.URL, inst.Key])
+  }
+
+  function stillCurrent(requestKey: string) {
+    return alive && instanceKey(instance) == requestKey
+  }
   let fields = $derived(
     orderedKeys(
       instance?.App,
@@ -76,45 +91,58 @@
   }
 
   async function save() {
+    const requestKey = instanceKey(instance)
+    const requestInstance = instance
     setBusy(true)
     goodMsg = badMsg = ''
-    await UpdateNaming(instance, payload()).then(
+    await UpdateNaming(requestInstance, payload()).then(
       (resp: any) => {
+        if (!stillCurrent(requestKey)) return
         info = resp.Data
         goodMsg = resp.Msg
         toast('success', resp.Msg)
       },
       (err: string) => {
+        if (!stillCurrent(requestKey)) return
         badMsg = err
         toast('error', err)
       },
     )
+    if (!stillCurrent(requestKey)) return
     setBusy(false)
   }
 
   async function exportConfig() {
+    const requestKey = instanceKey(instance)
+    const requestInstance = instance
     setBusy(true)
     goodMsg = badMsg = ''
-    await ExportNaming(instance).then(
+    await ExportNaming(requestInstance).then(
       (msg: string) => {
+        if (!stillCurrent(requestKey)) return
         if (msg != '') {
           goodMsg = msg
           toast('success', msg)
         }
       },
       (err: string) => {
+        if (!stillCurrent(requestKey)) return
         badMsg = err
         toast('error', err)
       },
     )
+    if (!stillCurrent(requestKey)) return
     setBusy(false)
   }
 
   async function importConfig() {
+    const requestKey = instanceKey(instance)
+    const requestInstance = instance
     setBusy(true)
     goodMsg = badMsg = ''
-    await ImportNaming(instance).then(
+    await ImportNaming(requestInstance).then(
       (resp: any) => {
+        if (!stillCurrent(requestKey)) return
         if (resp && resp.Data) {
           form = coerceConfig(
             { ...cloneConfig(info), ...cloneConfig(resp.Data) },
@@ -125,10 +153,12 @@
         }
       },
       (err: string) => {
+        if (!stillCurrent(requestKey)) return
         badMsg = err
         toast('error', err)
       },
     )
+    if (!stillCurrent(requestKey)) return
     setBusy(false)
   }
 </script>
