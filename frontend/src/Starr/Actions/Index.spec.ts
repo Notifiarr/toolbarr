@@ -445,7 +445,7 @@ describe('Actions tool switching', () => {
       expect(api.ParseRelease).toHaveBeenCalled()
     })
 
-    expect(screen.getByRole('combobox')).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: 'Instance' })).toBeDisabled()
     await fireEvent.click(tabLink('Indexers'))
     expect(screen.getByText('My Format')).toBeInTheDocument()
     expect(screen.queryByText('Indexer One')).not.toBeInTheDocument()
