@@ -39,6 +39,8 @@
     type FormatSchema,
     type FormatSpec,
   } from './customFormatView'
+  import { onDestroy } from 'svelte'
+  import type { Instance } from '/src/libs/config'
 
   let {
     tab = $bindable(),
@@ -65,6 +67,19 @@
   let parseError = $state('')
   let addConditionValue = $state('')
   let addConditionKey = $state(0)
+  let alive = true
+  onDestroy(() => {
+    alive = false
+  })
+
+  function instanceKey(inst: Instance | undefined): string {
+    if (!inst) return ''
+    return JSON.stringify([inst.App, inst.Name, inst.URL, inst.Key])
+  }
+
+  function stillCurrent(requestKey: string) {
+    return alive && instanceKey(instance) == requestKey
+  }
 
   async function loadSchema() {
     if (!instance) return
@@ -120,44 +135,58 @@
   }
 
   async function saveFormat() {
+    const requestKey = instanceKey(instance)
+    const requestInstance = instance
     setBusy(true)
     editorError = ''
     const payload = toFormatInput(editor)
     const save = payload.id ? UpdateCustomFormat : AddCustomFormat
-    await save(instance, payload).then(
+    await save(requestInstance, payload).then(
       async (resp: any) => {
+        if (!stillCurrent(requestKey)) return
         toast('success', resp.Msg)
         editorOpen = false
-        await reloadFormats()
+        await reloadFormats(requestInstance, requestKey)
       },
       (err: string) => {
+        if (!stillCurrent(requestKey)) return
         editorError = err
         toast('error', err)
       },
     )
+    if (!stillCurrent(requestKey)) return
     setBusy(false)
   }
 
-  async function reloadFormats() {
-    const formats = await CustomFormats(instance)
+  async function reloadFormats(
+    requestInstance = instance,
+    requestKey = instanceKey(instance),
+  ) {
+    const formats = await CustomFormats(requestInstance)
+    if (!stillCurrent(requestKey)) return
     info = formats
     str = JSON.stringify(formats)
     form = JSON.parse(str)
   }
 
   async function testParse() {
+    const requestKey = instanceKey(instance)
+    const requestInstance = instance
     parseError = ''
     parseResult = undefined
     if (!parseTitle.trim()) return
     setBusy(true)
-    await ParseRelease(instance, parseTitle.trim()).then(
+    await ParseRelease(requestInstance, parseTitle.trim()).then(
       (resp: any) => {
+        if (!stillCurrent(requestKey)) return
         parseResult = resp
       },
       (err: string) => {
+        if (!stillCurrent(requestKey)) return
         parseError = err
       },
     )
+    if (!stillCurrent(requestKey)) return
     setBusy(false)
   }
 
