@@ -11,7 +11,7 @@
   } from '@sveltestrap/sveltestrap'
   import Loading from '/src/Starr/loading.svelte'
   import T, { _ } from '/src/libs/Translate.svelte'
-  import { toast, count } from '/src/libs/funcs'
+  import { toast, count, escapeHtml } from '/src/libs/funcs'
   import {
     update,
     remove,
@@ -21,7 +21,11 @@
     add,
     fixFieldValues,
   } from '../methods'
-  import { DeleteBlockLists } from '/wailsjs/go/starrs/Starrs'
+  import {
+    CustomFormats,
+    DeleteBlockLists,
+    DeleteCustomFormats,
+  } from '/wailsjs/go/starrs/Starrs'
   import type { Instance } from '/src/libs/config'
   import ConfigModal from './configModal.svelte'
   import { onDestroy } from 'svelte'
@@ -64,12 +68,16 @@
   async function showError(idx: number, err: string, requestKey: string) {
     if (!stillCurrent(requestKey)) return
     form[idx] = JSON.parse(JSON.stringify(info[idx]))
-    badMsg += `<li>${$_('instances.ErrorMsg', { values: { msg: err } })}</li>`
+    badMsg += htmlMsg('ErrorMsg', err)
   }
 
   function setBusy(busy: boolean) {
     updating = busy
     mutating = busy
+  }
+
+  function htmlMsg(kind: 'SuccessMsg' | 'ErrorMsg', msg: string) {
+    return `<li>${$_('instances.' + kind, { values: { msg: escapeHtml(String(msg)) } })}</li>`
   }
 
   async function updateItems(force: boolean) {
@@ -85,7 +93,7 @@
         await update[tab.id][requestInstance.App](requestInstance, form[idx], false).then(
           async (resp: any) => {
             if (!stillCurrent(requestKey)) return
-            goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: resp.Msg } })}</li>`
+            goodMsg += htmlMsg('SuccessMsg', resp.Msg)
             form[idx] = JSON.parse(JSON.stringify(resp.Data))
             onupdate?.()
             str = fixFieldValues(form)
@@ -96,7 +104,7 @@
         await update[tab.id][requestInstance.App](requestInstance, form[idx], force).then(
           async (resp: any) => {
             if (!stillCurrent(requestKey)) return
-            goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: resp.Msg } })}</li>`
+            goodMsg += htmlMsg('SuccessMsg', resp.Msg)
             form[idx] = JSON.parse(JSON.stringify(resp.Data))
             onupdate?.()
             str = fixFieldValues(form)
@@ -124,15 +132,16 @@
     goodMsg = badMsg = ''
     setBusy(true)
 
-    if (tab.id == 'BlockLists') {
+    if (tab.id == 'BlockLists' || tab.id == 'CustomFormats') {
+      const bulkDelete = tab.id == 'BlockLists' ? DeleteBlockLists : DeleteCustomFormats
       const ids = info
         .filter((item: any) => selected[item.id])
         .map((item: any) => item.id)
       const submitted = new Set(ids)
-      await DeleteBlockLists(requestInstance, ids).then(
+      await bulkDelete(requestInstance, ids).then(
         (msg: string) => {
           if (!stillCurrent(requestKey)) return
-          goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: msg } })}</li>`
+          goodMsg += htmlMsg('SuccessMsg', msg)
           for (var idx = info.length - 1; idx >= 0; idx--) {
             if (!submitted.has(info[idx].id)) continue
             selected[info[idx].id] = false
@@ -141,9 +150,12 @@
             ondelete?.()
           }
         },
-        (err: string) => {
+        async (err: string) => {
           if (!stillCurrent(requestKey)) return
-          badMsg += `<li>${$_('instances.ErrorMsg', { values: { msg: err } })}</li>`
+          badMsg += htmlMsg('ErrorMsg', err)
+          if (tab.id == 'CustomFormats') {
+            await reloadCustomFormats(requestInstance, requestKey)
+          }
         },
       )
     } else {
@@ -153,7 +165,7 @@
         await remove[tab.id][requestInstance.App](requestInstance, info[idx].id).then(
           (msg: string) => {
             if (!stillCurrent(requestKey)) return
-            goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: msg } })}</li>`
+            goodMsg += htmlMsg('SuccessMsg', msg)
             selected[info[idx].id] = false
             form.splice(idx, 1)
             info.splice(idx, 1)
@@ -168,6 +180,18 @@
     Object.keys(selected).forEach(k => (selected[k] = false))
     str = fixFieldValues(form)
     setBusy(false)
+  }
+
+  async function reloadCustomFormats(requestInstance: Instance, requestKey: string) {
+    try {
+      const formats = await CustomFormats(requestInstance)
+      if (!stillCurrent(requestKey)) return
+      info = formats
+      form = JSON.parse(JSON.stringify(formats))
+    } catch (err) {
+      if (!stillCurrent(requestKey)) return
+      badMsg += htmlMsg('ErrorMsg', String(err))
+    }
   }
 
   async function testItem() {
@@ -187,11 +211,11 @@
       await test[tab.id][requestInstance.App](requestInstance, info[idx]).then(
         (msg: string) => {
           if (!stillCurrent(requestKey)) return
-          goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: msg } })}</li>`
+          goodMsg += htmlMsg('SuccessMsg', msg)
         },
         (err: string) => {
           if (!stillCurrent(requestKey)) return
-          badMsg += `<li>${$_('instances.ErrorMsg', { values: { msg: err } })}</li>`
+          badMsg += htmlMsg('ErrorMsg', err)
         },
       )
     }
@@ -215,12 +239,11 @@
     await exportFile[tab.id](requestInstance, selected).then(
       (msg: string) => {
         if (!stillCurrent(requestKey)) return
-        if (msg != '')
-          goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: msg } })}</li>`
+        if (msg != '') goodMsg += htmlMsg('SuccessMsg', msg)
       },
       (err: string) => {
         if (!stillCurrent(requestKey)) return
-        badMsg += `<li>${$_('instances.ErrorMsg', { values: { msg: err } })}</li>`
+        badMsg += htmlMsg('ErrorMsg', err)
       },
     )
 
@@ -240,7 +263,7 @@
       (resp: any) => {
         if (!stillCurrent(requestKey)) return
         if (resp && resp.Msg) {
-          goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: resp.Msg } })}</li>`
+          goodMsg += htmlMsg('SuccessMsg', resp.Msg)
           //  This opens a modal with list of stuff and checkboxes to select things to import.
           importData = resp.Data
           importForm = resp.Data
@@ -248,7 +271,7 @@
       },
       (err: string) => {
         if (!stillCurrent(requestKey)) return
-        badMsg += `<li>${$_('instances.ErrorMsg', { values: { msg: err } })}</li>`
+        badMsg += htmlMsg('ErrorMsg', err)
       },
     )
 
@@ -269,7 +292,7 @@
       await add[tab.id][requestInstance.App](requestInstance, importForm[idx]).then(
         (resp: any) => {
           if (!stillCurrent(requestKey)) return
-          goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: resp.Msg } })}</li>`
+          goodMsg += htmlMsg('SuccessMsg', resp.Msg)
           if (!hasID(info, resp.Data.id)) {
             info.push(resp.Data)
             form.push(resp.Data)
@@ -278,7 +301,7 @@
         },
         (err: string) => {
           if (!stillCurrent(requestKey)) return
-          badMsg += `<li>${$_('instances.ErrorMsg', { values: { msg: err } })}</li>`
+          badMsg += htmlMsg('ErrorMsg', err)
         },
       )
     }

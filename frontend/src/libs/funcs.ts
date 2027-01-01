@@ -61,6 +61,15 @@ export function onOnce(callback: () => void, seconds: number): number {
   return interval as unknown as number
 }
 
+export function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
+
 export function count(selected: Record<any, any>, key?: string): number {
   let counter = 0
 
