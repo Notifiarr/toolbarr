@@ -12,6 +12,7 @@
   import mediaManagement from '../MediaManagement.svelte'
   import systemStatus from '../SystemStatus.svelte'
   import customFormats from '../CustomFormats.svelte'
+  import history from '../History.svelte'
   import {
     AppProfiles,
     Indexers,
@@ -24,6 +25,7 @@
     GetMediaManagement,
     SystemStatus,
     CustomFormats,
+    History,
   } from '/wailsjs/go/starrs/Starrs'
 
   export type Tab = {
@@ -43,6 +45,7 @@
   const commonTabs: Tab[] = [
     { data: Indexers, id: 'Indexers', component: indexers },
     { data: Downloaders, id: 'DownloadClients', component: downloadClients },
+    { pageData: History, id: 'History', component: history },
   ]
 
   // Everything but Prowlarr.

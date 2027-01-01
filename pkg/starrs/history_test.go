@@ -1,0 +1,166 @@
+package starrs
+
+import (
+	"database/sql"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/Notifiarr/toolbarr/pkg/logs"
+	_ "modernc.org/sqlite"
+)
+
+func TestHistoryPage(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v3/history" {
+			http.NotFound(w, r)
+			return
+		}
+
+		writeJSON(w, `{"page":1,"pageSize":10,"totalRecords":1,`+
+			`"records":[{"id":9,"sourceTitle":"Movie.2020","eventType":"grabbed",`+
+			`"date":"2026-01-02T00:00:00Z"}]}`)
+	}))
+	t.Cleanup(server.Close)
+
+	starrs := &Starrs{ctx: t.Context(), log: logs.New()}
+	got, err := starrs.History(testConfig(server.URL), 10, 1, "date", "descending")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got == nil {
+		t.Fatal("expected history page")
+	}
+}
+
+func TestHistoryCleanup(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "radarr.db")
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	recent := time.Now().UTC().Format(time.RFC3339)
+	_, err = db.Exec(`
+		CREATE TABLE History (Id INTEGER PRIMARY KEY, MovieId INTEGER, Date TEXT, EventType INTEGER);
+		CREATE TABLE Movies (Id INTEGER PRIMARY KEY, MovieFileId INTEGER);
+		INSERT INTO Movies (Id, MovieFileId) VALUES (1, 10), (2, NULL);
+		INSERT INTO History (Id, MovieId, Date, EventType) VALUES
+			(1, 1, '2020-01-01T00:00:00Z', 1),
+			(2, 1, ?, 3),
+			(3, 2, '2020-01-01T00:00:00Z', 7),
+			(4, 2, ?, 1);
+	`, recent, recent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = db.Close()
+
+	starrs := &Starrs{ctx: t.Context(), log: logs.New()}
+	config := &AppConfig{App: "Radarr", Name: "Radarr", DBPath: path}
+
+	if _, err = starrs.CleanupHistory(config, HistoryCleanup{Mode: historyIgnored}); err != nil {
+		t.Fatal(err)
+	}
+
+	assertHistoryIDs(t, path, []int{1, 2, 4})
+
+	if _, err = starrs.CleanupHistory(config, HistoryCleanup{
+		Mode: historyOlderThan, Days: 30, KeepOnDisk: true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	assertHistoryIDs(t, path, []int{1, 2, 4})
+
+	if _, err = starrs.CleanupHistory(config, HistoryCleanup{Mode: historyKeepLatest}); err != nil {
+		t.Fatal(err)
+	}
+
+	assertHistoryIDs(t, path, []int{2, 4})
+
+	if _, err = starrs.DeleteHistory(config, []int64{4}); err != nil {
+		t.Fatal(err)
+	}
+
+	assertHistoryIDs(t, path, []int{2})
+}
+
+func assertHistoryIDs(t *testing.T, path string, want []int) {
+	t.Helper()
+
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	rows, err := db.Query("SELECT Id FROM History ORDER BY Id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+
+	var got []int
+	for rows.Next() {
+		var id int
+		if err = rows.Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, id)
+	}
+
+	if err = rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != len(want) {
+		t.Fatalf("history ids %v, want %v", got, want)
+	}
+
+	for idx := range want {
+		if got[idx] != want[idx] {
+			t.Fatalf("history ids %v, want %v", got, want)
+		}
+	}
+}
+
+func TestHistoryCleanupRequiresDatabase(t *testing.T) {
+	starrs := &Starrs{ctx: t.Context(), log: logs.New()}
+	_, err := starrs.CleanupHistory(&AppConfig{App: "Radarr", Name: "Radarr"}, HistoryCleanup{Mode: historyIgnored})
+	if err == nil {
+		t.Fatal("expected missing database path to fail")
+	}
+}
+
+func TestHistoryOlderThanDeletesUnprotectedRows(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "radarr.db")
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	old := time.Now().AddDate(0, 0, -40).UTC().Format(time.RFC3339)
+	_, err = db.Exec(`
+		CREATE TABLE History (Id INTEGER PRIMARY KEY, MovieId INTEGER, Date TEXT, EventType INTEGER);
+		CREATE TABLE Movies (Id INTEGER PRIMARY KEY, MovieFileId INTEGER);
+		INSERT INTO Movies (Id, MovieFileId) VALUES (1, NULL);
+		INSERT INTO History (Id, MovieId, Date, EventType) VALUES (1, 1, ?, 1);
+	`, old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = db.Close()
+
+	starrs := &Starrs{ctx: t.Context(), log: logs.New()}
+	if _, err = starrs.CleanupHistory(&AppConfig{App: "Radarr", Name: "Radarr", DBPath: path}, HistoryCleanup{
+		Mode: historyOlderThan, Days: 30, KeepOnDisk: true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	assertHistoryIDs(t, path, nil)
+}

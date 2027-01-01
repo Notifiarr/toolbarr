@@ -126,6 +126,10 @@ export function CustomFormatSchema(arg1) {
   return window['go']['starrs']['Starrs']['CustomFormatSchema'](arg1);
 }
 
+export function CleanupHistory(arg1, arg2) {
+  return window['go']['starrs']['Starrs']['CleanupHistory'](arg1, arg2);
+}
+
 export function CustomFormats(arg1) {
   return window['go']['starrs']['Starrs']['CustomFormats'](arg1);
 }
@@ -148,6 +152,10 @@ export function DeleteCustomFormat(arg1, arg2) {
 
 export function DeleteCustomFormats(arg1, arg2) {
   return window['go']['starrs']['Starrs']['DeleteCustomFormats'](arg1, arg2);
+}
+
+export function DeleteHistory(arg1, arg2) {
+  return window['go']['starrs']['Starrs']['DeleteHistory'](arg1, arg2);
 }
 
 export function DeleteDownloader(arg1, arg2) {
@@ -216,6 +224,10 @@ export function GetMediaManagement(arg1) {
 
 export function GetNaming(arg1) {
   return window['go']['starrs']['Starrs']['GetNaming'](arg1);
+}
+
+export function History(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['starrs']['Starrs']['History'](arg1, arg2, arg3, arg4, arg5);
 }
 
 export function ImportDownloadClients(arg1) {
