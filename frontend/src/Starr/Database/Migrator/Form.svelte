@@ -163,10 +163,15 @@
     Object.keys(invalidIDs[table]).map(id => (invalidIDs[table][id] = all))
   }
 
+  function sampleInvalid(table: string) {
+    return info.Invalid[table].slice(0, 25)
+  }
+
   function openInvalidModal(e: MouseEvent, table: string) {
     e.preventDefault()
     invalidModals[table] = true
     newPath = info.RootFolders[0] ? info.RootFolders[0] : ''
+    if (info.Table[table].Name != '""') selectAll(table, true)
   }
 
   function onkeydown(e: KeyboardEvent) {
@@ -211,13 +216,13 @@
           </a>
         </h5>
         {#if info.Table[table].Column == 'Path' && info.Table[table].Name != '""'}
-          <p>{$_('instances.unsupportedColumn')}</p>
+          <p>{$_('instances.mediaFileRemapHelp')}</p>
         {/if}
         <Table bordered responsive>
           <tr>
             <th></th><th>ID</th><th>{$_('words.Path')}</th><th>{$_('words.Name')}</th>
           </tr>
-          {#each info.Invalid[table] as invalidItem}
+          {#each sampleInvalid(table) as invalidItem}
             <tr>
               <td>
                 <Input
@@ -232,16 +237,19 @@
             </tr>
           {/each}
         </Table>
-        {#if info.Table[table].Column != 'Path' || info.Table[table].Name == '""'}
-          <InputGroup>
-            <Button color="info" disabled>{$_('instances.NewRoot')}</Button>
-            <Input disabled={updating} bind:value={newPath} type="select">
-              {#each info.RootFolders as rf}
-                <option value={rf}>{rf}</option>
-              {/each}
-            </Input>
-          </InputGroup>
+        {#if info.Invalid[table].length > sampleInvalid(table).length}
+          <p>
+            {sampleInvalid(table).length} / {info.Invalid[table].length}
+          </p>
         {/if}
+        <InputGroup>
+          <Button color="info" disabled>{$_('instances.NewRoot')}</Button>
+          <Input disabled={updating} bind:value={newPath} type="select">
+            {#each info.RootFolders as rf}
+              <option value={rf}>{rf}</option>
+            {/each}
+          </Input>
+        </InputGroup>
         {#if progress != undefined}
           {#each Object.keys(progress) as table}
             <Progress
@@ -258,29 +266,27 @@
             <Button color="danger" onclick={() => (invalidModals[table] = false)}>
               {$_('words.Cancel')}
             </Button>
-            {#if info.Table[table].Column != 'Path' || info.Table[table].Name == '""'}
-              <Button
-                color="success"
-                onclick={() => {
-                  updateInvalid(table)
-                }}>
-                {$_('instances.SaveSelected')}
-              </Button>
-              <Button
-                color="primary"
-                onclick={() => {
-                  selectAll(table, true)
-                }}>
-                {$_('instances.SelectAll')}
-              </Button>
-              <Button
-                color="secondary"
-                onclick={() => {
-                  selectAll(table, false)
-                }}>
-                {$_('instances.SelectNone')}
-              </Button>
-            {/if}
+            <Button
+              color="success"
+              onclick={() => {
+                updateInvalid(table)
+              }}>
+              {$_('instances.SaveSelected')}
+            </Button>
+            <Button
+              color="primary"
+              onclick={() => {
+                selectAll(table, true)
+              }}>
+              {$_('instances.SelectAll')}
+            </Button>
+            <Button
+              color="secondary"
+              onclick={() => {
+                selectAll(table, false)
+              }}>
+              {$_('instances.SelectNone')}
+            </Button>
           </InputGroup>
         {/if}
       </Modal>

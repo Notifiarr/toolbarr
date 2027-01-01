@@ -1,0 +1,276 @@
+package starrs
+
+import (
+	"slices"
+	"strings"
+	"unicode"
+)
+
+// updateInvalidMediaFiles remaps leftover track or book files onto a root folder.
+// These rows keep their album and file names. Artist or author folders are
+// rewritten only when the old folder uniquely matches a current library folder.
+func (s *Starrs) updateInvalidMediaFiles(
+	sql *sqlConn,
+	column *TableColumn,
+	newPath string,
+	ids map[int64]bool,
+) (string, error) {
+	current, err := sql.GetEntries(s.ctx, column)
+	if err != nil {
+		return "", err
+	}
+
+	parents, err := s.parentFolders(sql, column.Table)
+	if err != nil {
+		return "", err
+	}
+
+	selected := make([]*Entry, 0, len(current))
+	for _, entry := range current {
+		if ids[int64(entry.ID)] {
+			selected = append(selected, entry)
+		}
+	}
+
+	folders := artistFolderMap(parents)
+	oldRoot := mediaOldRoot(selected, folders)
+	counter := 0
+	rows := int64(0)
+
+	for _, entry := range selected {
+		counter++
+		s.emit("DBfileCount", map[string]int{column.Table: counter})
+
+		updatePath, ok := remapMediaFilePath(entry.Path, oldRoot, newPath, folders)
+		if !ok {
+			s.log.Debugf("Skipping media path (no remap): %s", entry.Path)
+			continue
+		}
+
+		res, err := sql.UpdateByID(column.Table, column.Column, updatePath, entry.ID)
+		if err != nil {
+			return "", err
+		}
+
+		r, _ := res.RowsAffected()
+		rows += r
+	}
+
+	return s.log.Translate("Updated %d rows in table %s.", rows, column.Table), nil
+}
+
+func (s *Starrs) parentFolders(sql *sqlConn, table string) ([]string, error) {
+	switch table {
+	case "TrackFiles":
+		return sql.RowsStringSlice(s.ctx, "SELECT Path FROM Artists")
+	case "BookFiles":
+		return sql.RowsStringSlice(s.ctx, "SELECT Path FROM Authors")
+	default:
+		return nil, nil
+	}
+}
+
+func mediaOldRoot(entries []*Entry, folders map[string]string) string {
+	counts := map[string]int{}
+	for _, entry := range entries {
+		if root := artistParentRoot(entry.Path, folders); root != "" {
+			counts[root]++
+		}
+	}
+
+	best := ""
+	bestCount := 0
+	for root, count := range counts {
+		if count > bestCount {
+			best = root
+			bestCount = count
+		}
+	}
+
+	if best != "" {
+		return best
+	}
+
+	dirs := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		dirs = append(dirs, parentDir(slashNorm(entry.Path)))
+	}
+
+	return commonDirPrefix(dirs)
+}
+
+func artistParentRoot(path string, folders map[string]string) string {
+	parts := strings.Split(strings.Trim(slashNorm(path), "/"), "/")
+	for idx, part := range parts {
+		if idx == len(parts)-1 {
+			break
+		}
+
+		if _, ok := folders[normalizeFolder(part)]; ok {
+			if idx == 0 {
+				return ""
+			}
+
+			root := strings.Join(parts[:idx], "/")
+			if strings.HasPrefix(slashNorm(path), "//") {
+				return "//" + root
+			}
+
+			if strings.HasPrefix(slashNorm(path), "/") {
+				return "/" + root
+			}
+
+			return root
+		}
+	}
+
+	return ""
+}
+
+func remapMediaFilePath(path, oldRoot, newRoot string, folders map[string]string) (string, bool) {
+	if oldRoot == "" || newRoot == "" {
+		return "", false
+	}
+
+	rest := pathRemainder(path, oldRoot)
+	if rest == "" {
+		return "", false
+	}
+
+	parts := strings.Split(rest, "/")
+	if mapped, ok := folders[normalizeFolder(parts[0])]; ok {
+		parts[0] = mapped
+	}
+
+	slash := pickSlash(newRoot)
+	joined := strings.Join(parts, slash)
+	root := strings.TrimRight(convertSlashes(newRoot, slash), slash)
+	if root == "" {
+		return slash + joined, true
+	}
+
+	return root + slash + joined, true
+}
+
+func pathRemainder(path, root string) string {
+	pathN := slashNorm(path)
+	rootN := rootPrefix(root)
+	if rootN == "" || !pathInRoot(pathN, rootN) || slashNorm(pathN) == rootN {
+		return ""
+	}
+
+	rest := strings.TrimPrefix(slashNorm(pathN), rootN)
+	return strings.TrimPrefix(rest, "/")
+}
+
+func parentDir(path string) string {
+	path = strings.TrimRight(slashNorm(path), "/")
+	idx := strings.LastIndex(path, "/")
+	if idx <= 0 {
+		return path
+	}
+
+	return path[:idx]
+}
+
+func commonDirPrefix(paths []string) string {
+	if len(paths) == 0 {
+		return ""
+	}
+
+	prefix := strings.TrimRight(paths[0], "/")
+	for _, path := range paths[1:] {
+		path = strings.TrimRight(path, "/")
+		for prefix != "" && path != prefix && !strings.HasPrefix(path, prefix+"/") {
+			prefix = parentDir(prefix)
+			if prefix == path || prefix == "/" {
+				break
+			}
+		}
+
+		if path == prefix || strings.HasPrefix(path, prefix+"/") {
+			continue
+		}
+
+		return ""
+	}
+
+	return prefix
+}
+
+func artistFolderMap(parents []string) map[string]string {
+	leaves := make([]string, 0, len(parents))
+	for _, parent := range parents {
+		leaf := folderLeaf(parent)
+		if leaf != "" {
+			leaves = append(leaves, leaf)
+		}
+	}
+
+	candidates := map[string][]string{}
+	for _, leaf := range leaves {
+		for _, key := range folderKeys(leaf) {
+			candidates[key] = appendUnique(candidates[key], leaf)
+		}
+	}
+
+	out := map[string]string{}
+	for key, matches := range candidates {
+		if len(matches) == 1 {
+			out[key] = matches[0]
+		}
+	}
+
+	return out
+}
+
+func folderKeys(leaf string) []string {
+	norm := normalizeFolder(leaf)
+	keys := []string{norm}
+
+	if trimmed := strings.TrimRight(norm, "."); trimmed != "" && trimmed != norm {
+		keys = append(keys, trimmed)
+	}
+
+	if name, _, ok := strings.Cut(norm, " -"); ok && name != "" {
+		keys = append(keys, name, strings.TrimRight(name, "."))
+	}
+
+	if trimmed, ok := strings.CutPrefix(norm, "the "); ok {
+		keys = append(keys, trimmed)
+	}
+
+	return keys
+}
+
+func folderLeaf(path string) string {
+	path = strings.TrimRight(slashNorm(path), "/")
+	idx := strings.LastIndex(path, "/")
+	if idx < 0 {
+		return path
+	}
+
+	return path[idx+1:]
+}
+
+func normalizeFolder(name string) string {
+	var builder strings.Builder
+	for _, r := range strings.TrimSpace(name) {
+		switch r {
+		case '\u2010', '\u2011', '\u2012', '\u2013', '\u2014', '\u2212':
+			builder.WriteByte('-')
+		default:
+			builder.WriteRune(unicode.ToLower(r))
+		}
+	}
+
+	return builder.String()
+}
+
+func appendUnique(values []string, value string) []string {
+	if slices.Contains(values, value) {
+		return values
+	}
+
+	return append(values, value)
+}

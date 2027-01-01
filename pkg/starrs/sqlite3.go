@@ -243,6 +243,10 @@ func (s *sqlConn) GetEntries(ctx context.Context, tcd *TableColumn) ([]*Entry, e
 func (s *sqlConn) RowsStringSlice(ctx context.Context, sql string) ([]string, error) {
 	slice := []string{}
 
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
 	rows, err := s.conn.QueryContext(ctx, sql)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", sql, err)
@@ -267,6 +271,10 @@ func (s *sqlConn) RowsStringSlice(ctx context.Context, sql string) ([]string, er
 
 // RowString returns 1 column from 1 row as a string.
 func (s *sqlConn) RowString(ctx context.Context, sql string) (string, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
 	rows, err := s.conn.QueryContext(ctx, sql)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", sql, err)

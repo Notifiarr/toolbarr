@@ -103,6 +103,80 @@ func TestJoinPathAddsSeparator(t *testing.T) {
 	}
 }
 
+func TestRemapMediaFilePathKeepsAlbumAndFile(t *testing.T) {
+	t.Parallel()
+
+	folders := artistFolderMap([]string{`/data/media/Music/+44 - pop rock+punk band`})
+	got, ok := remapMediaFilePath(
+		`\\NAS\Music\+44\Album\track.mp3`,
+		`//NAS/Music`,
+		`/data/media/Music/`,
+		folders,
+	)
+	if !ok {
+		t.Fatal("expected UNC track path to remap")
+	}
+
+	want := `/data/media/Music/+44 - pop rock+punk band/Album/track.mp3`
+	if got != want {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestMediaOldRootStopsAboveSharedArtistFolder(t *testing.T) {
+	t.Parallel()
+
+	got := mediaOldRoot([]*Entry{
+		{Path: `\\NAS-1701-D\Music\+44\Album\one.mp3`},
+		{Path: `\\NAS-1701-D\Music\+44\Album\two.mp3`},
+	}, artistFolderMap([]string{`/data/media/Music/+44 - band`}))
+	if got != `//NAS-1701-D/Music` {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestArtistFolderMapSkipsAmbiguousNames(t *testing.T) {
+	t.Parallel()
+
+	folders := artistFolderMap([]string{
+		`/data/media/Music/Alice Cooper - 1964`,
+		`/data/media/Music/Alice Cooper - later`,
+	})
+	if _, ok := folders[normalizeFolder("Alice Cooper")]; ok {
+		t.Fatal("expected ambiguous artist folder to stay unmapped")
+	}
+}
+
+func TestUpdateInvalidMediaFilesRemapsLidarrTracks(t *testing.T) {
+	dbPath := writeLidarrFixture(t)
+	starrs := &Starrs{log: logs.New()}
+	sql, err := starrs.newSQL(&AppConfig{DBPath: dbPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sql.Close()
+
+	if _, err := sql.conn.Exec(`UPDATE Artists SET Path='/media/Music/+44 - band' WHERE Id=1`); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := sql.conn.Exec(`UPDATE TrackFiles SET Path='\\NAS\Music\+44\Album\track.mp3' WHERE Id=1`); err != nil {
+		t.Fatal(err)
+	}
+
+	column := AppTables("Lidarr")["TrackFiles"]
+	msg, err := starrs.updateInvalidMediaFiles(sql, &column, `/media/Music/`, map[int64]bool{1: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if msg == "" {
+		t.Fatal("expected a result message")
+	}
+
+	assertQuery(t, sql.conn, `SELECT Path FROM TrackFiles WHERE Id=1`, `/media/Music/+44 - band/Album/track.mp3`)
+}
+
 func TestUpdateRootFolderRewritesLidarrPaths(t *testing.T) {
 	dbPath := writeLidarrFixture(t)
 	starrs := &Starrs{log: logs.New()}
