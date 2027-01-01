@@ -25,6 +25,7 @@
     instance = $bindable(),
     tab = $bindable(),
     updating = $bindable(),
+    mutating = $bindable(false),
     selected = $bindable({}),
     applyAll = $_('instances.applyAllimportList', {
       values: { starrApp: instance.Name },
@@ -355,6 +356,7 @@
     bind:selected
     {tab}
     bind:updating
+    bind:mutating
     bind:info
     bind:form
     bind:str
@@ -377,7 +379,7 @@
       </span>
     </h5>
     <Collapse isOpen={exclusions != undefined && exclusionsOpen}>
-      <Exclusions bind:updating info={exclusions} {instance} />
+      <Exclusions bind:updating bind:mutating info={exclusions} {instance} />
     </Collapse>
   </Card>
 {/if}

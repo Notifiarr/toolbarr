@@ -5,7 +5,8 @@
     instance = $bindable(),
     tab = $bindable(),
     updating = $bindable(),
+    mutating = $bindable(false),
   } = $props()
 </script>
 
-<ConfigForm bind:info bind:instance bind:tab bind:updating />
+<ConfigForm bind:info bind:instance bind:tab bind:updating bind:mutating />

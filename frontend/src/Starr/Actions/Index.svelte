@@ -22,6 +22,7 @@
   let { starrApp, hidden = $bindable() } = $props()
 
   let updating = $state(false)
+  let mutating = $state(false)
   let menuOpen = $state(true)
   let showTitle = $state(true)
   let tab = $state(startTab)
@@ -99,7 +100,7 @@
 
     <!-- Display the nav links in the accordion header when the screen is small. -->
     {#if small}
-      <Tabs bind:tab fill pills {starrApp} {updating} />
+      <Tabs bind:tab fill pills {starrApp} {mutating} />
     {/if}
   </AccordionItem>
 </Accordion>
@@ -121,14 +122,21 @@
         {#if menuOpen}
           <div class="left">
             <Card color={$conf.Dark ? 'dark' : 'secondary'}>
-              <Tabs bind:tab showTitle vertical pills {starrApp} {updating} />
+              <Tabs bind:tab showTitle vertical pills {starrApp} {mutating} />
             </Card>
           </div>
         {/if}
       {/if}
       <div class="right">
         <!-- Display the selected tool, pass in selected instance. -->
-        <Action bind:updating {starrApp} {showTitle} bind:tab {hidden} {instance} />
+        <Action
+          bind:updating
+          bind:mutating
+          {starrApp}
+          {showTitle}
+          bind:tab
+          {hidden}
+          {instance} />
       </div>
     </Col>
   </div>
