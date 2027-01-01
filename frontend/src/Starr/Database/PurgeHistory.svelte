@@ -168,7 +168,7 @@
   }
 </script>
 
-<Card color={$conf.Dark ? 'dark' : 'light'} class="mt-2">
+<Card color={$conf.Dark ? 'secondary' : 'light'} class="mt-2">
   <span class={showTitle ? '' : 'd-none'}>
     <CardHeader>
       <CardTitle class="mb-0">{$_('instances.PurgeHistory')}</CardTitle>

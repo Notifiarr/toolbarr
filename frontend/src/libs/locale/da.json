@@ -12,7 +12,6 @@
         "screenshotofshortcutwindow": "skærmbillede af genvejsvindue"
     },
     "aboutPage": {
-        "Backgroundbyrawpixel": "Baggrunde af <a href=\"{rawPixelURL}\">rawpixel</a> på <a href=\"{freepikURL}\">Freepik</a>.",
         "justWaitin": "Venter bare på, at der sker noget.",
         "Checkingforupdate": "Søger efter opdatering...",
         "Thatwascool": "Det var fedt.",
@@ -34,7 +33,7 @@
         "Visitthesausagefactory": "Besøg pølsefabrikken.",
         "Foryournotificationsneeds": "Til dine notifikationsbehov.",
         "Codecookincollaborators": "Kodnings samarbejdspartnere.",
-        "toolbarDescription": "Toolbarr løser problemer med Starr-apps. Den leveres med fem stjerner fra <a href=\"{url}\">Toys Arr Us</a>.",
+        "toolbarDescription": "Toolbarr løser problemer med Starr-apps.",
         "CreatedbyGoLift": "Oprettet af <a href=\"{goLiftURL}\">Go Lift</a> for <a href=\"{notifiarrURL}\">Notifiarr</a>.",
         "WritteninSvelte": "Skrevet på <a href=\"{svelteURL}\">Svelte</a> ved hjælp af <a href=\"{wailsURL}\">Wails</a>."
     },

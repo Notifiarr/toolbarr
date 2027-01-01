@@ -7,14 +7,11 @@
 </script>
 
 <BGLogo {hidden} url="notifiarr">
-  <Container>
+  <Container fluid>
     <Row>
       <h1>{$_('words.Resources')}</h1>
       <Card body color="danger">{$_('incompletePage')}</Card>
-      <p>
-        Starr apps, unpackerr, notifiarr, autobrr, others?<br />
-        We can make this load dynamically from toys-arr.us.
-      </p>
+      <p>Starr apps, unpackerr, notifiarr, autobrr, others.</p>
     </Row>
   </Container>
 </BGLogo>

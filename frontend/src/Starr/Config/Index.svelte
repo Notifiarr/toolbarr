@@ -41,7 +41,7 @@
         }}>
         {#snippet header()}<span>
             <Badge class="superbadge" color={id == idx && open ? 'success' : 'secondary'}>
-              {idx}
+              {idx + 1}
             </Badge>
             <h4 class="d-inline-block accordian-header">{instance.Name}</h4>
             <Badge color="primary">{instance.URL}</Badge>

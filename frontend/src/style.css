@@ -3,19 +3,19 @@ body {
   font-family: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto",
   "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
   sans-serif;
-  background-image: url(/src/assets/images/vintage-background.png);
-  background-color: #fffeee;
-  transition: background-image 0.6s;
-  background-position: top;
-  background-repeat: repeat;
+  background-color: #f4ecdc;
+  background-image: radial-gradient(ellipse 95% 80% at 50% 28%, #fffdf8 0%, #f6efe2 46%, #e6d5b8 100%);
+  transition: background-color 0.4s, background-image 0.4s;
+  background-position: center;
+  background-repeat: no-repeat;
   background-size: cover;
   text-align: center;
 }
 
 body.dark-mode {
-  transition: background-image 0.4s;
-  background-image: url(/src/assets/images/dark-background.png);
-  background-color: #1d3040;
+  transition: background-color 0.4s, background-image 0.4s;
+  background-image: url(/src/assets/images/dark-background.svg);
+  background-color: #090909;
 }
 
 /* These need to be 100% so their contents can fill the page. */
@@ -71,7 +71,29 @@ body.dark-mode .nav-link:hover {
 /* Make bootstrap card backgrounds slightly transparent. */
 .card {
   margin-top: 3px;
-  --bs-bg-opacity: 0.5 !important;
+  --bs-bg-opacity: 0.82 !important;
+}
+
+body.dark-mode .card {
+  --bs-bg-opacity: 0.38 !important;
+}
+
+.card-header,
+.card-footer {
+  background-color: transparent !important;
+}
+
+/* Make accordion panels as translucent as the action cards. */
+body .accordion {
+  --bs-accordion-bg: rgba(var(--bs-light-rgb), 0.82);
+  --bs-accordion-btn-bg: transparent;
+  --bs-accordion-active-bg: transparent;
+}
+
+body.dark-mode .accordion {
+  --bs-accordion-bg: rgba(var(--bs-secondary-rgb), 0.38);
+  --bs-accordion-active-color: #fff;
+  --bs-accordion-btn-active-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3e%3cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3e%3c/svg%3e");
 }
 
 /* a dope font. */

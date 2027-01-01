@@ -110,7 +110,7 @@
         "Visitthesausagefactory": "Visita la fabbrica di salsicce.",
         "Foryournotificationsneeds": "Per le vostre esigenze di notifiche.",
         "OpenFolder": "Aprire la cartella",
-        "toolbarDescription": "Toolbarr risolve i problemi delle applicazioni Starr. Ha ricevuto una valutazione di cinque stelle da <a href=\"{url}\">Toys Arr Us</a>.",
+        "toolbarDescription": "Toolbarr risolve i problemi delle applicazioni Starr.",
         "CreatedbyGoLift": "Creato da <a href=\"{goLiftURL}\">Go Lift</a> per <a href=\"{notifiarrURL}\">Notifiarr</a>.",
         "WritteninSvelte": "Scritto in <a href=\"{svelteURL}\">Svelte</a> usando <a href=\"{wailsURL}\">Wails</a>.",
         "Checkingforupdate": "Controllo gli aggiornamenti...",
@@ -126,8 +126,7 @@
         "Diskimagedownloaded": "Immagine disco scaricata!",
         "Installerdownloaded": "Installatore scaricato!",
         "Clickabuttontouseit": "Fare clic su un pulsante per utilizzarlo.",
-        "Up-to-date": "Aggiornato!",
-        "Backgroundbyrawpixel": "Sfondi di <a href=\"{rawPixelURL}\">rawpixel</a> su <a href=\"{freepikURL}\">Freepik</a>."
+        "Up-to-date": "Aggiornato!"
     },
     "instances": {
         "SuccessMsg": "Eseguito: {msg}",

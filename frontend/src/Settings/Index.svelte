@@ -38,7 +38,7 @@
 
 <BGLogo {hidden} url="golift">
   <div class="settings">
-    <Container>
+    <Container fluid>
       <Row>
         <p>{$_('main_application_settings')}</p>
         <Form class="Settings">
@@ -133,5 +133,10 @@
     min-width: max-content;
     width: 25%;
     max-width: 200px;
+  }
+
+  .settings :global(.input-group),
+  .settings :global(.mb-3) {
+    margin-bottom: 3px !important;
   }
 </style>

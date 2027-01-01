@@ -12,12 +12,10 @@
     AccordionItem,
     Badge,
     Card,
-    Col,
     FormGroup,
     Input,
     InputGroup,
     InputGroupText,
-    Row,
   } from '@sveltestrap/sveltestrap'
   let { starrApp, hidden = $bindable() } = $props()
 
@@ -36,35 +34,6 @@
     const idx = Number(selectedIndex)
     if (idx < 0 || idx >= instances.length) {
       selectedIndex = $conf.Instance[starrApp] ?? 0
-    }
-  })
-
-  function viewportWidth() {
-    // WKWebView on macOS can report a stale innerWidth during resize.
-    return document.documentElement.clientWidth || window.innerWidth
-  }
-
-  let width = $state(viewportWidth())
-  let small = $derived(width < 1200)
-
-  function updateWidth() {
-    width = viewportWidth()
-    if (width < 1200) menuOpen = true
-  }
-
-  $effect(() => {
-    updateWidth()
-    const onResize = () => {
-      updateWidth()
-      requestAnimationFrame(updateWidth)
-      setTimeout(updateWidth, 50)
-    }
-    window.addEventListener('resize', onResize)
-    const observer = new ResizeObserver(onResize)
-    observer.observe(document.documentElement)
-    return () => {
-      window.removeEventListener('resize', onResize)
-      observer.disconnect()
     }
   })
 </script>
@@ -101,71 +70,70 @@
         </Input>
       </InputGroup>
     </FormGroup>
-
-    <!-- Display the nav links in the accordion header when the screen is small. -->
-    {#if small}
-      <Tabs bind:tab fill pills {starrApp} {mutating} />
-    {/if}
   </AccordionItem>
 </Accordion>
 
-<Row>
-  <div class="container">
-    <Col xs="12">
-      {#if !small}
-        <!-- this creates a toggler-caret that closes/opens the left side nav link menu -->
-        <a
-          href="/"
-          onclick={e => {
-            e.preventDefault()
-            menuOpen = !menuOpen
-          }}>
-          <Fa class="toggle" pull="left" icon={menuOpen ? faCaretRight : faCaretLeft} />
-        </a>
-        <!-- Display the nav links in the side bar when the screen is not small. -->
-        {#if menuOpen}
-          <div class="left">
-            <Card color={$conf.Dark ? 'dark' : 'secondary'}>
-              <Tabs bind:tab showTitle vertical pills {starrApp} {mutating} />
-            </Card>
-          </div>
-        {/if}
-      {/if}
-      <div class="right">
-        <!-- Display the selected tool, pass in selected instance. -->
-        <Action
-          bind:updating
-          bind:mutating
-          {starrApp}
-          {showTitle}
-          bind:tab
-          {hidden}
-          {instance} />
-      </div>
-    </Col>
+<div class="actions-layout">
+  <!-- this creates a toggler-caret that closes/opens the left side nav link menu -->
+  <a
+    class="toggle-link"
+    href="/"
+    onclick={e => {
+      e.preventDefault()
+      menuOpen = !menuOpen
+    }}>
+    <Fa class="toggle" icon={menuOpen ? faCaretRight : faCaretLeft} />
+  </a>
+  {#if menuOpen}
+    <div class="left">
+      <Card color={$conf.Dark ? 'secondary' : 'light'}>
+        <Tabs bind:tab showTitle vertical pills {starrApp} {mutating} />
+      </Card>
+    </div>
+  {/if}
+  <div class="right">
+    <!-- Display the selected tool, pass in selected instance. -->
+    <Action
+      bind:updating
+      bind:mutating
+      {starrApp}
+      {showTitle}
+      bind:tab
+      {hidden}
+      {instance} />
   </div>
-</Row>
+</div>
 
 <style>
-  .container :global(.toggle) {
-    margin-top: -4px;
-    margin-left: -6px;
-    margin-right: -2px;
-  }
-
-  .container {
+  .actions-layout {
+    position: relative;
     display: flex;
   }
 
+  .toggle-link {
+    position: absolute;
+    left: -12px;
+    top: -9px;
+    z-index: 1;
+    line-height: 1;
+  }
+
+  .actions-layout :global(.toggle) {
+    display: block;
+    font-size: 21px;
+    height: 21px;
+    width: 21px;
+  }
+
   .left {
-    margin-top: 1px;
     margin-right: 2px;
-    float: left;
     width: max-content;
+    flex: 0 0 auto;
   }
 
   .right {
     flex-grow: 1;
+    min-width: 0;
   }
 
   .accordian-header {
