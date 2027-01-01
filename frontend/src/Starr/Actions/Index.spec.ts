@@ -180,6 +180,8 @@ describe('Actions tool switching', () => {
     expect(screen.queryByText('Client One')).not.toBeInTheDocument()
     expect(tabLink('Indexers')).toHaveClass('active')
 
+    expect(screen.getByRole('combobox')).toBeDisabled()
+
     save.resolve({ Msg: 'saved', Data: { ...indexer, enableRss: false } })
     await waitFor(() => {
       expect(screen.queryByText('Unsaved Changes!')).not.toBeInTheDocument()
@@ -187,6 +189,7 @@ describe('Actions tool switching', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Import File' })).toBeInTheDocument()
     })
+    expect(screen.getByRole('combobox')).toBeEnabled()
 
     await fireEvent.click(tabLink('Download Clients'))
     expect(await screen.findByText('Client One')).toBeInTheDocument()
@@ -241,5 +244,16 @@ describe('Actions tool switching', () => {
       expect(screen.getByText('Client One')).toBeInTheDocument()
     })
     expect(screen.queryByText('Blocked Movie')).not.toBeInTheDocument()
+  })
+
+  it('keeps the instance selector available while a load is in flight', async () => {
+    const indexers = deferred<(typeof indexer)[]>()
+    api.Indexers.mockReturnValue(indexers.promise)
+
+    await renderActions()
+    expect(screen.getByRole('combobox')).toBeEnabled()
+
+    indexers.resolve([indexer])
+    expect(await screen.findByText('Indexer One')).toBeInTheDocument()
   })
 })
