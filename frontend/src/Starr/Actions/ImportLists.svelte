@@ -19,6 +19,8 @@
   import FieldInput from './fragments/fieldInput.svelte'
   import SelectAll from './fragments/selectAllHeader.svelte'
   import SelectRow from './fragments/selectAllRow.svelte'
+  import Columns from './fragments/columns.svelte'
+  import { columnShown, type ColumnOption } from './columns'
   import { Card, Table, Tooltip, Icon, Collapse } from '@sveltestrap/sveltestrap'
   let {
     info = $bindable(),
@@ -26,6 +28,7 @@
     tab = $bindable(),
     updating = $bindable(),
     mutating = $bindable(false),
+    footer = true,
     selected = $bindable({}),
     applyAll = $_('instances.applyAllimportList', {
       values: { starrApp: instance.Name },
@@ -41,6 +44,24 @@
   let reactiveForm = $state(parsedForm)
   form = reactiveForm
   let starrApp = $derived(instance.App)
+  let columnOptions: ColumnOption[] = $derived([
+    { id: 'type', label: 'Type' },
+    { id: 'name', label: 'Name', locked: true },
+    { id: 'enableAutomaticAdd', label: 'Automatic Add' },
+    ...(starrApp != 'Sonarr'
+      ? [
+          {
+            id: starrApp == 'Radarr' ? 'enabled' : 'shouldMonitorExisting',
+            label: starrApp == 'Radarr' ? 'Enabled' : 'Monitor Existing',
+          },
+        ]
+      : []),
+    {
+      id: starrApp == 'Sonarr' ? 'seasonFolder' : 'shouldSearch',
+      label: starrApp == 'Sonarr' ? 'Season Folder' : 'Search',
+    },
+  ])
+  let visible: Record<string, boolean> = $state({})
   let qualityProfiles: any = $state()
   let metadataProfiles: any = $state()
   let rootFolders: any = $state()
@@ -76,41 +97,53 @@
   })
 </script>
 
+{#if footer}
+  <Columns tab="ImportLists" options={columnOptions} bind:visible />
+{/if}
+
 <Table bordered>
   <tr>
     <SelectAll bind:all bind:selected bind:updating icon="check2-all" />
-    <th class="d-none d-sm-table-cell">
-      <Tooltip target="il{instance.App}Type">{$_('words.Implementation')}</Tooltip>
-      <span id="il{instance.App}Type">
-        {$_('words.Type')}
-        <Icon class="small text-info" name="box-arrow-up-right" />
-      </span>
-    </th>
+    {#if columnShown(visible, 'type')}
+      <th class="d-none d-sm-table-cell">
+        <Tooltip target="il{instance.App}Type">{$_('words.Implementation')}</Tooltip>
+        <span id="il{instance.App}Type">
+          {$_('words.Type')}
+          <Icon class="small text-info" name="box-arrow-up-right" />
+        </span>
+      </th>
+    {/if}
     <th>{$_('words.Name')}</th>
-    <th>
-      <Dropdown
-        bind:form
-        {updating}
-        {starrApp}
-        field="enableAutomaticAdd"
-        name="instances.enableAutoTitle" />
-    </th>
-    {#if starrApp != 'Sonarr'}
+    {#if columnShown(visible, 'enableAutomaticAdd')}
       <th>
-        {#if starrApp == 'Radarr'}
-          <Dropdown bind:form {updating} {starrApp} field="enabled" />
+        <Dropdown
+          bind:form
+          {updating}
+          {starrApp}
+          field="enableAutomaticAdd"
+          name="instances.enableAutoTitle" />
+      </th>
+    {/if}
+    {#if starrApp != 'Sonarr'}
+      {#if columnShown(visible, starrApp == 'Radarr' ? 'enabled' : 'shouldMonitorExisting')}
+        <th>
+          {#if starrApp == 'Radarr'}
+            <Dropdown bind:form {updating} {starrApp} field="enabled" />
+          {:else}
+            <Dropdown bind:form {updating} {starrApp} field="shouldMonitorExisting" />
+          {/if}
+        </th>
+      {/if}
+    {/if}
+    {#if columnShown(visible, starrApp == 'Sonarr' ? 'seasonFolder' : 'shouldSearch')}
+      <th>
+        {#if starrApp == 'Sonarr'}
+          <Dropdown bind:form {updating} {starrApp} field="seasonFolder" />
         {:else}
-          <Dropdown bind:form {updating} {starrApp} field="shouldMonitorExisting" />
+          <Dropdown bind:form {updating} {starrApp} field="shouldSearch" />
         {/if}
       </th>
     {/if}
-    <th>
-      {#if starrApp == 'Sonarr'}
-        <Dropdown bind:form {updating} {starrApp} field="seasonFolder" />
-      {:else}
-        <Dropdown bind:form {updating} {starrApp} field="shouldSearch" />
-      {/if}
-    </th>
   </tr>
 
   {#each info as list, idx}
@@ -310,7 +343,12 @@
         {/each}
       </ConfigModal>
 
-      <SelectRow {updating} bind:selected id={loopid} item={list}>
+      <SelectRow
+        {updating}
+        bind:selected
+        id={loopid}
+        item={list}
+        showType={columnShown(visible, 'type')}>
         <td
           class={JSON.stringify(form[idx]) != JSON.stringify(list)
             ? 'border-warning'
@@ -326,25 +364,35 @@
           </a>
         </td>
         <!-- The order here must match the dropdown menus at the top. -->
-        <TDInput
-          {idx}
-          {info}
-          {updating}
-          bind:form
-          field="enableAutomaticAdd"
-          type="switch" />
-        <TDInput {idx} {info} {updating} bind:form field="enableAuto" type="switch" />
-        <TDInput
-          {idx}
-          {info}
-          {updating}
-          bind:form
-          field="shouldMonitorExisting"
-          type="switch" />
-        <TDInput {idx} {info} {updating} bind:form field="enabled" type="switch" />
-        <TDInput {idx} {info} {updating} bind:form field="shouldSearch" type="switch" />
-        <TDInput {idx} {info} {updating} bind:form field="searchOnAdd" type="switch" />
-        <TDInput {idx} {info} {updating} bind:form field="seasonFolder" type="switch" />
+        {#if columnShown(visible, 'enableAutomaticAdd')}
+          <TDInput
+            {idx}
+            {info}
+            {updating}
+            bind:form
+            field="enableAutomaticAdd"
+            type="switch" />
+          <TDInput {idx} {info} {updating} bind:form field="enableAuto" type="switch" />
+        {/if}
+        {#if columnShown(visible, 'shouldMonitorExisting')}
+          <TDInput
+            {idx}
+            {info}
+            {updating}
+            bind:form
+            field="shouldMonitorExisting"
+            type="switch" />
+        {/if}
+        {#if columnShown(visible, 'enabled')}
+          <TDInput {idx} {info} {updating} bind:form field="enabled" type="switch" />
+        {/if}
+        {#if columnShown(visible, 'shouldSearch')}
+          <TDInput {idx} {info} {updating} bind:form field="shouldSearch" type="switch" />
+          <TDInput {idx} {info} {updating} bind:form field="searchOnAdd" type="switch" />
+        {/if}
+        {#if columnShown(visible, 'seasonFolder')}
+          <TDInput {idx} {info} {updating} bind:form field="seasonFolder" type="switch" />
+        {/if}
       </SelectRow>
     {/if}<!-- /if (client) -->
   {/each}<!-- /each info as client, idx -->
@@ -379,7 +427,12 @@
       </span>
     </h5>
     <Collapse isOpen={exclusions != undefined && exclusionsOpen}>
-      <Exclusions bind:updating bind:mutating info={exclusions} {instance} />
+      <Exclusions
+        footer={false}
+        bind:updating
+        bind:mutating
+        info={exclusions}
+        {instance} />
     </Collapse>
   </Card>
 {/if}

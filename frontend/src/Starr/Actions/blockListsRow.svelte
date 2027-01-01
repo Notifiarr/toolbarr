@@ -2,6 +2,7 @@
   import { Table, Popover, Badge, Icon, Tooltip } from '@sveltestrap/sveltestrap'
   import { _, date } from '/src/libs/Translate.svelte'
   import { conf, type Instance } from '/src/libs/config'
+  import { columnShown } from './columns'
   let {
     list,
     idx,
@@ -9,6 +10,7 @@
     qualityProfiles,
     metadataProfiles,
     instance,
+    visible = {},
   }: {
     list: any
     idx: number
@@ -16,6 +18,7 @@
     qualityProfiles: any
     metadataProfiles: any
     instance: Instance
+    visible?: Record<string, boolean>
   } = $props()
 
   function poster(data: any): string {
@@ -155,15 +158,23 @@
 </td>
 
 <!-- This one disappears on smaller widths. -->
-<td class="nowrap d-none d-md-table-cell" id="sourceTitle{id}">
-  {@html max(maxTDlen, list.sourceTitle)}
-  {#if list.sourceTitle.length > maxTDlen + 3}
-    <Tooltip target="sourceTitle{id}">{list.sourceTitle}</Tooltip>
-  {/if}
-</td>
-<td class="nowrap d-none d-md-table-cell">{list.indexer}</td>
-<td class="nowrap">{list.quality.quality.name}</td>
-<td class="nowrap">{date(list.date)}</td>
+{#if columnShown(visible, 'sourceTitle')}
+  <td class="nowrap d-none d-md-table-cell" id="sourceTitle{id}">
+    {@html max(maxTDlen, list.sourceTitle)}
+    {#if list.sourceTitle.length > maxTDlen + 3}
+      <Tooltip target="sourceTitle{id}">{list.sourceTitle}</Tooltip>
+    {/if}
+  </td>
+{/if}
+{#if columnShown(visible, 'indexer')}
+  <td class="nowrap d-none d-md-table-cell">{list.indexer}</td>
+{/if}
+{#if columnShown(visible, 'quality')}
+  <td class="nowrap">{list.quality.quality.name}</td>
+{/if}
+{#if columnShown(visible, 'date')}
+  <td class="nowrap">{date(list.date)}</td>
+{/if}
 
 <style>
   .nowrap {

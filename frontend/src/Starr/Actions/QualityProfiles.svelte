@@ -18,12 +18,15 @@
   } from '@sveltestrap/sveltestrap'
   import SelectAll from './fragments/selectAllHeader.svelte'
   import SelectRow from './fragments/selectAllRow.svelte'
+  import Columns from './fragments/columns.svelte'
+  import { columnShown, type ColumnOption } from './columns'
   let {
     tab = $bindable(),
     info = $bindable(),
     instance = $bindable(),
     updating = $bindable(),
     mutating = $bindable(false),
+    footer = true,
     str = $bindable(''),
     form = $bindable(undefined),
     selected = $bindable({}),
@@ -35,16 +38,30 @@
   const parsedForm = JSON.parse(str)
   let reactiveForm = $state(parsedForm)
   form = reactiveForm
+  const columnOptions: ColumnOption[] = [
+    { id: 'name', label: 'Name', locked: true },
+    { id: 'upgradeAllowed', label: 'Upgrade Allowed' },
+    { id: 'cutoff', label: 'Upgrade Until' },
+  ]
+  let visible: Record<string, boolean> = $state({})
 </script>
+
+{#if footer}
+  <Columns tab="QualityProfiles" options={columnOptions} bind:visible />
+{/if}
 
 <Table bordered>
   <tr>
     <SelectAll bind:all bind:selected bind:updating icon="check2-all" />
     <th>{$_('words.Name')}</th>
-    <th>
-      <Dropdown bind:form {updating} starrApp={instance.App} field="upgradeAllowed" />
-    </th>
-    <th>{$_('instances.UpgradeUntil')}</th>
+    {#if columnShown(visible, 'upgradeAllowed')}
+      <th>
+        <Dropdown bind:form {updating} starrApp={instance.App} field="upgradeAllowed" />
+      </th>
+    {/if}
+    {#if columnShown(visible, 'cutoff')}
+      <th>{$_('instances.UpgradeUntil')}</th>
+    {/if}
   </tr>
 
   {#each info as profile, idx}
@@ -122,18 +139,28 @@
           </ConfigModal>
         </td>
 
-        <TDInput {idx} {info} {updating} bind:form field="upgradeAllowed" type="switch" />
-        <TDInput {idx} {info} {updating} bind:form field="cutoff" type="select">
-          {#each profile.items as item}
-            {#if item.allowed}
-              <option
-                disabled={!form[idx].upgradeAllowed}
-                value={item.id !== undefined ? item.id : item.quality.id}>
-                {item.name !== undefined ? item.name : item.quality.name}
-              </option>
-            {/if}
-          {/each}
-        </TDInput>
+        {#if columnShown(visible, 'upgradeAllowed')}
+          <TDInput
+            {idx}
+            {info}
+            {updating}
+            bind:form
+            field="upgradeAllowed"
+            type="switch" />
+        {/if}
+        {#if columnShown(visible, 'cutoff')}
+          <TDInput {idx} {info} {updating} bind:form field="cutoff" type="select">
+            {#each profile.items as item}
+              {#if item.allowed}
+                <option
+                  disabled={!form[idx].upgradeAllowed}
+                  value={item.id !== undefined ? item.id : item.quality.id}>
+                  {item.name !== undefined ? item.name : item.quality.name}
+                </option>
+              {/if}
+            {/each}
+          </TDInput>
+        {/if}
       </SelectRow>
     {/if}<!-- /if (profile) -->
   {/each}<!-- /each info as profile, idx -->

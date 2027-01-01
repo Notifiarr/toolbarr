@@ -6,6 +6,7 @@
     selected = $bindable(),
     item = undefined,
     showID = true,
+    showType = true,
     children = undefined,
   } = $props()
 
@@ -26,7 +27,7 @@
     <td class="d-none d-md-table-cell">{id}</td>
   {/if}
 
-  {#if item && (item.listType || (item.protocol && item.implementation))}
+  {#if showType && item && (item.listType || (item.protocol && item.implementation))}
     <td class="d-none d-sm-table-cell">
       <Tooltip target={link}>
         {item.listType ? item.listType : item.protocol}

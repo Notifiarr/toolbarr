@@ -259,6 +259,7 @@
             "indexerAuth": "Auth",
             "indexerInfo": "Info"
         },
+        "Columns": "Columns",
         "CustomFormats": "Custom Formats",
         "CustomFormatsHelp": "Custom formats score releases from their conditions. Open a format to edit its conditions, or paste a release title to see which formats match.",
         "IncludeCFWhenRenaming": "Include When Renaming",

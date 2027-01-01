@@ -3,6 +3,8 @@
   import Footer from './fragments/footer.svelte'
   import SelectAll from './fragments/selectAllHeader.svelte'
   import SelectRow from './fragments/selectAllRow.svelte'
+  import Columns from './fragments/columns.svelte'
+  import { columnShown, type ColumnOption } from './columns'
   import {
     Alert,
     Badge,
@@ -53,6 +55,7 @@
     instance = $bindable(),
     updating = $bindable(),
     mutating = $bindable(false),
+    footer = true,
     selected = $bindable({}),
     str = $bindable(''),
     form = $bindable(undefined),
@@ -61,6 +64,13 @@
   let all = $state(false)
   str = JSON.stringify(info)
   form = JSON.parse(str)
+  const columnOptions: ColumnOption[] = [
+    { id: 'name', label: 'Name', locked: true },
+    { id: 'rename', label: 'Include When Renaming' },
+    { id: 'conditions', label: 'Conditions' },
+    { id: 'edit', label: 'Change' },
+  ]
+  let visible: Record<string, boolean> = $state({})
 
   let schema = $state<FormatSchema[]>([])
   let schemaError = $state('')
@@ -295,21 +305,30 @@
 {#if !info?.length}
   <Alert color="secondary">{$_('instances.NoCustomFormats')}</Alert>
 {:else}
+  {#if footer}
+    <Columns tab="CustomFormats" options={columnOptions} bind:visible />
+  {/if}
   <Table bordered>
     <tr>
       <SelectAll bind:all bind:selected bind:updating icon="check2-all" />
       <th>{$_('words.Name')}</th>
-      <th>
-        <span id="rename-help">{$_('instances.IncludeCFWhenRenaming')}</span>
-        <Tooltip target="rename-help">
-          {$_('instances.IncludeCFWhenRenamingHelp')}
-        </Tooltip>
-      </th>
-      <th>
-        <span id="conditions-help">{$_('instances.Conditions')}</span>
-        <Tooltip target="conditions-help">{$_('instances.ConditionsHelp')}</Tooltip>
-      </th>
-      <th></th>
+      {#if columnShown(visible, 'rename')}
+        <th>
+          <span id="rename-help">{$_('instances.IncludeCFWhenRenaming')}</span>
+          <Tooltip target="rename-help">
+            {$_('instances.IncludeCFWhenRenamingHelp')}
+          </Tooltip>
+        </th>
+      {/if}
+      {#if columnShown(visible, 'conditions')}
+        <th>
+          <span id="conditions-help">{$_('instances.Conditions')}</span>
+          <Tooltip target="conditions-help">{$_('instances.ConditionsHelp')}</Tooltip>
+        </th>
+      {/if}
+      {#if columnShown(visible, 'edit')}
+        <th></th>
+      {/if}
     </tr>
     {#each info as format, idx (format.id)}
       {#if format}
@@ -324,38 +343,44 @@
               {format.name}
             </a>
           </td>
-          <td>
-            <Badge
-              color={format.includeCustomFormatWhenRenaming ? 'success' : 'secondary'}>
-              {format.includeCustomFormatWhenRenaming
-                ? $_('configvalues.Enabled')
-                : $_('configvalues.Disabled')}
-            </Badge>
-          </td>
-          <td>
-            {#if format.specifications?.length}
-              {#each format.specifications as spec, specIdx (spec.name + specIdx)}
-                <div class="condition">
-                  <Badge color={spec.negate ? 'warning' : 'info'}>
-                    {spec.implementationName || spec.implementation}
-                  </Badge>
-                  {conditionDetail(spec)}
-                </div>
-              {/each}
-            {:else}
-              <span class="text-muted">{$_('instances.NoConditions')}</span>
-            {/if}
-          </td>
-          <td>
-            <a
-              href="/"
-              onclick={e => {
-                e.preventDefault()
-                if (!updating) openEditor(format)
-              }}>
-              {$_('words.Change')}
-            </a>
-          </td>
+          {#if columnShown(visible, 'rename')}
+            <td>
+              <Badge
+                color={format.includeCustomFormatWhenRenaming ? 'success' : 'secondary'}>
+                {format.includeCustomFormatWhenRenaming
+                  ? $_('configvalues.Enabled')
+                  : $_('configvalues.Disabled')}
+              </Badge>
+            </td>
+          {/if}
+          {#if columnShown(visible, 'conditions')}
+            <td>
+              {#if format.specifications?.length}
+                {#each format.specifications as spec, specIdx (spec.name + specIdx)}
+                  <div class="condition">
+                    <Badge color={spec.negate ? 'warning' : 'info'}>
+                      {spec.implementationName || spec.implementation}
+                    </Badge>
+                    {conditionDetail(spec)}
+                  </div>
+                {/each}
+              {:else}
+                <span class="text-muted">{$_('instances.NoConditions')}</span>
+              {/if}
+            </td>
+          {/if}
+          {#if columnShown(visible, 'edit')}
+            <td>
+              <a
+                href="/"
+                onclick={e => {
+                  e.preventDefault()
+                  if (!updating) openEditor(format)
+                }}>
+                {$_('words.Change')}
+              </a>
+            </td>
+          {/if}
         </SelectRow>
       {/if}
     {/each}

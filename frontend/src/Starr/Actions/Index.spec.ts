@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { conf } from '/src/libs/config'
 import Index from './Index.svelte'
@@ -221,7 +221,7 @@ describe('Actions tool switching', () => {
     await renderActions()
     expect(await screen.findByText('Indexer One')).toBeInTheDocument()
 
-    const rss = screen.getAllByRole('checkbox')[1]
+    const rss = within(screen.getByRole('table')).getAllByRole('checkbox')[1]
     await fireEvent.click(rss)
     expect(await screen.findByText('Unsaved Changes!')).toBeInTheDocument()
 
@@ -257,7 +257,7 @@ describe('Actions tool switching', () => {
     await renderActions()
     expect(await screen.findByText('Indexer One')).toBeInTheDocument()
 
-    await fireEvent.click(screen.getAllByRole('checkbox')[0])
+    await fireEvent.click(within(screen.getByRole('table')).getAllByRole('checkbox')[0])
     expect(
       await screen.findByRole('button', { name: 'Delete 1 Selected' }),
     ).toBeInTheDocument()
