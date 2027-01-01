@@ -67,8 +67,9 @@
 
   $effect(() => {
     const next = cloneConfig(info)
-    form = coerceConfig(next, next)
-    saved = JSON.stringify(form)
+    const coerced = coerceConfig(next, next)
+    form = coerced
+    saved = JSON.stringify(coerced)
   })
 
   function payload() {
@@ -119,7 +120,10 @@
     await importFile(instance).then(
       (resp: any) => {
         if (resp && resp.Data) {
-          form = coerceConfig(cloneConfig(resp.Data), cloneConfig(info))
+          form = coerceConfig(
+            { ...cloneConfig(info), ...cloneConfig(resp.Data) },
+            cloneConfig(info),
+          )
           goodMsg = resp.Msg
           toast('success', resp.Msg)
         }
@@ -146,20 +150,36 @@
           <Tooltip target={'cfg-' + key}>{fieldHelpText(key)}</Tooltip>
         {/if}
         {#if typeof cloneConfig(info)[key] == 'boolean'}
-          <Input type="select" bind:value={form[key]} disabled={updating}>
+          <Input
+            type="select"
+            bind:value={form[key]}
+            disabled={updating}
+            aria-labelledby={'cfg-' + key}>
             <option value={true}>{$_('configvalues.Enabled')}</option>
             <option value={false}>{$_('configvalues.Disabled')}</option>
           </Input>
         {:else if fieldOptions(key)}
-          <Input type="select" bind:value={form[key]} disabled={updating}>
+          <Input
+            type="select"
+            bind:value={form[key]}
+            disabled={updating}
+            aria-labelledby={'cfg-' + key}>
             {#each fieldOptions(key) ?? [] as option (String(option.value))}
               <option value={option.value}>{option.label}</option>
             {/each}
           </Input>
         {:else if typeof form[key] == 'number'}
-          <Input type="number" bind:value={form[key]} disabled={updating} />
+          <Input
+            type="number"
+            bind:value={form[key]}
+            disabled={updating}
+            aria-labelledby={'cfg-' + key} />
         {:else}
-          <Input type="text" bind:value={form[key]} disabled={updating} />
+          <Input
+            type="text"
+            bind:value={form[key]}
+            disabled={updating}
+            aria-labelledby={'cfg-' + key} />
         {/if}
       </InputGroup>
       {#if fieldHelpText(key)}
