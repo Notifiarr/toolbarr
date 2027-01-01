@@ -95,10 +95,16 @@
     {#each info.records as list (list.id)}
       {#if list}
         <tr>
-          <td class="nowrap" id={'history-type-' + list.id}>
-            <Fa
-              class={historyEventColor(list.eventType)}
-              icon={historyEventIcon(list.eventType)} />
+          <td class="nowrap">
+            <button
+              type="button"
+              class="event"
+              id={'history-type-' + list.id}
+              aria-label={eventLabel(list.eventType)}>
+              <Fa
+                class={historyEventColor(list.eventType)}
+                icon={historyEventIcon(list.eventType)} />
+            </button>
             <Tooltip target={'history-type-' + list.id}>
               {eventLabel(list.eventType)}
             </Tooltip>
@@ -175,6 +181,13 @@
   }
 
   .sort {
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+
+  .event {
+    display: inline-flex;
     background: none;
     border: 0;
     padding: 0;

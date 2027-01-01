@@ -67,11 +67,16 @@
       DatabaseHistory(request, pageSize, page, 'date', 'descending').then(
         rep => {
           if (seq !== loadSeq) return
-          info = rep
-          pages = Math.max(
+          const nextPages = Math.max(
             1,
-            Math.ceil((info.totalRecords ?? 0) / (info.pageSize || pageSize)),
+            Math.ceil((rep.totalRecords ?? 0) / (rep.pageSize || pageSize)),
           )
+          pages = nextPages
+          if (page > nextPages) {
+            page = nextPages
+            return
+          }
+          info = rep
           updating = false
         },
         err => {
@@ -268,10 +273,18 @@
                   id={list.id}
                   item={list}
                   showID={false}>
-                  <td class="nowrap" id={'purge-type-' + list.id}>
-                    <Fa
-                      class={historyEventColor(list.eventType)}
-                      icon={historyEventIcon(list.eventType)} />
+                  <td class="nowrap">
+                    <button
+                      type="button"
+                      class="event"
+                      id={'purge-type-' + list.id}
+                      aria-label={historyEventKey(list.eventType)
+                        ? $_(historyEventKey(list.eventType))
+                        : list.eventType}>
+                      <Fa
+                        class={historyEventColor(list.eventType)}
+                        icon={historyEventIcon(list.eventType)} />
+                    </button>
                     <Tooltip target={'purge-type-' + list.id}>
                       {historyEventKey(list.eventType)
                         ? $_(historyEventKey(list.eventType))
@@ -330,5 +343,12 @@
   .nowrap {
     white-space: nowrap;
     width: max-content;
+  }
+
+  .event {
+    display: inline-flex;
+    background: none;
+    border: 0;
+    padding: 0;
   }
 </style>
