@@ -26,6 +26,7 @@
     instance = $bindable(),
     updating = $bindable(),
     mutating = $bindable(false),
+    footer = true,
     str = $bindable(''),
     form = $bindable(undefined),
     selected = $bindable({}),
@@ -45,7 +46,9 @@
   let visible: Record<string, boolean> = $state({})
 </script>
 
-<Columns tab="QualityProfiles" options={columnOptions} bind:visible />
+{#if footer}
+  <Columns tab="QualityProfiles" options={columnOptions} bind:visible />
+{/if}
 
 <Table bordered>
   <tr>

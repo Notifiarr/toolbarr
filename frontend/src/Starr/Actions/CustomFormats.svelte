@@ -55,6 +55,7 @@
     instance = $bindable(),
     updating = $bindable(),
     mutating = $bindable(false),
+    footer = true,
     selected = $bindable({}),
     str = $bindable(''),
     form = $bindable(undefined),
@@ -304,7 +305,9 @@
 {#if !info?.length}
   <Alert color="secondary">{$_('instances.NoCustomFormats')}</Alert>
 {:else}
-  <Columns tab="CustomFormats" options={columnOptions} bind:visible />
+  {#if footer}
+    <Columns tab="CustomFormats" options={columnOptions} bind:visible />
+  {/if}
   <Table bordered>
     <tr>
       <SelectAll bind:all bind:selected bind:updating icon="check2-all" />

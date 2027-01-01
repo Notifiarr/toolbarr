@@ -1,14 +1,8 @@
 <script lang="ts">
-  import {
-    ButtonDropdown,
-    DropdownItem,
-    DropdownMenu,
-    DropdownToggle,
-    Input,
-  } from '@sveltestrap/sveltestrap'
-  import { _ } from '/src/libs/Translate.svelte'
-  import { untrack } from 'svelte'
-  import { loadColumns, saveColumns, type ColumnOption } from '../columns'
+  import { getContext, untrack } from 'svelte'
+  import { columnShown, loadColumns, saveColumns, type ColumnOption } from '../columns'
+  import ColumnsMenu from './columnsMenu.svelte'
+  import type { ColumnsHost } from '../columnsHost'
 
   let {
     tab,
@@ -16,7 +10,7 @@
     visible = $bindable(),
   }: { tab: string; options: ColumnOption[]; visible: Record<string, boolean> } = $props()
 
-  let open = $state(false)
+  const host = getContext<ColumnsHost | undefined>('columnsHost')
 
   $effect(() => {
     const next = loadColumns(tab, options)
@@ -25,29 +19,37 @@
     })
   })
 
-  function toggle(id: string, locked = false) {
-    if (locked) return
-    visible = { ...visible, [id]: !visible[id] }
+  function toggle(id: string) {
+    const option = options.find(item => item.id == id)
+    if (option?.locked) return
+    visible = { ...visible, [id]: !columnShown(visible, id) }
     saveColumns(tab, visible)
   }
+
+  $effect(() => {
+    if (!host) return
+    const currentTab = tab
+    const currentOptions = options
+    const currentVisible = visible
+    untrack(() => {
+      host.tab = currentTab
+      host.options = currentOptions
+      host.visible = currentVisible
+      host.toggle = toggle
+    })
+    return () => {
+      untrack(() => {
+        if (host.tab == currentTab) {
+          host.tab = ''
+          host.options = []
+          host.visible = {}
+          host.toggle = () => {}
+        }
+      })
+    }
+  })
 </script>
 
-<ButtonDropdown bind:isOpen={open} class="mb-2">
-  <DropdownToggle caret color="secondary" size="sm">
-    {$_('instances.Columns')}
-  </DropdownToggle>
-  <DropdownMenu>
-    {#each options as option (option.id)}
-      <DropdownItem toggle={false}>
-        <label class="mb-0">
-          <Input
-            type="checkbox"
-            checked={visible[option.id]}
-            disabled={option.locked}
-            onchange={() => toggle(option.id, option.locked)} />
-          {option.label}
-        </label>
-      </DropdownItem>
-    {/each}
-  </DropdownMenu>
-</ButtonDropdown>
+{#if !host}
+  <ColumnsMenu {options} {visible} ontoggle={toggle} />
+{/if}

@@ -28,6 +28,7 @@
     tab = $bindable(),
     updating = $bindable(),
     mutating = $bindable(false),
+    footer = true,
     selected = $bindable({}),
     applyAll = $_('instances.applyAllimportList', {
       values: { starrApp: instance.Name },
@@ -96,7 +97,9 @@
   })
 </script>
 
-<Columns tab="ImportLists" options={columnOptions} bind:visible />
+{#if footer}
+  <Columns tab="ImportLists" options={columnOptions} bind:visible />
+{/if}
 
 <Table bordered>
   <tr>

@@ -17,6 +17,7 @@
     tab = $bindable(),
     updating = $bindable(false),
     mutating = $bindable(false),
+    footer = true,
     sortKey = $bindable(),
     sortDir = $bindable(),
     onupdate = undefined,
@@ -82,7 +83,9 @@
   let visible: Record<string, boolean> = $state({})
 </script>
 
-<Columns tab="BlockLists" options={columnOptions} bind:visible />
+{#if footer}
+  <Columns tab="BlockLists" options={columnOptions} bind:visible />
+{/if}
 
 <Table striped responsive size="sm">
   <thead>

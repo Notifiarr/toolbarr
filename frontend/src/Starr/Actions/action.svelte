@@ -16,7 +16,10 @@
   import { conf, type Instance, type StarrApp } from '/src/libs/config'
   import Fa from 'svelte-fa'
   import { faCaretDown, faCaretUp } from '@fortawesome/free-solid-svg-icons'
-  import { untrack } from 'svelte'
+  import { setContext, untrack } from 'svelte'
+  import ColumnsMenu from './fragments/columnsMenu.svelte'
+  import type { ColumnsHost } from './columnsHost'
+  import type { ColumnOption } from './columns'
   let {
     starrApp,
     instance = $bindable(),
@@ -39,6 +42,13 @@
   let sortKey = $state('date')
   let sortDir: boolean = $state(false)
   let loadSeq = 0
+  const columnsHost: ColumnsHost = $state({
+    tab: '',
+    options: [] as ColumnOption[],
+    visible: {},
+    toggle: () => {},
+  })
+  setContext('columnsHost', columnsHost)
   let tabId = $derived(tab?.id ?? '')
   let instanceKey = $derived(instanceFingerprint(instance))
   let infoReady = $derived.by(() => infoMatchesTab(info, tab))
@@ -146,9 +156,19 @@
 </script>
 
 <Card color={$conf.Dark ? 'secondary' : 'light'} class="mt-1">
-  {#if showTitle}
-    <CardHeader>
-      <CardTitle class="mb-0">{$_('instances.' + tab.id)}</CardTitle>
+  {#if showTitle || columnsHost.options.length}
+    <CardHeader class="d-flex align-items-center justify-content-between gap-2">
+      {#if showTitle}
+        <CardTitle class="mb-0">{$_('instances.' + tab.id)}</CardTitle>
+      {:else}
+        <span></span>
+      {/if}
+      {#if columnsHost.options.length}
+        <ColumnsMenu
+          options={columnsHost.options}
+          visible={columnsHost.visible}
+          ontoggle={columnsHost.toggle} />
+      {/if}
     </CardHeader>
   {/if}
 
