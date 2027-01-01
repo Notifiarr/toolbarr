@@ -67,11 +67,17 @@ export function AppProfiles(arg1:starrs.AppConfig):Promise<any>;
 
 export function BlockList(arg1:starrs.AppConfig,arg2:number,arg3:number,arg4:string,arg5:string):Promise<any>;
 
+export function CleanupHistory(arg1:starrs.AppConfig,arg2:any):Promise<any>;
+
+export function CountHistoryCleanup(arg1:starrs.AppConfig,arg2:any):Promise<number>;
+
+export function CustomFilters(arg1:starrs.AppConfig):Promise<any>;
+
 export function CustomFormatSchema(arg1:starrs.AppConfig):Promise<any>;
 
 export function CustomFormats(arg1:starrs.AppConfig):Promise<any>;
 
-export function CustomFilters(arg1:starrs.AppConfig):Promise<any>;
+export function DatabaseHistory(arg1:starrs.AppConfig,arg2:number,arg3:number,arg4:string,arg5:string):Promise<any>;
 
 export function DeleteBlockList(arg1:starrs.AppConfig,arg2:number):Promise<any>;
 
@@ -84,6 +90,8 @@ export function DeleteCustomFormats(arg1:starrs.AppConfig,arg2:Array<number>):Pr
 export function DeleteDownloader(arg1:starrs.AppConfig,arg2:number):Promise<any>;
 
 export function DeleteExclusion(arg1:starrs.AppConfig,arg2:number):Promise<any>;
+
+export function DeleteHistory(arg1:starrs.AppConfig,arg2:Array<number>):Promise<any>;
 
 export function DeleteImportList(arg1:starrs.AppConfig,arg2:number):Promise<any>;
 
@@ -114,6 +122,8 @@ export function ExportQualityProfiles(arg1:starrs.AppConfig,arg2:starrs.Selected
 export function GetMediaManagement(arg1:starrs.AppConfig):Promise<any>;
 
 export function GetNaming(arg1:starrs.AppConfig):Promise<any>;
+
+export function History(arg1:starrs.AppConfig,arg2:number,arg3:number,arg4:string,arg5:string):Promise<any>;
 
 export function ImportDownloadClients(arg1:starrs.AppConfig):Promise<starrs.DataReply>;
 

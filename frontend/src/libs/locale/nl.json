@@ -170,6 +170,7 @@
         "EnterNewRecycleBin": "Voer een nieuw prullenbakpad in. Het moet eindigen met een slash.",
         "EnterNewRootFolder": "Voer een nieuwe hoofdmap in. Het moet eindigen met een slash. Alle databasetabellen worden bijgewerkt wanneer op opslaan wordt geklikt.",
         "FilesystemPathsMigrator": "Systeempaden migrator",
+        "PurgeHistory": "Geschiedenis wissen",
         "MigratorDescription": "Met deze tool kunt u de paden voor de media in uw {starrApp} bibliotheek bijwerken. Gebruik dit voordat u uw bibliotheek van de ene naar de andere server verplaatst als de paden voor de media-inhoud veranderen.",
         "DBToolsSelector": "Selecteer gereedschap en Instantie om te beginnen. <span class=\"text-danger\">Het databasebestand mag niet in gebruik zijn.</span> Werk aan een kopie, of sluit {starrApp} af voor verder te gaan.",
         "instanceConfig": "De API-sleutel is optioneel als een gebruikersnaam en wachtwoord zijn opgegeven. Instanties zonder wachtwoord hebben alleen een lokale URL nodig. Het opgeven van het optionele DB Pad maakt SQLite3 Database beheerfuncties mogelijk.",

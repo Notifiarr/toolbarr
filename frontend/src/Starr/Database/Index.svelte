@@ -12,11 +12,14 @@
   import { conf } from '/src/libs/config'
   import T, { _ } from '/src/libs/Translate.svelte'
   import Migrator from './Migrator/Index.svelte'
+  import PurgeHistory from './PurgeHistory.svelte'
   let { starrApp, hidden = $bindable(false) }: { starrApp: StarrApp; hidden?: boolean } =
     $props()
 
   let tabs = $derived.by(() => {
-    const items: { title: string; target: typeof Migrator }[] = []
+    const items: { title: string; target: typeof PurgeHistory | typeof Migrator }[] = [
+      { title: 'instances.PurgeHistory', target: PurgeHistory },
+    ]
     if (starrApp != 'Prowlarr')
       items.push({ title: 'instances.FilesystemPathsMigrator', target: Migrator })
     return items
