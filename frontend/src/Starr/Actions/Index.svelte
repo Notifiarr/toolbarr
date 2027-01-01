@@ -99,7 +99,7 @@
 
     <!-- Display the nav links in the accordion header when the screen is small. -->
     {#if small}
-      <Tabs bind:tab fill pills {starrApp} />
+      <Tabs bind:tab fill pills {starrApp} {updating} />
     {/if}
   </AccordionItem>
 </Accordion>
@@ -121,7 +121,7 @@
         {#if menuOpen}
           <div class="left">
             <Card color={$conf.Dark ? 'dark' : 'secondary'}>
-              <Tabs bind:tab showTitle vertical pills {starrApp} />
+              <Tabs bind:tab showTitle vertical pills {starrApp} {updating} />
             </Card>
           </div>
         {/if}
