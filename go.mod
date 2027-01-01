@@ -12,7 +12,7 @@ require (
 	golang.org/x/text v0.45.0
 	golift.io/datacounter v1.0.4
 	golift.io/rotatorr v0.1.0
-	golift.io/starr v1.5.1
+	golift.io/starr v1.5.2
 	golift.io/version v0.0.2
 	modernc.org/sqlite v1.64.0
 )

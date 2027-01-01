@@ -12,6 +12,7 @@ import (
 
 	"github.com/Notifiarr/toolbarr/pkg/logs"
 	"golift.io/starr/radarr"
+	"golift.io/starr/sonarr"
 )
 
 func TestGetNaming(t *testing.T) {
@@ -177,7 +178,7 @@ func TestStructMapKeepsFalseMediaManagementFields(t *testing.T) {
 }
 
 func TestSystemStatus(t *testing.T) {
-	starrs, config := radarrTestStarrs(t)
+	starrs, config := appTestStarrs(t, "Radarr", radarrStatusHandler)
 
 	status, err := starrs.SystemStatus(config)
 	if err != nil {
@@ -262,6 +263,256 @@ func TestCustomFormatSchemaAndParse(t *testing.T) {
 	}
 }
 
+func TestGetSonarrMediaManagementKeepsNewFields(t *testing.T) {
+	starrs, config := appTestStarrs(t, "Sonarr", sonarrSettingsHandler)
+
+	media, err := starrs.GetMediaManagement(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, ok := media.(map[string]any)
+	if !ok {
+		t.Fatalf("media type %T", media)
+	}
+
+	if got["skipFreeSpaceCheckWhenGrabbing"] != true {
+		t.Fatalf("skip grabbing %v", got["skipFreeSpaceCheckWhenGrabbing"])
+	}
+
+	if got["userRejectedExtensions"] != "exe,bat" {
+		t.Fatalf("rejected extensions %v", got["userRejectedExtensions"])
+	}
+
+	if got["seasonPackUpgrade"] != "threshold" {
+		t.Fatalf("season pack upgrade %v", got["seasonPackUpgrade"])
+	}
+
+	if got["seasonPackUpgradeThreshold"] != float64(80) {
+		t.Fatalf("season pack threshold %v", got["seasonPackUpgradeThreshold"])
+	}
+}
+
+func TestUpdateSonarrMediaManagementKeepsNewFields(t *testing.T) {
+	starrs, config := appTestStarrs(t, "Sonarr", sonarrSettingsHandler)
+
+	updated, err := starrs.UpdateMediaManagement(config, map[string]any{
+		"id":                             1,
+		"skipFreeSpaceCheckWhenGrabbing": true,
+		"userRejectedExtensions":         "iso",
+		"seasonPackUpgrade":              "any",
+		"seasonPackUpgradeThreshold":     50,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	saved, ok := updated.Data.(map[string]any)
+	if !ok {
+		t.Fatalf("updated media type %T", updated.Data)
+	}
+
+	if saved["skipFreeSpaceCheckWhenGrabbing"] != true {
+		t.Fatal("expected skipFreeSpaceCheckWhenGrabbing to stay true")
+	}
+
+	if saved["userRejectedExtensions"] != "iso" {
+		t.Fatalf("rejected extensions %v", saved["userRejectedExtensions"])
+	}
+
+	if saved["seasonPackUpgrade"] != "any" {
+		t.Fatalf("season pack upgrade %v", saved["seasonPackUpgrade"])
+	}
+
+	if saved["seasonPackUpgradeThreshold"] != float64(50) {
+		t.Fatalf("season pack threshold %v", saved["seasonPackUpgradeThreshold"])
+	}
+}
+
+func TestGetLidarrMediaManagementKeepsNewFields(t *testing.T) {
+	starrs, config := appTestStarrs(t, "Lidarr", lidarrSettingsHandler)
+
+	media, err := starrs.GetMediaManagement(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, ok := media.(map[string]any)
+	if !ok {
+		t.Fatalf("media type %T", media)
+	}
+
+	if _, ok := got["enableMediaInfo"]; !ok {
+		t.Fatal("expected enableMediaInfo to be present even when false")
+	}
+
+	if got["useScriptImport"] != true {
+		t.Fatalf("use script import %v", got["useScriptImport"])
+	}
+
+	if got["scriptImportPath"] != "/usr/bin/import.sh" {
+		t.Fatalf("script import path %v", got["scriptImportPath"])
+	}
+}
+
+func TestGetLidarrNamingKeepsNewFields(t *testing.T) {
+	starrs, config := appTestStarrs(t, "Lidarr", lidarrSettingsHandler)
+
+	naming, err := starrs.GetNaming(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, ok := naming.(map[string]any)
+	if !ok {
+		t.Fatalf("naming type %T", naming)
+	}
+
+	if got["separator"] != "-" {
+		t.Fatalf("separator %v", got["separator"])
+	}
+
+	if got["numberStyle"] != "arabic" {
+		t.Fatalf("number style %v", got["numberStyle"])
+	}
+}
+
+func TestStructMapKeepsFalseSonarrMediaFields(t *testing.T) {
+	got := structMap(&sonarr.MediaManagement{
+		ID:                             1,
+		SkipFreeSpaceCheckWhenGrabbing: false,
+		UserRejectedExtensions:         "",
+		SeasonPackUpgradeThreshold:     0,
+	})
+
+	if _, ok := got["skipFreeSpaceCheckWhenGrabbing"]; !ok {
+		t.Fatal("expected skipFreeSpaceCheckWhenGrabbing to be present even when false")
+	}
+
+	if _, ok := got["userRejectedExtensions"]; !ok {
+		t.Fatal("expected userRejectedExtensions to be present even when empty")
+	}
+
+	if _, ok := got["seasonPackUpgradeThreshold"]; !ok {
+		t.Fatal("expected seasonPackUpgradeThreshold to be present even when zero")
+	}
+}
+
+func TestSettingsRejectProwlarrNaming(t *testing.T) {
+	starrs := &Starrs{ctx: context.Background(), log: logs.New()}
+	_, err := starrs.GetNaming(&AppConfig{
+		App:  "Prowlarr",
+		Name: "Prowlarr",
+		URL:  "http://127.0.0.1",
+		Key:  "k",
+	})
+	if err == nil {
+		t.Fatal("expected Prowlarr naming to fail")
+	}
+}
+
+func radarrTestStarrs(t *testing.T) (*Starrs, *AppConfig) {
+	t.Helper()
+
+	server := httptest.NewServer(http.HandlerFunc(radarrSettingsHandler))
+	t.Cleanup(server.Close)
+
+	return &Starrs{ctx: context.Background(), log: logs.New()}, testConfig(server.URL)
+}
+
+func appTestStarrs(t *testing.T, app string, handler http.HandlerFunc) (*Starrs, *AppConfig) {
+	t.Helper()
+
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+
+	config := testConfig(server.URL)
+	config.App = app
+	config.Name = app
+
+	return &Starrs{ctx: context.Background(), log: logs.New()}, config
+}
+
+func testConfig(url string) *AppConfig {
+	return &AppConfig{
+		App:     "Radarr",
+		Name:    "Radarr",
+		URL:     url,
+		Key:     "test-key",
+		Timeout: 5 * time.Second,
+	}
+}
+
+func sonarrSettingsHandler(w http.ResponseWriter, r *http.Request) {
+	switch {
+	case r.Method == http.MethodGet && r.URL.Path == "/api/v3/config/mediaManagement":
+		writeJSON(w, `{
+			"id":1,
+			"skipFreeSpaceCheckWhenGrabbing":true,
+			"userRejectedExtensions":"exe,bat",
+			"seasonPackUpgrade":"threshold",
+			"seasonPackUpgradeThreshold":80
+		}`)
+	case r.Method == http.MethodPut && r.URL.Path == "/api/v3/config/mediaManagement":
+		body, _ := io.ReadAll(r.Body)
+		writeJSON(w, string(body))
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+func lidarrSettingsHandler(w http.ResponseWriter, r *http.Request) {
+	switch {
+	case r.Method == http.MethodGet && r.URL.Path == "/api/v1/config/mediaManagement":
+		writeJSON(w, `{
+			"id":1,
+			"enableMediaInfo":false,
+			"useScriptImport":true,
+			"scriptImportPath":"/usr/bin/import.sh"
+		}`)
+	case r.Method == http.MethodGet && r.URL.Path == "/api/v1/config/naming":
+		writeJSON(w, `{
+			"id":1,
+			"renameTracks":false,
+			"separator":"-",
+			"numberStyle":"arabic"
+		}`)
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+func radarrStatusHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet && r.URL.Path == "/api/v3/system/status" {
+		writeJSON(w, `{"appName":"Radarr","instanceName":"Radarr","version":"5.0.0","osName":"linux"}`)
+		return
+	}
+
+	http.NotFound(w, r)
+}
+
+func radarrSettingsHandler(w http.ResponseWriter, r *http.Request) {
+	switch {
+	case r.Method == http.MethodGet && r.URL.Path == "/api/v3/config/naming":
+		writeJSON(w, `{
+			"id":1,
+			"renameMovies":false,
+			"standardMovieFormat":"{Movie Title}",
+			"movieFolderFormat":"{Movie Title}"
+		}`)
+	case r.Method == http.MethodPut && r.URL.Path == "/api/v3/config/naming":
+		body, _ := io.ReadAll(r.Body)
+		writeJSON(w, string(body))
+	case r.Method == http.MethodGet && r.URL.Path == "/api/v3/config/mediaManagement":
+		writeJSON(w, `{"id":1,"recycleBinCleanupDays":7,"recycleBin":"","chownGroup":"","enableMediaInfo":false}`)
+	case r.Method == http.MethodPut && r.URL.Path == "/api/v3/config/mediaManagement":
+		body, _ := io.ReadAll(r.Body)
+		writeJSON(w, string(body))
+	default:
+		http.NotFound(w, r)
+	}
+}
+
 func customFormatEditHandler(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.Method == http.MethodGet && r.URL.Path == "/api/v3/customFormat/schema":
@@ -289,62 +540,6 @@ func customFormatHandler(deleted *[]string) http.HandlerFunc {
 			return
 		}
 
-		http.NotFound(w, r)
-	}
-}
-
-func TestSettingsRejectProwlarrNaming(t *testing.T) {
-	starrs := &Starrs{ctx: context.Background(), log: logs.New()}
-	_, err := starrs.GetNaming(&AppConfig{
-		App:  "Prowlarr",
-		Name: "Prowlarr",
-		URL:  "http://127.0.0.1",
-		Key:  "k",
-	})
-	if err == nil {
-		t.Fatal("expected Prowlarr naming to fail")
-	}
-}
-
-func radarrTestStarrs(t *testing.T) (*Starrs, *AppConfig) {
-	t.Helper()
-
-	server := httptest.NewServer(http.HandlerFunc(radarrSettingsHandler))
-	t.Cleanup(server.Close)
-
-	return &Starrs{ctx: context.Background(), log: logs.New()}, testConfig(server.URL)
-}
-
-func testConfig(url string) *AppConfig {
-	return &AppConfig{
-		App:     "Radarr",
-		Name:    "Radarr",
-		URL:     url,
-		Key:     "test-key",
-		Timeout: 5 * time.Second,
-	}
-}
-
-func radarrSettingsHandler(w http.ResponseWriter, r *http.Request) {
-	switch {
-	case r.Method == http.MethodGet && r.URL.Path == "/api/v3/config/naming":
-		writeJSON(w, `{
-			"id":1,
-			"renameMovies":false,
-			"standardMovieFormat":"{Movie Title}",
-			"movieFolderFormat":"{Movie Title}"
-		}`)
-	case r.Method == http.MethodPut && r.URL.Path == "/api/v3/config/naming":
-		body, _ := io.ReadAll(r.Body)
-		writeJSON(w, string(body))
-	case r.Method == http.MethodGet && r.URL.Path == "/api/v3/config/mediaManagement":
-		writeJSON(w, `{"id":1,"recycleBinCleanupDays":7,"recycleBin":"","chownGroup":"","enableMediaInfo":false}`)
-	case r.Method == http.MethodPut && r.URL.Path == "/api/v3/config/mediaManagement":
-		body, _ := io.ReadAll(r.Body)
-		writeJSON(w, string(body))
-	case r.Method == http.MethodGet && r.URL.Path == "/api/v3/system/status":
-		writeJSON(w, `{"appName":"Radarr","instanceName":"Radarr","version":"5.0.0","osName":"linux"}`)
-	default:
 		http.NotFound(w, r)
 	}
 }
