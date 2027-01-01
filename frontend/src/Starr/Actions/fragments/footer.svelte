@@ -24,6 +24,7 @@
   import { DeleteBlockLists, DeleteCustomFormats } from '/wailsjs/go/starrs/Starrs'
   import type { Instance } from '/src/libs/config'
   import ConfigModal from './configModal.svelte'
+  import { onDestroy } from 'svelte'
   let {
     instance = $bindable(),
     info = $bindable(),
@@ -46,8 +47,22 @@
   let importing: { [key: string]: boolean } = $state({})
   let importData: any = $state(undefined)
   let importForm: any = $state(undefined)
+  let alive = true
+  onDestroy(() => {
+    alive = false
+  })
 
-  async function showError(idx: number, err: string) {
+  function instanceKey(inst: Instance | undefined): string {
+    if (!inst) return ''
+    return JSON.stringify([inst.App, inst.Name, inst.URL, inst.Key])
+  }
+
+  function stillCurrent(requestKey: string) {
+    return alive && instanceKey(instance) == requestKey
+  }
+
+  async function showError(idx: number, err: string, requestKey: string) {
+    if (!stillCurrent(requestKey)) return
     form[idx] = JSON.parse(JSON.stringify(info[idx]))
     badMsg += `<li>${$_('instances.ErrorMsg', { values: { msg: err } })}</li>`
   }
@@ -58,6 +73,8 @@
   }
 
   async function updateItems(force: boolean) {
+    const requestKey = instanceKey(instance)
+    const requestInstance = instance
     toast('info', $_('instances.Updating' + tab.id))
     goodMsg = badMsg = ''
     setBusy(true)
@@ -65,34 +82,39 @@
     for (var idx = 0; idx < form.length; idx++) {
       if (JSON.stringify(form[idx]) == JSON.stringify(info[idx])) continue // not changed
       if (noForce) {
-        await update[tab.id][instance.App](instance, form[idx], false).then(
+        await update[tab.id][requestInstance.App](requestInstance, form[idx], false).then(
           async (resp: any) => {
+            if (!stillCurrent(requestKey)) return
             goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: resp.Msg } })}</li>`
             form[idx] = JSON.parse(JSON.stringify(resp.Data))
             onupdate?.()
             str = fixFieldValues(form)
           },
-          async (err: string) => await showError(idx, err),
+          async (err: string) => await showError(idx, err, requestKey),
         )
       } else {
-        await update[tab.id][instance.App](instance, form[idx], force).then(
+        await update[tab.id][requestInstance.App](requestInstance, form[idx], force).then(
           async (resp: any) => {
+            if (!stillCurrent(requestKey)) return
             goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: resp.Msg } })}</li>`
             form[idx] = JSON.parse(JSON.stringify(resp.Data))
             onupdate?.()
             str = fixFieldValues(form)
           },
-          async (err: string) => await showError(idx, err),
+          async (err: string) => await showError(idx, err, requestKey),
         )
       }
     }
 
+    if (!stillCurrent(requestKey)) return
     setBusy(false)
     info = JSON.parse(str)
     Object.keys(selected).forEach(k => (selected[k] = false))
   }
 
   async function deleteItem() {
+    const requestKey = instanceKey(instance)
+    const requestInstance = instance
     toast(
       'info',
       $_('instances.Deleting' + tab.id, { values: { count: count(selected) } }),
@@ -108,9 +130,9 @@
         .filter((item: any) => selected[item.id])
         .map((item: any) => item.id)
       const submitted = new Set(ids)
-      const requestInstance = instance
       await bulkDelete(requestInstance, ids).then(
         (msg: string) => {
+          if (!stillCurrent(requestKey)) return
           goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: msg } })}</li>`
           for (var idx = info.length - 1; idx >= 0; idx--) {
             if (!submitted.has(info[idx].id)) continue
@@ -121,6 +143,7 @@
           }
         },
         (err: string) => {
+          if (!stillCurrent(requestKey)) return
           badMsg += `<li>${$_('instances.ErrorMsg', { values: { msg: err } })}</li>`
         },
       )
@@ -128,25 +151,29 @@
       for (var idx = info.length - 1; idx >= 0; idx--) {
         if (!selected[info[idx].id]) continue // Not selected.
         selected[info[idx].id] = false
-        await remove[tab.id][instance.App](instance, info[idx].id).then(
+        await remove[tab.id][requestInstance.App](requestInstance, info[idx].id).then(
           (msg: string) => {
+            if (!stillCurrent(requestKey)) return
             goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: msg } })}</li>`
             selected[info[idx].id] = false
             form.splice(idx, 1)
             info.splice(idx, 1)
             ondelete?.()
           },
-          (err: string) => showError(idx, err),
+          (err: string) => showError(idx, err, requestKey),
         )
       }
     }
 
+    if (!stillCurrent(requestKey)) return
     Object.keys(selected).forEach(k => (selected[k] = false))
     str = fixFieldValues(form)
     setBusy(false)
   }
 
   async function testItem() {
+    const requestKey = instanceKey(instance)
+    const requestInstance = instance
     toast(
       'info',
       $_('instances.Testing' + tab.id, { values: { count: count(selected) } }),
@@ -158,20 +185,25 @@
 
     for (var idx = info.length - 1; idx >= 0; idx--) {
       if (!selected[info[idx].id]) continue // Not selected.
-      await test[tab.id][instance.App](instance, info[idx]).then(
+      await test[tab.id][requestInstance.App](requestInstance, info[idx]).then(
         (msg: string) => {
+          if (!stillCurrent(requestKey)) return
           goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: msg } })}</li>`
         },
         (err: string) => {
+          if (!stillCurrent(requestKey)) return
           badMsg += `<li>${$_('instances.ErrorMsg', { values: { msg: err } })}</li>`
         },
       )
     }
 
+    if (!stillCurrent(requestKey)) return
     setBusy(false)
   }
 
   async function exportItems() {
+    const requestKey = instanceKey(instance)
+    const requestInstance = instance
     toast(
       'info',
       $_('instances.Exporting' + tab.id, { values: { count: count(selected) } }),
@@ -181,27 +213,33 @@
     goodMsg = badMsg = ''
     setBusy(true)
 
-    await exportFile[tab.id](instance, selected).then(
+    await exportFile[tab.id](requestInstance, selected).then(
       (msg: string) => {
+        if (!stillCurrent(requestKey)) return
         if (msg != '')
           goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: msg } })}</li>`
       },
       (err: string) => {
+        if (!stillCurrent(requestKey)) return
         badMsg += `<li>${$_('instances.ErrorMsg', { values: { msg: err } })}</li>`
       },
     )
 
+    if (!stillCurrent(requestKey)) return
     setBusy(false)
   }
 
   async function importItems() {
+    const requestKey = instanceKey(instance)
+    const requestInstance = instance
     goodMsg = badMsg = ''
     setBusy(true)
     importData = undefined
     importForm = undefined
 
-    await importFile[tab.id](instance).then(
+    await importFile[tab.id](requestInstance).then(
       (resp: any) => {
+        if (!stillCurrent(requestKey)) return
         if (resp && resp.Msg) {
           goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: resp.Msg } })}</li>`
           //  This opens a modal with list of stuff and checkboxes to select things to import.
@@ -210,23 +248,28 @@
         }
       },
       (err: string) => {
+        if (!stillCurrent(requestKey)) return
         badMsg += `<li>${$_('instances.ErrorMsg', { values: { msg: err } })}</li>`
       },
     )
 
+    if (!stillCurrent(requestKey)) return
     setBusy(false)
   }
 
   // This gets called when the import items modal gets closed.
   async function addSelectedItems() {
+    const requestKey = instanceKey(instance)
+    const requestInstance = instance
     setBusy(true)
 
     for (var idx = importForm.length - 1; idx >= 0; idx--) {
       if (!importing[idx]) continue // not selected
       importing[idx] = false
 
-      await add[tab.id][instance.App](instance, importForm[idx]).then(
+      await add[tab.id][requestInstance.App](requestInstance, importForm[idx]).then(
         (resp: any) => {
+          if (!stillCurrent(requestKey)) return
           goodMsg += `<li>${$_('instances.SuccessMsg', { values: { msg: resp.Msg } })}</li>`
           if (!hasID(info, resp.Data.id)) {
             info.push(resp.Data)
@@ -235,11 +278,13 @@
           }
         },
         (err: string) => {
+          if (!stillCurrent(requestKey)) return
           badMsg += `<li>${$_('instances.ErrorMsg', { values: { msg: err } })}</li>`
         },
       )
     }
 
+    if (!stillCurrent(requestKey)) return
     importData = undefined
     setBusy(false)
   }

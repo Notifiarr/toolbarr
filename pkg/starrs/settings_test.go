@@ -77,6 +77,42 @@ func TestStructMapKeepsFalseNamingFields(t *testing.T) {
 	}
 }
 
+func TestParseImportedConfigKeepsPresentNamingFields(t *testing.T) {
+	got, err := parseImportedConfig([]byte(`{"renameMovies":false,"extra":true}`), radarr.Naming{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got["renameMovies"] != false {
+		t.Fatalf("renameMovies %v", got["renameMovies"])
+	}
+
+	if _, ok := got["standardMovieFormat"]; ok {
+		t.Fatal("expected omitted naming fields to stay omitted")
+	}
+
+	if _, ok := got["extra"]; ok {
+		t.Fatal("expected unknown fields to be dropped")
+	}
+}
+
+func TestParseImportedConfigRejectsInvalidNamingFiles(t *testing.T) {
+	cases := []string{
+		`null`,
+		`{}`,
+		`{"unrelated":true}`,
+		`{"renameMovies":null}`,
+		`{"renameMovies":"yes"}`,
+		`[]`,
+	}
+
+	for _, input := range cases {
+		if _, err := parseImportedConfig([]byte(input), radarr.Naming{}); err == nil {
+			t.Fatalf("expected %s to fail", input)
+		}
+	}
+}
+
 func TestGetMediaManagement(t *testing.T) {
 	starrs, config := radarrTestStarrs(t)
 
