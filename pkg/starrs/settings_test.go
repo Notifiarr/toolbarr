@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Notifiarr/toolbarr/pkg/logs"
+	"golift.io/starr/radarr"
 )
 
 func TestGetNaming(t *testing.T) {
@@ -56,6 +57,24 @@ func TestUpdateNaming(t *testing.T) {
 	}
 }
 
+func TestStructMapKeepsFalseNamingFields(t *testing.T) {
+	got := structMap(&radarr.Naming{
+		ID:                       1,
+		RenameMovies:             false,
+		ReplaceIllegalCharacters: false,
+		StandardMovieFormat:      "{Movie Title}",
+		MovieFolderFormat:        "{Movie Title}",
+	})
+
+	if _, ok := got["renameMovies"]; !ok {
+		t.Fatal("expected renameMovies to be present even when false")
+	}
+
+	if _, ok := got["replaceIllegalCharacters"]; !ok {
+		t.Fatal("expected replaceIllegalCharacters to be present even when false")
+	}
+}
+
 func TestGetMediaManagement(t *testing.T) {
 	starrs, config := radarrTestStarrs(t)
 
@@ -77,6 +96,7 @@ func TestGetMediaManagement(t *testing.T) {
 		t.Fatal("expected enableMediaInfo to be present even when false")
 	}
 }
+
 
 func TestSettingsRejectProwlarrNaming(t *testing.T) {
 	starrs := &Starrs{ctx: context.Background(), log: logs.New()}
