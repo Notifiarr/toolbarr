@@ -42,11 +42,15 @@
   // Message shows up after an action completes.
   let msg = $state('')
   let msgType: Color | undefined = $state()
-  let invalidKey = $state(0)
   let invalidOpen: { [table: string]: boolean } = $state({})
   let invalidMsg = $state('')
   let invalidMsgType: Color | undefined = $state()
   let invalidMsgTable = $state('')
+
+  function clearInvalidMsg() {
+    invalidMsg = ''
+    invalidMsgTable = ''
+  }
 
   function success(resp: any) {
     disableEvents() // turn off events
@@ -61,8 +65,8 @@
     }
     if (resp.Info) {
       info = resp.Info
-      invalidKey += 1
     } // update db info
+    clearInvalidMsg()
   }
 
   function error(err: string) {
@@ -72,6 +76,7 @@
     msg = err // update displayed message
     updating = false
     progress = undefined
+    clearInvalidMsg()
   }
 
   function invalidSuccess(resp: any) {
@@ -85,7 +90,6 @@
     }
     if (resp.Info) {
       info = resp.Info
-      invalidKey += 1
     }
   }
 
@@ -177,19 +181,17 @@
 
 <svelte:window {onkeyup} {onkeydown} />
 
-{#key invalidKey}
-  <InvalidPaths
-    {info}
-    {instance}
-    bind:updating
-    bind:progress
-    bind:totals
-    bind:open={invalidOpen}
-    msg={invalidMsg}
-    msgType={invalidMsgType}
-    msgTable={invalidMsgTable}
-    onsave={updateInvalid} />
-{/key}
+<InvalidPaths
+  {info}
+  {instance}
+  bind:updating
+  bind:progress
+  bind:totals
+  bind:open={invalidOpen}
+  msg={invalidMsg}
+  msgType={invalidMsgType}
+  msgTable={invalidMsgTable}
+  onsave={updateInvalid} />
 
 {#if invalidMsg && !info?.Invalid?.[invalidMsgTable]}
   <Alert fade isOpen color={invalidMsgType}>{invalidMsg}</Alert>

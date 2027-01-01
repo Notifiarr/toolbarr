@@ -16,6 +16,7 @@
   } from '@sveltestrap/sveltestrap'
   import T, { _ } from '/src/libs/Translate.svelte'
   import { count } from '/src/libs/funcs'
+  import { untrack } from 'svelte'
   import Paginate from '../../Actions/fragments/paginate.svelte'
   import SelectRow from '../../Actions/fragments/selectAllRow.svelte'
   import Loading from '/src/Starr/loading.svelte'
@@ -44,16 +45,19 @@
     const nextPage: { [table: string]: number } = {}
     const nextSize: { [table: string]: number } = {}
     const nextPath: { [table: string]: string } = {}
+    const roots = info.RootFolders ?? []
     for (const table of tables) {
       nextSelected[table] = {}
-      for (const item of info.Invalid[table] ?? []) nextSelected[table][item.ID] = false
+      for (const item of info.Invalid[table] ?? []) {
+        nextSelected[table][item.ID] = selected[table]?.[item.ID] ?? false
+      }
       nextSize[table] = pageSize[table] ?? 25
       const maxPage = Math.max(
         1,
         Math.ceil((info.Invalid[table] ?? []).length / nextSize[table]),
       )
       nextPage[table] = Math.min(page[table] ?? 1, maxPage)
-      nextPath[table] = newPath[table] || info.RootFolders?.[0] || ''
+      nextPath[table] = roots.includes(newPath[table]) ? newPath[table] : roots[0] || ''
     }
     selected = nextSelected
     page = nextPage
@@ -62,6 +66,13 @@
   }
 
   resetTables()
+
+  $effect(() => {
+    tables
+    info?.Invalid
+    info?.RootFolders
+    untrack(() => resetTables())
+  })
 
   function items(table: string) {
     return info.Invalid?.[table] ?? []
@@ -149,9 +160,13 @@
     return info.Table?.[table]?.Column == 'RootFolderPath'
   }
 
-  function hasName(table: string) {
-    return items(table).some((item: any) => item.Name)
-  }
+  let namedTables = $derived.by(() => {
+    const named: { [table: string]: boolean } = {}
+    for (const table of tables) {
+      named[table] = items(table).some((item: any) => item.Name)
+    }
+    return named
+  })
 </script>
 
 {#if tables.length > 0}
@@ -185,11 +200,11 @@
                     class="link"
                     disabled={updating}
                     onclick={() => togglePage(table)}>
-                    {$_('words.All')}
+                    {$_('instances.ThisPage')}
                   </button>
                 </th>
                 <th>{$_('words.Path')}</th>
-                {#if hasName(table)}
+                {#if namedTables[table]}
                   <th>{$_('words.Name')}</th>
                 {/if}
               </tr>
@@ -202,7 +217,7 @@
                   id={item.ID}
                   showID={false}>
                   <td class="path"><code>{item.Path}</code></td>
-                  {#if hasName(table)}
+                  {#if namedTables[table]}
                     <td>{item.Name ?? ''}</td>
                   {/if}
                 </SelectRow>

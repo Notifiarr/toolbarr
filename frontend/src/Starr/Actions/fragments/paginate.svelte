@@ -23,11 +23,9 @@
     onupdate = undefined,
   } = $props()
   const pageSizes = [15, 25, 35, 50, 100, 200, 500]
-  let endPage: number = $state(1)
   let pagePicker: boolean = $state(false)
   let sizePicker: boolean = $state(false)
-
-  setPage(null, page)
+  let endPage = $derived(max(page < 4 ? 6 : page + 2 > pages ? pages : page + 2, pages))
 
   function max(num: number, max: number) {
     if (num < max) return num
@@ -36,7 +34,6 @@
 
   function setPage(e: any, newPage: number) {
     if (e) e.preventDefault()
-    endPage = max(newPage < 4 ? 6 : newPage + 2 > pages ? pages : newPage + 2, pages)
     if (page == newPage) return
     page = newPage
     onupdate?.(true)
