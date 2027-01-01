@@ -35,4 +35,16 @@ describe('selectable columns', () => {
     expect(columnShown({ indexer: false }, 'date')).toBe(true)
     expect(columnShown({ indexer: false }, 'indexer')).toBe(false)
   })
+
+  it('keeps saved choices for columns the current app does not show', () => {
+    saveColumns('Exclusions', { id: true, title: true, year: false })
+    saveColumns('Exclusions', { id: false, title: true })
+    expect(
+      loadColumns('Exclusions', [
+        { id: 'id', label: 'TMDb ID' },
+        { id: 'title', label: 'Movie Title', locked: true },
+        { id: 'year', label: 'Year' },
+      ]),
+    ).toEqual({ id: false, title: true, year: false })
+  })
 })

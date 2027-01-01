@@ -372,8 +372,8 @@
             bind:form
             field="enableAutomaticAdd"
             type="switch" />
+          <TDInput {idx} {info} {updating} bind:form field="enableAuto" type="switch" />
         {/if}
-        <TDInput {idx} {info} {updating} bind:form field="enableAuto" type="switch" />
         {#if columnShown(visible, 'shouldMonitorExisting')}
           <TDInput
             {idx}
@@ -388,8 +388,8 @@
         {/if}
         {#if columnShown(visible, 'shouldSearch')}
           <TDInput {idx} {info} {updating} bind:form field="shouldSearch" type="switch" />
+          <TDInput {idx} {info} {updating} bind:form field="searchOnAdd" type="switch" />
         {/if}
-        <TDInput {idx} {info} {updating} bind:form field="searchOnAdd" type="switch" />
         {#if columnShown(visible, 'seasonFolder')}
           <TDInput {idx} {info} {updating} bind:form field="seasonFolder" type="switch" />
         {/if}
@@ -427,7 +427,12 @@
       </span>
     </h5>
     <Collapse isOpen={exclusions != undefined && exclusionsOpen}>
-      <Exclusions bind:updating bind:mutating info={exclusions} {instance} />
+      <Exclusions
+        footer={false}
+        bind:updating
+        bind:mutating
+        info={exclusions}
+        {instance} />
     </Collapse>
   </Card>
 {/if}

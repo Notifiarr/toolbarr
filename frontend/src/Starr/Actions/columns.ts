@@ -35,7 +35,16 @@ export function loadColumns(
 
 export function saveColumns(tab: string, visible: Record<string, boolean>) {
   if (typeof localStorage == 'undefined') return
-  localStorage.setItem(storagePrefix + tab, JSON.stringify(visible))
+
+  let saved: Record<string, boolean> = {}
+  try {
+    const raw = localStorage.getItem(storagePrefix + tab)
+    if (raw) saved = JSON.parse(raw) as Record<string, boolean>
+  } catch {
+    saved = {}
+  }
+
+  localStorage.setItem(storagePrefix + tab, JSON.stringify({ ...saved, ...visible }))
 }
 
 export function columnShown(
