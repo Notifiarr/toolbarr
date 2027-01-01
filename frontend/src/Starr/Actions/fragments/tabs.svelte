@@ -76,6 +76,7 @@
   let {
     starrApp,
     showTitle = false,
+    updating = $bindable(),
     tab = $bindable(),
     fill = false,
     pills = false,
@@ -83,6 +84,7 @@
   }: {
     starrApp: StarrApp
     showTitle?: boolean
+    updating: boolean
     tab: Tab
     fill?: boolean
     pills?: boolean
@@ -91,7 +93,7 @@
 
   function changeTab(e: MouseEvent, newTab: Tab) {
     e.preventDefault()
-    if (tab?.id != newTab.id) tab = newTab
+    if (!updating && tab?.id != newTab.id) tab = newTab
   }
 </script>
 
