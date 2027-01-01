@@ -86,6 +86,7 @@
         <Input
           invalid={!instance || !instance.URL}
           type="select"
+          disabled={mutating}
           bind:value={selectedIndex}>
           {#if instances.length}
             {#each instances as i, idx (idx)}

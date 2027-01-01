@@ -202,6 +202,8 @@
         "qualityProfileIdTitle": "Quality Profile",
         "metadataProfileIdTitle": "Metadata Profile",
         "BlockLists": "Block Lists",
+        "Naming": "Naming",
+        "ConfigFormHelp": "Change the settings below, then save. Each setting includes a short explanation. Export writes the instance settings to a file. Import loads a file into the form so you can review it before saving.",
         "DBTools": "DB&nbsp;Tools",
         "DBTool": "DB Tool",
         "seriesTypeTitle": "Series Type",
