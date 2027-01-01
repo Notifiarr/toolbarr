@@ -63,7 +63,7 @@ func newSalt() ([]byte, error) {
 }
 
 func encryptSecret(key []byte, plain string) (string, error) {
-	if plain == "" || strings.HasPrefix(plain, secretPrefix) {
+	if plain == "" {
 		return plain, nil
 	}
 

@@ -62,12 +62,23 @@ func (c *Config) Update(settings *Settings) *Settings {
 
 // Write writes the config file and updates the running settings.
 func (c *Config) Write(settings *Settings) (*Settings, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return c.writeUnlocked(settings)
+}
+
+func (c *Config) writeUnlocked(settings *Settings) (*Settings, error) {
 	if settings == nil {
 		settings = c.Settings()
 	}
 
 	settings.File = c.file
 	c.keepLockMetadata(settings)
+
+	if c.locked && settingsHavePlainSecrets(settings) {
+		return nil, ErrConfigLocked
+	}
 
 	stored, err := c.writeSecrets(settings)
 	if err != nil {

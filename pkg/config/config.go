@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/Notifiarr/toolbarr/pkg/mnd"
@@ -44,6 +45,7 @@ type Config struct {
 	derived    []byte
 	locked     bool
 	needsSetup bool
+	mu         sync.Mutex
 }
 
 // Get opens/reads or creates/writes a config file.

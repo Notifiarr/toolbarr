@@ -16,7 +16,7 @@ func TestWriteWithoutPasswordKeepsSecretsPlain(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "toolbarr.conf")
 	cfg := newTestConfig(t, path)
-	writeRadarrSecrets(t, cfg, "plain-api-key", "plain-password")
+	writeRadarrSecrets(t, cfg, "plain-password")
 
 	if cfg.LockState().HasPassword {
 		t.Fatal("expected no password after a plain write")
@@ -41,11 +41,66 @@ func TestWriteWithoutPasswordKeepsSecretsPlain(t *testing.T) {
 	assertRadarrSecrets(t, cfg)
 }
 
+func TestPasswordBeforeFirstSecretRequiresUnlock(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "toolbarr.conf")
+	cfg := newTestConfig(t, path)
+
+	if err := cfg.SetPassword("correct-horse"); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg, err := Get(&Input{File: path, Name: "toolbarr"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !cfg.LockState().NeedsUnlock || !cfg.LockState().HasPassword {
+		t.Fatalf("password-only config did not lock: %+v", cfg.LockState())
+	}
+
+	if err = cfg.Unlock("correct-horse"); err != nil {
+		t.Fatal(err)
+	}
+
+	writeRadarrSecrets(t, cfg, "plain-password")
+	assertEncryptedFile(t, path)
+}
+
+func TestPrefixedInstancePasswordStillEncrypts(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "toolbarr.conf")
+	cfg := newTestConfig(t, path)
+	writeRadarrSecrets(t, cfg, secretPrefix+"not-base64")
+
+	if err := cfg.SetPassword("correct-horse"); err != nil {
+		t.Fatal(err)
+	}
+
+	stored := readConfigFile(t, path).Instances[starr.Radarr.String()][0]
+	if stored.Pass == secretPrefix+"not-base64" {
+		t.Fatal("prefixed instance password was stored without encryption")
+	}
+
+	cfg, err := Get(&Input{File: path, Name: "toolbarr"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err = cfg.Unlock("correct-horse"); err != nil {
+		t.Fatal(err)
+	}
+
+	if cfg.Settings().Instances[starr.Radarr.String()][0].Pass != secretPrefix+"not-base64" {
+		t.Fatal("prefixed instance password did not round-trip")
+	}
+}
+
 func TestPasswordEncryptsSecretsAndRequiresUnlock(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "toolbarr.conf")
 	cfg := newTestConfig(t, path)
-	writeRadarrSecrets(t, cfg, "plain-api-key", "plain-password")
+	writeRadarrSecrets(t, cfg, "plain-password")
 
 	if err := cfg.SetPassword("correct-horse"); err != nil {
 		t.Fatal(err)
@@ -65,7 +120,7 @@ func TestChangeAndRemovePassword(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "toolbarr.conf")
 	cfg := newTestConfig(t, path)
-	writeRadarrSecrets(t, cfg, "plain-api-key", "plain-password")
+	writeRadarrSecrets(t, cfg, "plain-password")
 
 	if err := cfg.SetPassword("correct-horse"); err != nil {
 		t.Fatal(err)
@@ -179,7 +234,7 @@ func newTestConfig(t *testing.T, path string) *Config {
 	return cfg
 }
 
-func writeRadarrSecrets(t *testing.T, cfg *Config, key, pass string) {
+func writeRadarrSecrets(t *testing.T, cfg *Config, pass string) {
 	t.Helper()
 
 	settings := cfg.Settings()
@@ -187,7 +242,7 @@ func writeRadarrSecrets(t *testing.T, cfg *Config, key, pass string) {
 		App:  starr.Radarr.String(),
 		Name: "Radarr2",
 		URL:  "http://127.0.0.1:7878",
-		Key:  key,
+		Key:  "plain-api-key",
 		Pass: pass,
 		User: "admin",
 	}}

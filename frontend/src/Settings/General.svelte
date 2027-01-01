@@ -123,6 +123,7 @@
         <Input
           type="password"
           autocomplete="current-password"
+          aria-label={$_('instances.CurrentPassword')}
           bind:value={current}
           disabled={busy} />
       </InputGroup>
@@ -136,6 +137,9 @@
       <Input
         type="password"
         autocomplete="new-password"
+        aria-label={hasPassword
+          ? $_('instances.NewPassword')
+          : $_('instances.ConfigPassword')}
         bind:value={password}
         disabled={busy} />
     </InputGroup>
@@ -148,6 +152,7 @@
       <Input
         type="password"
         autocomplete="new-password"
+        aria-label={$_('instances.ConfirmPassword')}
         bind:value={confirm}
         disabled={busy} />
     </InputGroup>
@@ -165,6 +170,7 @@
     <Button
       color="warning"
       class="ms-2"
+      type="button"
       disabled={busy || current == ''}
       onclick={removePassword}>
       {$_('instances.RemovePassword')}

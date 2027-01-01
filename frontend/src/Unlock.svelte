@@ -90,6 +90,7 @@
           <Input
             type="password"
             autocomplete="current-password"
+            aria-label={$_('words.Password')}
             bind:value={password}
             disabled={busy} />
         </InputGroup>
@@ -101,6 +102,7 @@
             <Input
               type="password"
               autocomplete="new-password"
+              aria-label={$_('instances.ConfirmPassword')}
               bind:value={confirm}
               disabled={busy} />
           </InputGroup>
@@ -116,6 +118,7 @@
         <Button
           color="warning"
           class="ms-2"
+          type="button"
           disabled={busy}
           onclick={() => {
             wiping = true
@@ -130,6 +133,7 @@
         <Button
           color="secondary"
           class="ms-2"
+          type="button"
           disabled={busy}
           onclick={() => {
             wiping = false
