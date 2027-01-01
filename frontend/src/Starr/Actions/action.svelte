@@ -49,7 +49,9 @@
     const currentInstanceKey = instanceKey
     const isHidden = hidden
     if (currentTabId && currentInstanceKey && !isHidden) {
-      untrack(() => update(true))
+      // Keep loaded tool state when returning from Config or DB Tools.
+      // Tab and instance changes still reload because update() tracks those.
+      untrack(() => update(!info))
     }
   })
 
