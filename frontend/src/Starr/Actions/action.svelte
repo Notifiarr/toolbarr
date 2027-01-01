@@ -59,7 +59,11 @@
   function infoMatchesTab(data: any, current: Tab | undefined): boolean {
     if (!data || !current) return false
     if (current.pageData) return Array.isArray(data.records)
-    if (current.id == 'Naming' || current.id == 'MediaManagement') {
+    if (
+      current.id == 'Naming' ||
+      current.id == 'MediaManagement' ||
+      current.id == 'SystemStatus'
+    ) {
       return typeof data == 'object' && data !== null && !Array.isArray(data)
     }
     return Array.isArray(data)

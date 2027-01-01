@@ -131,6 +131,8 @@ export function QualityProfiles(arg1:starrs.AppConfig):Promise<any>;
 
 export function RootFolders(arg1:starrs.AppConfig):Promise<any>;
 
+export function SystemStatus(arg1:starrs.AppConfig):Promise<any>;
+
 export function Tags(arg1:starrs.AppConfig):Promise<{[key: number]: string}>;
 
 export function TestInstance(arg1:starrs.AppConfig):Promise<string>;

@@ -55,6 +55,8 @@ const downloadClient = {
   fields: [],
 }
 
+const systemStatus = { appName: 'Radarr', instanceName: 'Radarr', version: '5.0.0' }
+
 const media = {
   id: 1,
   enableMediaInfo: true,
@@ -99,6 +101,7 @@ describe('Actions tool switching', () => {
     ImportNaming: vi.fn(),
     GetMediaManagement: vi.fn(),
     UpdateMediaManagement: vi.fn(),
+    SystemStatus: vi.fn(),
   }
 
   beforeEach(() => {
@@ -136,6 +139,7 @@ describe('Actions tool switching', () => {
       Msg: 'saved',
       Data: item,
     }))
+    api.SystemStatus.mockReset().mockResolvedValue(systemStatus)
 
     ;(window as any).go.starrs = { Starrs: api }
   })
@@ -365,6 +369,26 @@ describe('Actions tool switching', () => {
 
     await fireEvent.click(tabLink('Indexers'))
     expect(await screen.findByText('Indexer One')).toBeInTheDocument()
+  })
+
+  it('switches away while System Status is still loading', async () => {
+    const statusLoad = deferred<typeof systemStatus>()
+    api.SystemStatus.mockReturnValue(statusLoad.promise)
+
+    await renderActions()
+    expect(await screen.findByText('Indexer One')).toBeInTheDocument()
+
+    await fireEvent.click(tabLink('System Status'))
+    expect(screen.getByText('Loading ...')).toBeInTheDocument()
+
+    await fireEvent.click(tabLink('Download Clients'))
+    expect(await screen.findByText('Client One')).toBeInTheDocument()
+
+    statusLoad.resolve(systemStatus)
+    await waitFor(() => {
+      expect(screen.getByText('Client One')).toBeInTheDocument()
+    })
+    expect(screen.queryByText('5.0.0')).not.toBeInTheDocument()
   })
 
   it('keeps the instance selector available while a load is in flight', async () => {

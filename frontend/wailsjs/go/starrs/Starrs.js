@@ -250,6 +250,10 @@ export function RootFolders(arg1) {
   return window['go']['starrs']['Starrs']['RootFolders'](arg1);
 }
 
+export function SystemStatus(arg1) {
+  return window['go']['starrs']['Starrs']['SystemStatus'](arg1);
+}
+
 export function Tags(arg1) {
   return window['go']['starrs']['Starrs']['Tags'](arg1);
 }
