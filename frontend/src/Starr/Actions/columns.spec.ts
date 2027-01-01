@@ -47,4 +47,16 @@ describe('selectable columns', () => {
       ]),
     ).toEqual({ id: false, title: true, year: false })
   })
+
+  it('ignores storage write failures', () => {
+    const setItem = localStorage.setItem
+    localStorage.setItem = () => {
+      throw new Error('quota')
+    }
+    try {
+      expect(() => saveColumns('Indexers', { name: true, indexer: false })).not.toThrow()
+    } finally {
+      localStorage.setItem = setItem
+    }
+  })
 })

@@ -40,11 +40,10 @@ export function saveColumns(tab: string, visible: Record<string, boolean>) {
   try {
     const raw = localStorage.getItem(storagePrefix + tab)
     if (raw) saved = JSON.parse(raw) as Record<string, boolean>
+    localStorage.setItem(storagePrefix + tab, JSON.stringify({ ...saved, ...visible }))
   } catch {
-    saved = {}
+    // Keep the in-memory choice when storage is unavailable or full.
   }
-
-  localStorage.setItem(storagePrefix + tab, JSON.stringify({ ...saved, ...visible }))
 }
 
 export function columnShown(
