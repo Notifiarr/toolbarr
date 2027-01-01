@@ -240,6 +240,59 @@ func TestCustomFormatsDelete(t *testing.T) {
 	}
 }
 
+func TestDeleteCustomFormatsContinuesAfterFailure(t *testing.T) {
+	deleted := []string{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/api/v3/customFormat/") {
+			if strings.HasSuffix(r.URL.Path, "/4") {
+				http.Error(w, "delete failed", http.StatusInternalServerError)
+				return
+			}
+
+			deleted = append(deleted, r.URL.Path)
+			w.WriteHeader(http.StatusOK)
+
+			return
+		}
+
+		http.NotFound(w, r)
+	}))
+	t.Cleanup(server.Close)
+
+	starrs := &Starrs{ctx: context.Background(), log: logs.New()}
+	_, err := starrs.DeleteCustomFormats(testConfig(server.URL), []int64{3, 4, 5})
+	if err == nil {
+		t.Fatal("expected a partial delete failure")
+	}
+
+	if len(deleted) != 2 || deleted[0] != "/api/v3/customFormat/3" || deleted[1] != "/api/v3/customFormat/5" {
+		t.Fatalf("deleted %v", deleted)
+	}
+}
+
+func TestCustomFormatSchemaRejectsReadarr(t *testing.T) {
+	starrs := &Starrs{ctx: context.Background(), log: logs.New()}
+	_, err := starrs.CustomFormatSchema(&AppConfig{
+		App:  "Readarr",
+		Name: "Readarr",
+		URL:  "http://127.0.0.1",
+		Key:  "k",
+	})
+	if err == nil {
+		t.Fatal("expected Readarr custom format schema to fail")
+	}
+
+	_, err = starrs.ParseRelease(&AppConfig{
+		App:  "Readarr",
+		Name: "Readarr",
+		URL:  "http://127.0.0.1",
+		Key:  "k",
+	}, "Book.Title")
+	if err == nil {
+		t.Fatal("expected Readarr parse to fail")
+	}
+}
+
 func TestCustomFormatSchemaAndParse(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(customFormatEditHandler))
 	t.Cleanup(server.Close)

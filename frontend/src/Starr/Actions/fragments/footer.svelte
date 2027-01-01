@@ -21,7 +21,11 @@
     add,
     fixFieldValues,
   } from '../methods'
-  import { DeleteBlockLists, DeleteCustomFormats } from '/wailsjs/go/starrs/Starrs'
+  import {
+    CustomFormats,
+    DeleteBlockLists,
+    DeleteCustomFormats,
+  } from '/wailsjs/go/starrs/Starrs'
   import type { Instance } from '/src/libs/config'
   import ConfigModal from './configModal.svelte'
   import { onDestroy } from 'svelte'
@@ -142,9 +146,12 @@
             ondelete?.()
           }
         },
-        (err: string) => {
+        async (err: string) => {
           if (!stillCurrent(requestKey)) return
           badMsg += `<li>${$_('instances.ErrorMsg', { values: { msg: err } })}</li>`
+          if (tab.id == 'CustomFormats') {
+            await reloadCustomFormats(requestInstance, requestKey)
+          }
         },
       )
     } else {
@@ -169,6 +176,18 @@
     Object.keys(selected).forEach(k => (selected[k] = false))
     str = fixFieldValues(form)
     setBusy(false)
+  }
+
+  async function reloadCustomFormats(requestInstance: Instance, requestKey: string) {
+    try {
+      const formats = await CustomFormats(requestInstance)
+      if (!stillCurrent(requestKey)) return
+      info = formats
+      form = JSON.parse(JSON.stringify(formats))
+    } catch (err) {
+      if (!stillCurrent(requestKey)) return
+      badMsg += `<li>${$_('instances.ErrorMsg', { values: { msg: String(err) } })}</li>`
+    }
   }
 
   async function testItem() {

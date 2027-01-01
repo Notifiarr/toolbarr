@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strings"
 	"time"
 
 	"golift.io/starr"
@@ -75,16 +76,32 @@ func (s *Starrs) DeleteCustomFormats(config *AppConfig, formatIDs []int64) (any,
 	end := time.Now().Add(waitTime)
 	defer func() { time.Sleep(time.Until(end)) }()
 
+	failed := make([]string, 0)
+	deleted := 0
+
 	for _, formatID := range formatIDs {
 		if err := s.deleteCustomFormatNow(config, formatID); err != nil {
-			msg := s.log.Translate("Deleting %s custom formats: %v: %v", config.Name, formatIDs, apiErrText(err))
-			s.log.Wails.Error(msg)
-
-			return nil, errors.New(msg)
+			failed = append(failed, fmt.Sprintf("%d: %s", formatID, apiErrText(err)))
+			continue
 		}
+
+		deleted++
 	}
 
-	return s.log.Translate("Deleted %d %s custom formats.", len(formatIDs), config.Name), nil
+	if len(failed) > 0 {
+		msg := s.log.Translate(
+			"Deleting %s custom formats: deleted %d of %d: %s",
+			config.Name,
+			deleted,
+			len(formatIDs),
+			strings.Join(failed, "; "),
+		)
+		s.log.Wails.Error(msg)
+
+		return nil, errors.New(msg)
+	}
+
+	return s.log.Translate("Deleted %d %s custom formats.", deleted, config.Name), nil
 }
 
 func (s *Starrs) deleteCustomFormat(config *AppConfig, formatID int64) error {
@@ -114,8 +131,13 @@ func (s *Starrs) customFormatSchema(config *AppConfig) (any, error) {
 		return nil, err
 	}
 
+	api, err := customFormatAPI(config.App)
+	if err != nil {
+		return nil, err
+	}
+
 	var schema []map[string]any
-	req := starr.Request{URI: customFormatAPI(config.App) + "/schema"}
+	req := starr.Request{URI: api + "/schema"}
 	if err := instance.GetInto(s.ctx, req, &schema); err != nil {
 		return nil, err
 	}
@@ -147,9 +169,14 @@ func (s *Starrs) parseRelease(config *AppConfig, title string) (any, error) {
 		return nil, err
 	}
 
+	api, err := parseAPI(config.App)
+	if err != nil {
+		return nil, err
+	}
+
 	var parsed map[string]any
 	req := starr.Request{
-		URI:   parseAPI(config.App),
+		URI:   api,
 		Query: url.Values{"title": []string{title}},
 	}
 	if err := instance.GetInto(s.ctx, req, &parsed); err != nil {
@@ -159,19 +186,26 @@ func (s *Starrs) parseRelease(config *AppConfig, title string) (any, error) {
 	return parsed, nil
 }
 
-func customFormatAPI(app string) string {
+func customFormatAPI(app string) (string, error) {
 	switch starr.App(app) {
 	case starr.Lidarr:
-		return lidarr.APIver + "/customFormat"
+		return lidarr.APIver + "/customFormat", nil
 	case starr.Radarr:
-		return radarr.APIver + "/customFormat"
+		return radarr.APIver + "/customFormat", nil
+	case starr.Sonarr, starr.Whisparr:
+		return sonarr.APIver + "/customFormat", nil
 	default:
-		return sonarr.APIver + "/customFormat"
+		return "", fmt.Errorf("%w: missing app", starr.ErrRequestError)
 	}
 }
 
-func parseAPI(app string) string {
-	return customFormatAPI(app)[:len(customFormatAPI(app))-len("/customFormat")] + "/parse"
+func parseAPI(app string) (string, error) {
+	api, err := customFormatAPI(app)
+	if err != nil {
+		return "", err
+	}
+
+	return api[:len(api)-len("/customFormat")] + "/parse", nil
 }
 
 func (s *Starrs) AddCustomFormat(config *AppConfig, payload any) (*DataReply, error) {

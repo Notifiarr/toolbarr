@@ -42,6 +42,11 @@
   import { onDestroy } from 'svelte'
   import type { Instance } from '/src/libs/config'
 
+  type EditorSpec = FormatSpec & { uid: string }
+  type EditorFormat = Omit<CustomFormat, 'specifications'> & {
+    specifications: EditorSpec[]
+  }
+
   let {
     tab = $bindable(),
     info = $bindable(),
@@ -60,7 +65,7 @@
   let schema = $state<FormatSchema[]>([])
   let schemaError = $state('')
   let editorOpen = $state(false)
-  let editor = $state<CustomFormat>(emptyFormat())
+  let editor = $state<EditorFormat>(emptyEditor())
   let editorError = $state('')
   let parseTitle = $state('')
   let parseResult = $state<any>(undefined)
@@ -81,23 +86,53 @@
     return alive && instanceKey(instance) == requestKey
   }
 
-  async function loadSchema() {
-    if (!instance) return
-    await CustomFormatSchema(instance).then(
+  function conditionID() {
+    return crypto.randomUUID()
+  }
+
+  function emptyEditor(): EditorFormat {
+    return { ...emptyFormat(), specifications: [] }
+  }
+
+  function withConditionIDs(format: CustomFormat): EditorFormat {
+    return {
+      ...format,
+      specifications: (format.specifications ?? []).map(spec => ({
+        ...spec,
+        uid: (spec as EditorSpec).uid || conditionID(),
+      })),
+    }
+  }
+
+  async function loadSchema(requestKey = instanceKey(instance)) {
+    const requestInstance = instance
+    if (!requestInstance) return
+    schema = []
+    schemaError = ''
+    await CustomFormatSchema(requestInstance).then(
       (resp: FormatSchema[]) => {
+        if (!stillCurrent(requestKey)) return
         schema = resp ?? []
         schemaError = ''
       },
       (err: string) => {
+        if (!stillCurrent(requestKey)) return
+        schema = []
         schemaError = err
       },
     )
   }
 
-  void loadSchema()
+  $effect(() => {
+    const requestKey = instanceKey(instance)
+    if (!requestKey) return
+    void loadSchema(requestKey)
+  })
 
   function openEditor(format?: CustomFormat) {
-    editor = enrichFormat(format ? cloneFormat(format) : emptyFormat(), schema)
+    editor = withConditionIDs(
+      enrichFormat(format ? cloneFormat(format) : emptyFormat(), schema),
+    )
     editor.includeCustomFormatWhenRenaming = asBoolean(
       editor.includeCustomFormatWhenRenaming,
     )
@@ -122,7 +157,10 @@
     const item = schema.find(entry => entry.implementation == implementation)
     if (!item) return
     const preset = item.presets?.find(entry => entry.name == presetName)
-    editor.specifications = [...editor.specifications, specFromSchema(item, preset)]
+    editor.specifications = [
+      ...editor.specifications,
+      { ...specFromSchema(item, preset), uid: conditionID() },
+    ]
   }
 
   function removeCondition(index: number) {
@@ -141,21 +179,24 @@
     editorError = ''
     const payload = toFormatInput(editor)
     const save = payload.id ? UpdateCustomFormat : AddCustomFormat
-    await save(requestInstance, payload).then(
-      async (resp: any) => {
-        if (!stillCurrent(requestKey)) return
-        toast('success', resp.Msg)
-        editorOpen = false
+    try {
+      const resp: any = await save(requestInstance, payload)
+      if (!stillCurrent(requestKey)) return
+      toast('success', resp.Msg)
+      editorOpen = false
+      try {
         await reloadFormats(requestInstance, requestKey)
-      },
-      (err: string) => {
+      } catch (err) {
         if (!stillCurrent(requestKey)) return
-        editorError = err
-        toast('error', err)
-      },
-    )
-    if (!stillCurrent(requestKey)) return
-    setBusy(false)
+        toast('error', String(err))
+      }
+    } catch (err) {
+      if (!stillCurrent(requestKey)) return
+      editorError = String(err)
+      toast('error', String(err))
+    } finally {
+      if (stillCurrent(requestKey)) setBusy(false)
+    }
   }
 
   async function reloadFormats(
@@ -192,6 +233,14 @@
 
   function fieldOptions(field: FormatField) {
     return field.selectOptions ?? []
+  }
+
+  function fieldID(specIdx: number, fieldIdx: number) {
+    return 'cf-' + (instance?.App ?? 'app') + '-field-' + specIdx + '-' + fieldIdx
+  }
+
+  function conditionFieldID(kind: string, specIdx: number) {
+    return 'cf-' + (instance?.App ?? 'app') + '-' + kind + '-' + specIdx
   }
 
   function conditionDetail(spec: FormatSpec) {
@@ -333,8 +382,11 @@
   <ModalBody>
     <FormGroup>
       <InputGroup>
-        <InputGroupText>{$_('words.Name')}</InputGroupText>
-        <Input bind:value={editor.name} disabled={updating} />
+        <InputGroupText id="cf-format-name">{$_('words.Name')}</InputGroupText>
+        <Input
+          bind:value={editor.name}
+          disabled={updating}
+          aria-labelledby="cf-format-name" />
       </InputGroup>
     </FormGroup>
     <FormGroup>
@@ -348,7 +400,8 @@
         <Input
           type="select"
           bind:value={editor.includeCustomFormatWhenRenaming}
-          disabled={updating}>
+          disabled={updating}
+          aria-labelledby="rename-edit">
           <option value={true}>{$_('configvalues.Enabled')}</option>
           <option value={false}>{$_('configvalues.Disabled')}</option>
         </Input>
@@ -358,11 +411,16 @@
     <h5>{$_('instances.Conditions')}</h5>
     <p>{$_('instances.ConditionsHelp')}</p>
 
-    {#each editor.specifications as spec, specIdx (spec.name + specIdx)}
+    {#each editor.specifications as spec, specIdx (spec.uid)}
       <div class="editor-condition">
         <InputGroup>
-          <InputGroupText>{$_('words.Name')}</InputGroupText>
-          <Input bind:value={spec.name} disabled={updating} />
+          <InputGroupText id={conditionFieldID('name', specIdx)}>
+            {$_('words.Name')}
+          </InputGroupText>
+          <Input
+            bind:value={spec.name}
+            disabled={updating}
+            aria-labelledby={conditionFieldID('name', specIdx)} />
           <Button
             color="danger"
             disabled={updating}
@@ -379,50 +437,78 @@
           {/if}
         </div>
         <InputGroup class="mb-2">
-          <InputGroupText id={'negate-' + specIdx}>
+          <InputGroupText id={conditionFieldID('negate', specIdx)}>
             {$_('instances.Negate')}
           </InputGroupText>
-          <Tooltip target={'negate-' + specIdx}>{$_('instances.NegateHelp')}</Tooltip>
-          <Input type="select" bind:value={spec.negate} disabled={updating}>
+          <Tooltip target={conditionFieldID('negate', specIdx)}>
+            {$_('instances.NegateHelp')}
+          </Tooltip>
+          <Input
+            type="select"
+            bind:value={spec.negate}
+            disabled={updating}
+            aria-labelledby={conditionFieldID('negate', specIdx)}>
             <option value={true}>{$_('configvalues.Enabled')}</option>
             <option value={false}>{$_('configvalues.Disabled')}</option>
           </Input>
         </InputGroup>
         <InputGroup class="mb-2">
-          <InputGroupText id={'required-' + specIdx}>
+          <InputGroupText id={conditionFieldID('required', specIdx)}>
             {$_('instances.Required')}
           </InputGroupText>
-          <Tooltip target={'required-' + specIdx}>{$_('instances.RequiredHelp')}</Tooltip>
-          <Input type="select" bind:value={spec.required} disabled={updating}>
+          <Tooltip target={conditionFieldID('required', specIdx)}>
+            {$_('instances.RequiredHelp')}
+          </Tooltip>
+          <Input
+            type="select"
+            bind:value={spec.required}
+            disabled={updating}
+            aria-labelledby={conditionFieldID('required', specIdx)}>
             <option value={true}>{$_('configvalues.Enabled')}</option>
             <option value={false}>{$_('configvalues.Disabled')}</option>
           </Input>
         </InputGroup>
         {#each spec.fields as field, fieldIdx (field.name + fieldIdx)}
           <InputGroup class="mb-2">
-            <InputGroupText id={'field-' + specIdx + '-' + fieldIdx}>
+            <InputGroupText id={fieldID(specIdx, fieldIdx)}>
               {field.label || field.name}
             </InputGroupText>
             {#if field.helpText}
-              <Tooltip target={'field-' + specIdx + '-' + fieldIdx}>
+              <Tooltip target={fieldID(specIdx, fieldIdx)}>
                 {field.helpText}
               </Tooltip>
             {/if}
             {#if field.type == 'select'}
-              <Input type="select" bind:value={field.value} disabled={updating}>
+              <Input
+                type="select"
+                bind:value={field.value}
+                disabled={updating}
+                aria-labelledby={fieldID(specIdx, fieldIdx)}>
                 {#each fieldOptions(field) as option (String(option.value))}
                   <option value={option.value}>{option.name}</option>
                 {/each}
               </Input>
             {:else if field.type == 'checkbox' || typeof field.value == 'boolean'}
-              <Input type="select" bind:value={field.value} disabled={updating}>
+              <Input
+                type="select"
+                bind:value={field.value}
+                disabled={updating}
+                aria-labelledby={fieldID(specIdx, fieldIdx)}>
                 <option value={true}>{$_('configvalues.Enabled')}</option>
                 <option value={false}>{$_('configvalues.Disabled')}</option>
               </Input>
             {:else if field.type == 'number' || field.name == 'min' || field.name == 'max'}
-              <Input type="number" bind:value={field.value} disabled={updating} />
+              <Input
+                type="number"
+                bind:value={field.value}
+                disabled={updating}
+                aria-labelledby={fieldID(specIdx, fieldIdx)} />
             {:else}
-              <Input type="text" bind:value={field.value} disabled={updating} />
+              <Input
+                type="text"
+                bind:value={field.value}
+                disabled={updating}
+                aria-labelledby={fieldID(specIdx, fieldIdx)} />
             {/if}
           </InputGroup>
         {/each}
@@ -430,12 +516,15 @@
     {/each}
 
     <InputGroup class="mt-2">
-      <InputGroupText>{$_('instances.AddCondition')}</InputGroupText>
+      <InputGroupText id="cf-add-condition">
+        {$_('instances.AddCondition')}
+      </InputGroupText>
       {#key addConditionKey}
         <Input
           type="select"
           bind:value={addConditionValue}
           disabled={updating || !schema.length}
+          aria-labelledby="cf-add-condition"
           onchange={() => {
             if (!addConditionValue) return
             const [implementation, preset] = addConditionValue.split('::')
