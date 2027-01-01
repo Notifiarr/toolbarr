@@ -3,7 +3,7 @@
   import { _ } from '/src/libs/Translate.svelte'
   import { fieldLabel } from './configFields'
 
-  let { info = $bindable() } = $props()
+  let { info = $bindable(), instance = $bindable() } = $props()
 
   const statusHelp: Record<string, string> = {
     appName: 'The Starr application this instance is running.',
@@ -23,20 +23,32 @@
     isOsx: 'Whether the application reports a macOS host.',
     isWindows: 'Whether the application reports a Windows host.',
     isDocker: 'Whether the application is running inside Docker.',
+    isMono: 'Whether the application is running on Mono.',
+    isMonoRuntime: 'Whether the current runtime is Mono.',
     mode: 'The current runtime mode, such as console or service.',
     branch: 'The update branch this install follows.',
     authentication: 'The authentication method required by the web UI.',
     sqliteVersion: 'The SQLite library version used by the application.',
+    databaseType: 'The database engine, such as SQLite or PostgreSQL.',
+    databaseVersion: 'The database server or library version.',
+    migrationVersion: 'The database schema migration version.',
     urlBase: 'The URL prefix configured for reverse proxies.',
     runtimeVersion: 'The .NET runtime version.',
     runtimeName: 'The .NET runtime name.',
+    packageAuthor: 'The packager or maintainer of this install.',
+    packageUpdateMechanism:
+      'How this install receives updates, such as Docker or a package manager.',
+    packageVersion: 'The package version reported by the installer.',
+    startTime: 'When this application process started.',
   }
 
+  let appName = $derived(instance?.App ?? 'app')
   let rows = $derived(
     Object.keys(info ?? {})
       .filter(key => info[key] !== '' && info[key] !== null && info[key] !== undefined)
       .map(key => ({
         key,
+        id: 'status-' + appName + '-' + key,
         label: fieldLabel(key),
         help: statusHelp[key] ?? '',
         value: formatValue(info[key]),
@@ -58,9 +70,11 @@
   <tbody>
     {#each rows as row (row.key)}
       <tr>
-        <th class="nowrap" id={'status-' + row.key}>{row.label}</th>
+        <th class="nowrap" id={row.id} tabindex={row.help ? 0 : undefined}>
+          {row.label}
+        </th>
         {#if row.help}
-          <Tooltip target={'status-' + row.key}>{row.help}</Tooltip>
+          <Tooltip target={row.id}>{row.help}</Tooltip>
         {/if}
         <td>{row.value}</td>
       </tr>
