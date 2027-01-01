@@ -5,6 +5,7 @@
     id,
     selected = $bindable(),
     item = undefined,
+    showID = true,
     showType = true,
     children = undefined,
   } = $props()
@@ -22,7 +23,9 @@
         bind:checked={selected[id]} />
     </div>
   </td>
-  <td class="d-none d-md-table-cell">{id}</td>
+  {#if showID}
+    <td class="d-none d-md-table-cell">{id}</td>
+  {/if}
 
   {#if showType && item && (item.listType || (item.protocol && item.implementation))}
     <td class="d-none d-sm-table-cell">

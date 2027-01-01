@@ -45,6 +45,7 @@
         "DBTools": "DB&nbsp;værktøjer",
         "DBTool": "DB værktøj",
         "FilesystemPathsMigrator": "Filsystem Paths Migrator",
+        "PurgeHistory": "Ryd historik",
         "MigratorDescription": "Dette værktøj giver dig mulighed for at opdatere stierne til medierne i dit {starrApp}-bibliotek. Brug dette, før du flytter dit bibliotek fra en server til en anden, hvis medieindholdsstierne ændres.",
         "SQLite3DatabaseInspector": "SQLite3 Database Inspektion",
         "NoDatabasePathConfigured": "Den valgte {starrApp} instans ({name}) har ingen SQLite3-databasefilsti konfigureret.",

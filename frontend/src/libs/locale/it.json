@@ -139,6 +139,7 @@
         "EnableRSS": "Abilita RSS",
         "addNewInstance": "Aggiungi nuova {starrApp} Istanza",
         "FilesystemPathsMigrator": "Migratore dei percorsi del filesystem",
+        "PurgeHistory": "Elimina cronologia",
         "MigratorDescription": "Questo strumento consente di aggiornare i percorsi dei media della libreria {starrApp}. Utilizzatelo prima di spostare la libreria da un server all'altro se i percorsi dei contenuti multimediali stanno cambiando.",
         "SQLite3DatabaseInspector": "Ispettore database SQLite3",
         "DBToolsSelector": "Selezionare uno strumento e un'istanza per iniziare. <span class=\"text-danger\">Il file di database non deve essere in uso.</span> Lavorare su una copia o uscire da {starrApp} prima di procedere.",
