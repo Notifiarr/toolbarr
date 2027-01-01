@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -138,13 +139,59 @@ func importConfig[N any](s *Starrs, item string, config *AppConfig, input N) (*D
 	}
 	defer fileOpen.Close()
 
-	if err := json.NewDecoder(fileOpen).Decode(&input); err != nil {
+	raw, err := io.ReadAll(fileOpen)
+	if err != nil {
+		wr.LogError(s.ctx, err.Error())
+		return nil, errors.New(s.log.Translate("Opening file: %v", err))
+	}
+
+	fields, err := parseImportedConfig(raw, input)
+	if err != nil {
 		wr.LogError(s.ctx, err.Error())
 		return nil, errors.New(s.log.Translate("Decoding input file failed: %v", err))
 	}
 
 	return &DataReply{
 		Msg:  fmt.Sprintf("Loaded %s from backup file: %s", item, filePath),
-		Data: structMap(input),
+		Data: fields,
 	}, nil
+}
+
+// parseImportedConfig keeps only recognized fields that are present in the file.
+func parseImportedConfig[N any](raw []byte, proto N) (map[string]any, error) {
+	var decoded any
+	if err := json.Unmarshal(raw, &decoded); err != nil {
+		return nil, err
+	}
+
+	obj, ok := decoded.(map[string]any)
+	if !ok {
+		return nil, errors.New("import file must be a JSON object")
+	}
+
+	allowed := structMap(proto)
+	fields := make(map[string]any, len(obj))
+
+	for key, value := range obj {
+		if _, known := allowed[key]; !known {
+			continue
+		}
+
+		if value == nil {
+			return nil, fmt.Errorf("import field %s is null", key)
+		}
+
+		fields[key] = value
+	}
+
+	if len(fields) == 0 {
+		return nil, errors.New("import file has no recognized fields")
+	}
+
+	typed := proto
+	if err := decodeConfig(fields, &typed); err != nil {
+		return nil, err
+	}
+
+	return fields, nil
 }
