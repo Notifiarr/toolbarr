@@ -30,6 +30,7 @@
     form = $bindable(),
     str = $bindable(),
     updating = $bindable(),
+    mutating = $bindable(false),
     selected = $bindable(),
     tab = $bindable(),
     noForce = false,
@@ -51,10 +52,15 @@
     badMsg += `<li>${$_('instances.ErrorMsg', { values: { msg: err } })}</li>`
   }
 
+  function setBusy(busy: boolean) {
+    updating = busy
+    mutating = busy
+  }
+
   async function updateItems(force: boolean) {
     toast('info', $_('instances.Updating' + tab.id))
     goodMsg = badMsg = ''
-    updating = true
+    setBusy(true)
 
     for (var idx = 0; idx < form.length; idx++) {
       if (JSON.stringify(form[idx]) == JSON.stringify(info[idx])) continue // not changed
@@ -81,7 +87,7 @@
       }
     }
 
-    updating = false
+    setBusy(false)
     info = JSON.parse(str)
     Object.keys(selected).forEach(k => (selected[k] = false))
   }
@@ -94,7 +100,7 @@
       4,
     )
     goodMsg = badMsg = ''
-    updating = true
+    setBusy(true)
 
     if (tab.id == 'BlockLists' || tab.id == 'CustomFormats') {
       const bulkDelete = tab.id == 'BlockLists' ? DeleteBlockLists : DeleteCustomFormats
@@ -137,7 +143,7 @@
 
     Object.keys(selected).forEach(k => (selected[k] = false))
     str = fixFieldValues(form)
-    updating = false
+    setBusy(false)
   }
 
   async function testItem() {
@@ -148,7 +154,7 @@
       3,
     )
     goodMsg = badMsg = ''
-    updating = true
+    setBusy(true)
 
     for (var idx = info.length - 1; idx >= 0; idx--) {
       if (!selected[info[idx].id]) continue // Not selected.
@@ -162,7 +168,7 @@
       )
     }
 
-    updating = false
+    setBusy(false)
   }
 
   async function exportItems() {
@@ -173,7 +179,7 @@
       3,
     )
     goodMsg = badMsg = ''
-    updating = true
+    setBusy(true)
 
     await exportFile[tab.id](instance, selected).then(
       (msg: string) => {
@@ -185,12 +191,12 @@
       },
     )
 
-    updating = false
+    setBusy(false)
   }
 
   async function importItems() {
     goodMsg = badMsg = ''
-    updating = true
+    setBusy(true)
     importData = undefined
     importForm = undefined
 
@@ -208,12 +214,12 @@
       },
     )
 
-    updating = false
+    setBusy(false)
   }
 
   // This gets called when the import items modal gets closed.
   async function addSelectedItems() {
-    updating = true
+    setBusy(true)
 
     for (var idx = importForm.length - 1; idx >= 0; idx--) {
       if (!importing[idx]) continue // not selected
@@ -235,7 +241,7 @@
     }
 
     importData = undefined
-    updating = false
+    setBusy(false)
   }
 
   // Sometimes when adding new items, we get 'success' and an old item returned.
@@ -267,6 +273,7 @@
     bind:info={importData}
     bind:form={importForm}
     bind:updating
+    bind:mutating
     bind:selected={importing}
     applyAll="" />
 </ConfigModal>

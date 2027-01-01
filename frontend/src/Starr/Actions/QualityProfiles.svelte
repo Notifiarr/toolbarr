@@ -23,6 +23,7 @@
     info = $bindable(),
     instance = $bindable(),
     updating = $bindable(),
+    mutating = $bindable(false),
     str = $bindable(''),
     form = $bindable(undefined),
     selected = $bindable({}),
@@ -145,6 +146,7 @@
     {tab}
     bind:selected
     bind:updating
+    bind:mutating
     bind:info
     bind:form
     bind:str

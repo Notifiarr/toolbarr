@@ -35,6 +35,7 @@
     instance = $bindable(),
     tab = $bindable(),
     updating = $bindable(),
+    mutating = $bindable(false),
   } = $props()
 
   const initial = coerceConfig(cloneConfig(info), cloneConfig(info))
@@ -76,8 +77,13 @@
     return coerceConfig(form, cloneConfig(info))
   }
 
+  function setBusy(busy: boolean) {
+    updating = busy
+    mutating = busy
+  }
+
   async function save() {
-    updating = true
+    setBusy(true)
     goodMsg = badMsg = ''
     const update = tab.id == 'Naming' ? UpdateNaming : UpdateMediaManagement
     await update(instance, payload()).then(
@@ -91,11 +97,11 @@
         toast('error', err)
       },
     )
-    updating = false
+    setBusy(false)
   }
 
   async function exportConfig() {
-    updating = true
+    setBusy(true)
     goodMsg = badMsg = ''
     const exportFile = tab.id == 'Naming' ? ExportNaming : ExportMediaManagement
     await exportFile(instance).then(
@@ -110,11 +116,11 @@
         toast('error', err)
       },
     )
-    updating = false
+    setBusy(false)
   }
 
   async function importConfig() {
-    updating = true
+    setBusy(true)
     goodMsg = badMsg = ''
     const importFile = tab.id == 'Naming' ? ImportNaming : ImportMediaManagement
     await importFile(instance).then(
@@ -133,7 +139,7 @@
         toast('error', err)
       },
     )
-    updating = false
+    setBusy(false)
   }
 </script>
 

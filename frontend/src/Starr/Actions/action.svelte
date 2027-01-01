@@ -23,6 +23,7 @@
     tab = $bindable(),
     showTitle,
     updating = $bindable(),
+    mutating = $bindable(false),
     hidden = $bindable(),
   } = $props()
 
@@ -158,7 +159,7 @@
           <!-- We have all the pieces we need. Load the selected tab's component. -->
           {#if !tab.pageData}
             {const TabComponent = $derived(tab.component)}
-            <TabComponent {instance} {tab} bind:info bind:updating />
+            <TabComponent {instance} {tab} bind:info bind:updating bind:mutating />
           {:else}<!-- tab is pagable-->
             {const TabComponent = $derived(tab.component)}
             <TabComponent
@@ -166,6 +167,7 @@
               {tab}
               bind:info
               bind:updating
+              bind:mutating
               bind:sortKey
               bind:sortDir
               onupdate={() => update(true)} />
