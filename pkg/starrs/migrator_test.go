@@ -147,6 +147,60 @@ func TestArtistFolderMapSkipsAmbiguousNames(t *testing.T) {
 	}
 }
 
+func TestMediaOldRootSkipsUnmatchedSingleTrack(t *testing.T) {
+	t.Parallel()
+
+	got := mediaOldRoot([]*Entry{
+		{Path: `/old/Artist/Album/track.mp3`},
+	}, artistFolderMap([]string{`/new/Other Artist`}))
+	if got != "" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestArtistParentRootIgnoresShareFolderNamedLikeArtist(t *testing.T) {
+	t.Parallel()
+
+	folders := artistFolderMap([]string{
+		`/data/media/Music/Music`,
+		`/data/media/Music/ActualArtist`,
+	})
+	got := artistParentRoot(`//NAS/Music/ActualArtist/Album/track.mp3`, folders)
+	if got != `//NAS/Music` {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestMediaEntryRootsKeepsTwoSourceShares(t *testing.T) {
+	t.Parallel()
+
+	folders := artistFolderMap([]string{
+		`/data/media/Music/+44 - band`,
+		`/data/media/Music/Muse`,
+	})
+	entries := []*Entry{
+		{Path: `\\NAS1\Music\+44\Album\one.mp3`},
+		{Path: `\\NAS2\Music\Muse\Album\two.mp3`},
+		{Path: `\\NAS1\Music\Unknown\Album\three.mp3`},
+	}
+
+	got := mediaEntryRoots(entries, folders)
+	want := []string{`//NAS1/Music`, `//NAS2/Music`, `//NAS1/Music`}
+	for idx := range want {
+		if got[idx] != want[idx] {
+			t.Fatalf("entry %d: got %q want %q", idx, got[idx], want[idx])
+		}
+	}
+}
+
+func TestRemapMediaFilePathSkipsWhenRootUnknown(t *testing.T) {
+	t.Parallel()
+
+	if _, ok := remapMediaFilePath(`/old/Artist/Album/track.mp3`, "", `/new/`, nil); ok {
+		t.Fatal("expected unmatched path with no root to skip")
+	}
+}
+
 func TestUpdateInvalidMediaFilesRemapsLidarrTracks(t *testing.T) {
 	dbPath := writeLidarrFixture(t)
 	starrs := &Starrs{log: logs.New()}
@@ -175,6 +229,27 @@ func TestUpdateInvalidMediaFilesRemapsLidarrTracks(t *testing.T) {
 	}
 
 	assertQuery(t, sql.conn, `SELECT Path FROM TrackFiles WHERE Id=1`, `/media/Music/+44 - band/Album/track.mp3`)
+}
+
+func TestUpdateInvalidMediaFilesSkipsUnmatchedTrack(t *testing.T) {
+	dbPath := writeLidarrFixture(t)
+	starrs := &Starrs{log: logs.New()}
+	sql, err := starrs.newSQL(&AppConfig{DBPath: dbPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sql.Close()
+
+	if _, err := sql.conn.Exec(`UPDATE TrackFiles SET Path='/old/Unknown/Album/track.mp3' WHERE Id=1`); err != nil {
+		t.Fatal(err)
+	}
+
+	column := AppTables("Lidarr")["TrackFiles"]
+	if _, err := starrs.updateInvalidMediaFiles(sql, &column, `/media/Music/`, map[int64]bool{1: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	assertQuery(t, sql.conn, `SELECT Path FROM TrackFiles WHERE Id=1`, `/old/Unknown/Album/track.mp3`)
 }
 
 func TestUpdateRootFolderRewritesLidarrPaths(t *testing.T) {

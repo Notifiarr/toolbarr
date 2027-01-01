@@ -33,15 +33,15 @@ func (s *Starrs) updateInvalidMediaFiles(
 	}
 
 	folders := artistFolderMap(parents)
-	oldRoot := mediaOldRoot(selected, folders)
+	oldRoots := mediaEntryRoots(selected, folders)
 	counter := 0
 	rows := int64(0)
 
-	for _, entry := range selected {
+	for idx, entry := range selected {
 		counter++
 		s.emit("DBfileCount", map[string]int{column.Table: counter})
 
-		updatePath, ok := remapMediaFilePath(entry.Path, oldRoot, newPath, folders)
+		updatePath, ok := remapMediaFilePath(entry.Path, oldRoots[idx], newPath, folders)
 		if !ok {
 			s.log.Debugf("Skipping media path (no remap): %s", entry.Path)
 			continue
@@ -70,10 +70,34 @@ func (s *Starrs) parentFolders(sql *sqlConn, table string) ([]string, error) {
 	}
 }
 
+// mediaEntryRoots returns the old library root for each selected file.
+// Roots come from a matched artist or author folder. Files with no match reuse
+// a sibling root when they already sit under it. Unmatched files with no such
+// sibling are left blank so the remap skips them instead of guessing.
+func mediaEntryRoots(entries []*Entry, folders map[string]string) []string {
+	roots := make([]string, len(entries))
+	known := make([]string, 0, len(entries))
+
+	for idx, entry := range entries {
+		roots[idx] = artistParentRoot(entry.Path, folders)
+		if roots[idx] != "" && !slices.Contains(known, roots[idx]) {
+			known = append(known, roots[idx])
+		}
+	}
+
+	for idx, entry := range entries {
+		if roots[idx] == "" {
+			roots[idx] = longestContainingRoot(entry.Path, known)
+		}
+	}
+
+	return roots
+}
+
 func mediaOldRoot(entries []*Entry, folders map[string]string) string {
 	counts := map[string]int{}
-	for _, entry := range entries {
-		if root := artistParentRoot(entry.Path, folders); root != "" {
+	for _, root := range mediaEntryRoots(entries, folders) {
+		if root != "" {
 			counts[root]++
 		}
 	}
@@ -87,44 +111,54 @@ func mediaOldRoot(entries []*Entry, folders map[string]string) string {
 		}
 	}
 
-	if best != "" {
-		return best
+	return best
+}
+
+func longestContainingRoot(path string, roots []string) string {
+	best := ""
+	for _, root := range roots {
+		if pathInRoot(path, root) && len(rootPrefix(root)) > len(rootPrefix(best)) {
+			best = root
+		}
 	}
 
-	dirs := make([]string, 0, len(entries))
-	for _, entry := range entries {
-		dirs = append(dirs, parentDir(slashNorm(entry.Path)))
-	}
-
-	return commonDirPrefix(dirs)
+	return best
 }
 
 func artistParentRoot(path string, folders map[string]string) string {
 	parts := strings.Split(strings.Trim(slashNorm(path), "/"), "/")
-	for idx, part := range parts {
-		if idx == len(parts)-1 {
-			break
+	idx := artistFolderIndex(parts, folders)
+	if idx <= 0 {
+		return ""
+	}
+
+	root := strings.Join(parts[:idx], "/")
+	switch {
+	case strings.HasPrefix(slashNorm(path), "//"):
+		return "//" + root
+	case strings.HasPrefix(slashNorm(path), "/"):
+		return "/" + root
+	default:
+		return root
+	}
+}
+
+// artistFolderIndex finds the artist or author folder from the file side.
+// Lidarr and Readarr normally store Artist/Album/file, or Author/Book/file.
+// An extra Disc folder is also accepted. Share and root names are ignored.
+func artistFolderIndex(parts []string, folders map[string]string) int {
+	for _, offset := range []int{3, 4} {
+		idx := len(parts) - offset
+		if idx <= 0 {
+			continue
 		}
 
-		if _, ok := folders[normalizeFolder(part)]; ok {
-			if idx == 0 {
-				return ""
-			}
-
-			root := strings.Join(parts[:idx], "/")
-			if strings.HasPrefix(slashNorm(path), "//") {
-				return "//" + root
-			}
-
-			if strings.HasPrefix(slashNorm(path), "/") {
-				return "/" + root
-			}
-
-			return root
+		if _, ok := folders[normalizeFolder(parts[idx])]; ok {
+			return idx
 		}
 	}
 
-	return ""
+	return -1
 }
 
 func remapMediaFilePath(path, oldRoot, newRoot string, folders map[string]string) (string, bool) {
@@ -161,41 +195,6 @@ func pathRemainder(path, root string) string {
 
 	rest := strings.TrimPrefix(slashNorm(pathN), rootN)
 	return strings.TrimPrefix(rest, "/")
-}
-
-func parentDir(path string) string {
-	path = strings.TrimRight(slashNorm(path), "/")
-	idx := strings.LastIndex(path, "/")
-	if idx <= 0 {
-		return path
-	}
-
-	return path[:idx]
-}
-
-func commonDirPrefix(paths []string) string {
-	if len(paths) == 0 {
-		return ""
-	}
-
-	prefix := strings.TrimRight(paths[0], "/")
-	for _, path := range paths[1:] {
-		path = strings.TrimRight(path, "/")
-		for prefix != "" && path != prefix && !strings.HasPrefix(path, prefix+"/") {
-			prefix = parentDir(prefix)
-			if prefix == path || prefix == "/" {
-				break
-			}
-		}
-
-		if path == prefix || strings.HasPrefix(path, prefix+"/") {
-			continue
-		}
-
-		return ""
-	}
-
-	return prefix
 }
 
 func artistFolderMap(parents []string) map[string]string {
