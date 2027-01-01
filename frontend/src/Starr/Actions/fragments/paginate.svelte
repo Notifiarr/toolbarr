@@ -22,12 +22,11 @@
     updating = $bindable(false),
     onupdate = undefined,
   } = $props()
+  const uid = $props.id()
   const pageSizes = [15, 25, 35, 50, 100, 200, 500]
-  let endPage: number = $state(1)
   let pagePicker: boolean = $state(false)
   let sizePicker: boolean = $state(false)
-
-  setPage(null, page)
+  let endPage = $derived(max(page < 4 ? 6 : page + 2 > pages ? pages : page + 2, pages))
 
   function max(num: number, max: number) {
     if (num < max) return num
@@ -36,7 +35,6 @@
 
   function setPage(e: any, newPage: number) {
     if (e) e.preventDefault()
-    endPage = max(newPage < 4 ? 6 : newPage + 2 > pages ? pages : newPage + 2, pages)
     if (page == newPage) return
     page = newPage
     onupdate?.(true)
@@ -65,15 +63,15 @@
   })
 </script>
 
-<div id="container">
+<div class="paginate">
   <Pagination listClassName="mb-0" size="sm">
     <PaginationItem disabled={updating || page < 2}>
-      <Tooltip target="first">{$_('paginate.FirstPage')}</Tooltip>
-      <PaginationLink id="first" first onclick={e => setPage(e, 1)} />
+      <Tooltip target="{uid}-first">{$_('paginate.FirstPage')}</Tooltip>
+      <PaginationLink id="{uid}-first" first onclick={e => setPage(e, 1)} />
     </PaginationItem>
     <PaginationItem disabled={updating || page < 2}>
-      <Tooltip target="previous">{$_('paginate.PreviousPage')}</Tooltip>
-      <PaginationLink id="previous" previous onclick={e => setPage(e, page - 1)} />
+      <Tooltip target="{uid}-previous">{$_('paginate.PreviousPage')}</Tooltip>
+      <PaginationLink id="{uid}-previous" previous onclick={e => setPage(e, page - 1)} />
     </PaginationItem>
 
     {#each Array.from(Array(endPage + 1).keys()).slice(startPage()) as i}
@@ -85,9 +83,11 @@
               e.preventDefault()
               pagePicker = !pagePicker
             }}>
-            <Tooltip target="page"><T id="paginate.Pageof" {page} {pages} /></Tooltip>
+            <Tooltip target="{uid}-page">
+              <T id="paginate.Pageof" {page} {pages} />
+            </Tooltip>
             <ButtonDropdown bind:isOpen={pagePicker}>
-              <DropdownToggle id="page" tag="span" caret>{page}</DropdownToggle>
+              <DropdownToggle id="{uid}-page" tag="span" caret>{page}</DropdownToggle>
               <DropdownMenu>
                 <DropdownItem header>
                   <T id="paginate.Pageof" {page} {pages} />
@@ -107,16 +107,16 @@
     {/each}
 
     <PaginationItem disabled={updating || page >= pages}>
-      <Tooltip target="next">{$_('paginate.NextPage')}</Tooltip>
-      <PaginationLink id="next" next onclick={e => setPage(e, page + 1)} />
+      <Tooltip target="{uid}-next">{$_('paginate.NextPage')}</Tooltip>
+      <PaginationLink id="{uid}-next" next onclick={e => setPage(e, page + 1)} />
     </PaginationItem>
     <PaginationItem disabled={updating || page >= pages}>
-      <Tooltip target="last"><T id="paginate.LastPage" {pages} /></Tooltip>
-      <PaginationLink id="last" last onclick={e => setPage(e, pages)} />
+      <Tooltip target="{uid}-last"><T id="paginate.LastPage" {pages} /></Tooltip>
+      <PaginationLink id="{uid}-last" last onclick={e => setPage(e, pages)} />
     </PaginationItem>
 
     <PaginationItem disabled={updating}>
-      <Tooltip target="items">{$_('paginate.ItemsPerPage')}</Tooltip>
+      <Tooltip target="{uid}-items">{$_('paginate.ItemsPerPage')}</Tooltip>
       <PaginationLink
         class="button"
         onclick={e => {
@@ -124,7 +124,7 @@
           sizePicker = !sizePicker
         }}>
         <ButtonDropdown bind:isOpen={sizePicker}>
-          <DropdownToggle id="items" caret tag="span">{pageSize}</DropdownToggle>
+          <DropdownToggle id="{uid}-items" caret tag="span">{pageSize}</DropdownToggle>
           <DropdownMenu>
             <DropdownItem header>{$_('paginate.ItemsPerPage')}</DropdownItem>
             {#if !pageSizes.includes(pageSize)}
@@ -147,15 +147,15 @@
 </div>
 
 <style>
-  #container :global(.button) {
+  .paginate :global(.button) {
     padding-top: 2px;
   }
 
-  #container :global(.mb-0) {
+  .paginate :global(.mb-0) {
     margin-bottom: -6px !important;
   }
 
-  #container {
+  .paginate {
     margin: 4px auto 0px auto;
     width: max-content;
     text-align: center;

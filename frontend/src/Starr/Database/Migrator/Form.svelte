@@ -20,13 +20,13 @@
   } from '/wailsjs/go/starrs/Starrs'
   import { PickFolder } from '/wailsjs/go/app/App'
   import T, { _ } from '/src/libs/Translate.svelte'
-  import { faClose, faFolderOpen } from '@fortawesome/free-solid-svg-icons'
+  import { faFolderOpen } from '@fortawesome/free-solid-svg-icons'
   import Fa from 'svelte-fa'
   import type { Instance } from '/src/libs/config'
   import { app } from '/src/libs/config'
   import { EventsOff, EventsOn } from '/wailsjs/runtime/runtime'
   import { onOnce } from '/src/libs/funcs'
-  import Loading from '/src/Starr/loading.svelte'
+  import InvalidPaths from './InvalidPaths.svelte'
   import type { Color } from '@sveltestrap/sveltestrap/src/shared'
   let { instance = $bindable(), info = $bindable() } = $props()
 
@@ -42,19 +42,15 @@
   // Message shows up after an action completes.
   let msg = $state('')
   let msgType: Color | undefined = $state()
-  // Controls the Modals for invalid paths display.
-  let invalidModals: { [key: string]: boolean } = $state({})
-  let invalidIDs: { [key: string]: { [key: string]: boolean } } = $state({})
-  // This allows collecting check boxes for items to fix.
-  function ewPa() {
-    Object.keys(info.Invalid).map(table => {
-      invalidIDs[table] = {}
-      info.Invalid[table].map((invalidItem: any) => {
-        invalidIDs[table][invalidItem.ID] = false
-      })
-    })
+  let invalidOpen: { [table: string]: boolean } = $state({})
+  let invalidMsg = $state('')
+  let invalidMsgType: Color | undefined = $state()
+  let invalidMsgTable = $state('')
+
+  function clearInvalidMsg() {
+    invalidMsg = ''
+    invalidMsgTable = ''
   }
-  ewPa()
 
   function success(resp: any) {
     disableEvents() // turn off events
@@ -69,8 +65,8 @@
     }
     if (resp.Info) {
       info = resp.Info
-      ewPa()
     } // update db info
+    clearInvalidMsg()
   }
 
   function error(err: string) {
@@ -78,6 +74,29 @@
     action = undefined
     msgType = 'danger' // update message color
     msg = err // update displayed message
+    updating = false
+    progress = undefined
+    clearInvalidMsg()
+  }
+
+  function invalidSuccess(resp: any) {
+    disableEvents()
+    onOnce(() => {
+      updating = false
+    }, 1.2)
+    if (resp.Msg) {
+      invalidMsg = resp.Msg
+      invalidMsgType = 'success'
+    }
+    if (resp.Info) {
+      info = resp.Info
+    }
+  }
+
+  function invalidError(err: string) {
+    disableEvents()
+    invalidMsgType = 'danger'
+    invalidMsg = err
     updating = false
     progress = undefined
   }
@@ -106,20 +125,11 @@
     EventsOn('DBfileCount', v => (progress = { ...progress, ...v }))
   }
 
-  function updateInvalid(table: string) {
+  function updateInvalid(table: string, path: string, ids: { [key: string]: boolean }) {
+    invalidMsg = ''
+    invalidMsgTable = table
     startEvents()
-    UpdateInvalidItems(instance, table, newPath, invalidIDs[table]).then(
-      resp => {
-        success(resp) // handle response
-        onOnce(() => {
-          invalidModals[table] = false
-        }, 1) // close modal after 1s
-      },
-      err => {
-        error(err) // handle error.
-        invalidModals[table] = false
-      },
-    )
+    UpdateInvalidItems(instance, table, path, ids).then(invalidSuccess, invalidError)
   }
 
   function updateRoot() {
@@ -159,140 +169,29 @@
     DeleteRootFolder(instance, rf).then(success, error)
   }
 
-  function selectAll(table: string, all: boolean) {
-    Object.keys(invalidIDs[table]).map(id => (invalidIDs[table][id] = all))
-  }
-
-  function sampleInvalid(table: string) {
-    return info.Invalid[table].slice(0, 25)
-  }
-
-  function openInvalidModal(e: MouseEvent, table: string) {
-    e.preventDefault()
-    invalidModals[table] = true
-    newPath = info.RootFolders[0] ? info.RootFolders[0] : ''
-    if (info.Table[table].Name != '""') selectAll(table, true)
-  }
-
   function onkeydown(e: KeyboardEvent) {
     if (e.key == 'Escape') e.preventDefault()
   }
   function onkeyup(e: KeyboardEvent) {
     if (e.key != 'Escape') return
     e.preventDefault()
-    // Close all modals when escape is pressed.
     action = undefined
-    Object.keys(invalidModals).forEach(k => (invalidModals[k] = false))
   }
 </script>
 
 <svelte:window {onkeyup} {onkeydown} />
 
-<!-- This card shows up if there are any invalid paths found. -->
-{#if Object.keys(info.Invalid).length > 0}
-  <Card outline body color="danger">
-    <h5 class="text-danger">{$_('instances.InvalidPaths')}</h5>
-    {#each Object.keys(info.Invalid) as table}
-      <li>
-        <a
-          href="/"
-          onclick={e => {
-            openInvalidModal(e, table)
-          }}>
-          {table}
-        </a>: {info.Invalid[table].length}
-      </li>
-      <!-- Each table with invalid paths includes a modal to view/fix them. -->
-      <Modal scrollable size="lg" body isOpen={invalidModals[table]}>
-        <h5>
-          <T id="instances.Invalidpathsintable" {table} />
-          <a
-            href="/"
-            onclick={e => {
-              e.preventDefault()
-              invalidModals[table] = false
-            }}>
-            <Fa pull="right" icon={faClose} color="red" />
-          </a>
-        </h5>
-        {#if info.Table[table].Column == 'Path' && info.Table[table].Name != '""'}
-          <p>{$_('instances.mediaFileRemapHelp')}</p>
-        {/if}
-        <Table bordered responsive>
-          <tr>
-            <th></th><th>ID</th><th>{$_('words.Path')}</th><th>{$_('words.Name')}</th>
-          </tr>
-          {#each sampleInvalid(table) as invalidItem}
-            <tr>
-              <td>
-                <Input
-                  disabled={updating}
-                  class="input-selector"
-                  bind:checked={invalidIDs[table][invalidItem.ID]}
-                  type="switch" />
-              </td>
-              <td>{invalidItem.ID}</td>
-              <td>{invalidItem.Path}</td>
-              <td>{invalidItem.Name}</td>
-            </tr>
-          {/each}
-        </Table>
-        {#if info.Invalid[table].length > sampleInvalid(table).length}
-          <p>
-            {sampleInvalid(table).length} / {info.Invalid[table].length}
-          </p>
-        {/if}
-        <InputGroup>
-          <Button color="info" disabled>{$_('instances.NewRoot')}</Button>
-          <Input disabled={updating} bind:value={newPath} type="select">
-            {#each info.RootFolders as rf}
-              <option value={rf}>{rf}</option>
-            {/each}
-          </Input>
-        </InputGroup>
-        {#if progress != undefined}
-          {#each Object.keys(progress) as table}
-            <Progress
-              animated
-              color="success"
-              value={totals[table] > 0 ? (progress[table] / totals[table]) * 100 : 100}>
-              {table}: {progress[table]}/{totals[table]}
-            </Progress>
-          {/each}
-        {:else if updating}
-          <Loading />
-        {:else}
-          <InputGroup>
-            <Button color="danger" onclick={() => (invalidModals[table] = false)}>
-              {$_('words.Cancel')}
-            </Button>
-            <Button
-              color="success"
-              onclick={() => {
-                updateInvalid(table)
-              }}>
-              {$_('instances.SaveSelected')}
-            </Button>
-            <Button
-              color="primary"
-              onclick={() => {
-                selectAll(table, true)
-              }}>
-              {$_('instances.SelectAll')}
-            </Button>
-            <Button
-              color="secondary"
-              onclick={() => {
-                selectAll(table, false)
-              }}>
-              {$_('instances.SelectNone')}
-            </Button>
-          </InputGroup>
-        {/if}
-      </Modal>
-    {/each}
-  </Card>
-{/if}
+<InvalidPaths
+  {info}
+  {instance}
+  bind:updating
+  bind:progress
+  bind:totals
+  bind:open={invalidOpen}
+  msg={invalidMsg}
+  msgType={invalidMsgType}
+  msgTable={invalidMsgTable}
+  onsave={updateInvalid} />
 
 <!-- Main page card that shows all the counters and action buttons. -->
 <Card body outline color="primary">
@@ -397,9 +296,3 @@
     </Button>
   {/if}
 </Modal>
-
-<style>
-  :global(.input-selector) {
-    margin: -15px -15px 0 32px;
-  }
-</style>
