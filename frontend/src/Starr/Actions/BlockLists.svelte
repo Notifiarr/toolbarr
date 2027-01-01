@@ -14,6 +14,7 @@
     instance = $bindable(),
     tab = $bindable(),
     updating = $bindable(false),
+    mutating = $bindable(false),
     sortKey = $bindable(),
     sortDir = $bindable(),
     onupdate = undefined,
@@ -148,6 +149,7 @@
   {tab}
   bind:selected
   bind:updating
+  bind:mutating
   bind:form
   bind:str
   bind:info={info.records}
