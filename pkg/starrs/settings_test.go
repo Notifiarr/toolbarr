@@ -1,0 +1,111 @@
+package starrs
+
+import (
+	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"github.com/Notifiarr/toolbarr/pkg/logs"
+)
+
+func TestGetNaming(t *testing.T) {
+	starrs, config := radarrTestStarrs(t)
+
+	naming, err := starrs.GetNaming(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, ok := naming.(map[string]any)
+	if !ok {
+		t.Fatalf("naming type %T", naming)
+	}
+
+	if got["standardMovieFormat"] != "{Movie Title}" {
+		t.Fatalf("naming format %q", got["standardMovieFormat"])
+	}
+
+	if _, ok := got["renameMovies"]; !ok {
+		t.Fatal("expected renameMovies to be present even when false")
+	}
+}
+
+func TestUpdateNaming(t *testing.T) {
+	starrs, config := radarrTestStarrs(t)
+
+	updated, err := starrs.UpdateNaming(config, map[string]any{
+		"renameMovies":        true,
+		"standardMovieFormat": "{Movie Title} ({Release Year})",
+		"movieFolderFormat":   "{Movie Title}",
+		"id":                  1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	saved, ok := updated.Data.(map[string]any)
+	if !ok {
+		t.Fatalf("updated naming type %T", updated.Data)
+	}
+
+	if saved["renameMovies"] != true {
+		t.Fatal("expected renameMovies to stay true")
+	}
+}
+
+func TestSettingsRejectProwlarrNaming(t *testing.T) {
+	starrs := &Starrs{ctx: context.Background(), log: logs.New()}
+	_, err := starrs.GetNaming(&AppConfig{
+		App:  "Prowlarr",
+		Name: "Prowlarr",
+		URL:  "http://127.0.0.1",
+		Key:  "k",
+	})
+	if err == nil {
+		t.Fatal("expected Prowlarr naming to fail")
+	}
+}
+
+func radarrTestStarrs(t *testing.T) (*Starrs, *AppConfig) {
+	t.Helper()
+
+	server := httptest.NewServer(http.HandlerFunc(radarrSettingsHandler))
+	t.Cleanup(server.Close)
+
+	return &Starrs{ctx: context.Background(), log: logs.New()}, testConfig(server.URL)
+}
+
+func testConfig(url string) *AppConfig {
+	return &AppConfig{
+		App:     "Radarr",
+		Name:    "Radarr",
+		URL:     url,
+		Key:     "test-key",
+		Timeout: 5 * time.Second,
+	}
+}
+
+func radarrSettingsHandler(w http.ResponseWriter, r *http.Request) {
+	switch {
+	case r.Method == http.MethodGet && r.URL.Path == "/api/v3/config/naming":
+		writeJSON(w, `{
+			"id":1,
+			"renameMovies":false,
+			"standardMovieFormat":"{Movie Title}",
+			"movieFolderFormat":"{Movie Title}"
+		}`)
+	case r.Method == http.MethodPut && r.URL.Path == "/api/v3/config/naming":
+		body, _ := io.ReadAll(r.Body)
+		writeJSON(w, string(body))
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+func writeJSON(w http.ResponseWriter, body string) {
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write([]byte(body))
+}

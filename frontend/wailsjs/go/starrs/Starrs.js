@@ -178,8 +178,16 @@ export function ExportIndexer(arg1, arg2) {
   return window['go']['starrs']['Starrs']['ExportIndexer'](arg1, arg2);
 }
 
+export function ExportNaming(arg1) {
+  return window['go']['starrs']['Starrs']['ExportNaming'](arg1);
+}
+
 export function ExportQualityProfiles(arg1, arg2) {
   return window['go']['starrs']['Starrs']['ExportQualityProfiles'](arg1, arg2);
+}
+
+export function GetNaming(arg1) {
+  return window['go']['starrs']['Starrs']['GetNaming'](arg1);
 }
 
 export function ImportDownloadClients(arg1) {
@@ -200,6 +208,10 @@ export function ImportIndexer(arg1) {
 
 export function ImportLists(arg1) {
   return window['go']['starrs']['Starrs']['ImportLists'](arg1);
+}
+
+export function ImportNaming(arg1) {
+  return window['go']['starrs']['Starrs']['ImportNaming'](arg1);
 }
 
 export function ImportQualityProfiles(arg1) {
@@ -324,6 +336,10 @@ export function UpdateLidarrIndexer(arg1, arg2, arg3) {
 
 export function UpdateLidarrQualityProfile(arg1, arg2) {
   return window['go']['starrs']['Starrs']['UpdateLidarrQualityProfile'](arg1, arg2);
+}
+
+export function UpdateNaming(arg1, arg2) {
+  return window['go']['starrs']['Starrs']['UpdateNaming'](arg1, arg2);
 }
 
 export function UpdateProwlarrDownloadClient(arg1, arg2, arg3) {

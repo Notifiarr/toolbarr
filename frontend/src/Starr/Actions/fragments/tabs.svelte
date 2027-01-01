@@ -8,6 +8,7 @@
   import customFilters from '../CustomFilters.svelte'
   import blockList from '../BlockLists.svelte'
   import qualityProfiles from '../QualityProfiles.svelte'
+  import naming from '../Naming.svelte'
   import {
     AppProfiles,
     Indexers,
@@ -16,6 +17,7 @@
     CustomFilters,
     BlockList,
     QualityProfiles,
+    GetNaming,
   } from '/wailsjs/go/starrs/Starrs'
 
   export type Tab = {
@@ -42,6 +44,7 @@
     { pageData: BlockList, id: 'BlockLists', component: blockList },
     { data: QualityProfiles, id: 'QualityProfiles', component: qualityProfiles },
     { data: ImportLists, id: 'ImportLists', component: importLists },
+    { data: GetNaming, id: 'Naming', component: naming },
   ])
 
   const tabs = {
