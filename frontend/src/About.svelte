@@ -334,7 +334,7 @@
 
   .about :global(.about-table th) {
     width: 7.5rem;
-    color: var(--bs-secondary-color, #6c757d);
+    color: var(--bs-body-color);
     font-weight: 600;
   }
 

@@ -193,7 +193,7 @@
             outline
             type="button"
             aria-expanded={help == key}
-            aria-label={fieldLabel(key)}
+            aria-label={$_('words.HelpFor', { values: { name: fieldLabel(key) } })}
             onclick={() => toggleHelp(key)}>
             <Fa icon={faCircleInfo} />
           </Button>

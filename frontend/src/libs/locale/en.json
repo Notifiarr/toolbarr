@@ -63,6 +63,7 @@
         "Links": "Links",
         "Date": "Date",
         "About": "About",
+        "HelpFor": "Help for {name}",
         "Current": "Current",
         "None": "None",
         "Yes": "Yes",

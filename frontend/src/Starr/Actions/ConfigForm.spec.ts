@@ -27,4 +27,27 @@ describe('ConfigForm', () => {
     expect(rename).toHaveValue('false')
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
   })
+
+  it('names help buttons as help toggles', () => {
+    render(ConfigForm, {
+      props: {
+        info: {
+          id: 1,
+          renameMovies: true,
+          replaceIllegalCharacters: false,
+          colonReplacementFormat: 'delete',
+          standardMovieFormat: '{Movie Title}',
+          movieFolderFormat: '{Movie Title}',
+        },
+        instance: { App: 'Radarr', Name: 'LiveRadarr', URL: 'http://127.0.0.1' },
+        tab: { id: 'Naming' },
+        updating: false,
+        mutating: false,
+      },
+    })
+
+    expect(
+      screen.getByRole('button', { name: 'Help for Rename Movies' }),
+    ).toBeInTheDocument()
+  })
 })
