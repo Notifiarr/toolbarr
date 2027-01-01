@@ -68,6 +68,21 @@ func (c *Config) Write(settings *Settings) (*Settings, error) {
 	return c.writeUnlocked(settings)
 }
 
+// Mutate applies a change to the current settings and writes the config file.
+func (c *Config) Mutate(mutate func(*Settings) error) (*Settings, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	settings := c.Settings()
+	if mutate != nil {
+		if err := mutate(settings); err != nil {
+			return nil, err
+		}
+	}
+
+	return c.writeUnlocked(settings)
+}
+
 func (c *Config) writeUnlocked(settings *Settings) (*Settings, error) {
 	if settings == nil {
 		settings = c.Settings()

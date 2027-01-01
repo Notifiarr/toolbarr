@@ -2,6 +2,7 @@ package config
 
 import (
 	"encoding/gob"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -94,6 +95,67 @@ func TestPrefixedInstancePasswordStillEncrypts(t *testing.T) {
 	if cfg.Settings().Instances[starr.Radarr.String()][0].Pass != secretPrefix+"not-base64" {
 		t.Fatal("prefixed instance password did not round-trip")
 	}
+}
+
+func TestUnlockReportsCorruptSecretsSeparately(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "toolbarr.conf")
+	cfg := newTestConfig(t, path)
+	writeRadarrSecrets(t, cfg, "plain-password")
+
+	if err := cfg.SetPassword("correct-horse"); err != nil {
+		t.Fatal(err)
+	}
+
+	disk := readConfigFile(t, path)
+	disk.Instances[starr.Radarr.String()][0].Key = secretPrefix + "not-valid-ciphertext"
+	writePlainConfig(t, path, disk)
+
+	cfg, err := Get(&Input{File: path, Name: "toolbarr"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = cfg.Unlock("correct-horse")
+	if err == nil {
+		t.Fatal("expected corrupt ciphertext to fail unlock")
+	}
+
+	if errors.Is(err, ErrWrongPassword) {
+		t.Fatalf("corrupt ciphertext reported as a wrong password: %v", err)
+	}
+}
+
+func TestWriteUsesCurrentPasswordMetadata(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "toolbarr.conf")
+	cfg := newTestConfig(t, path)
+	writeRadarrSecrets(t, cfg, "plain-password")
+
+	if err := cfg.SetPassword("correct-horse"); err != nil {
+		t.Fatal(err)
+	}
+
+	stale := cfg.Settings()
+	if err := cfg.ChangePassword("correct-horse", "new-password"); err != nil {
+		t.Fatal(err)
+	}
+
+	stale.Hide["Dark"] = true
+	if _, err := cfg.Write(stale); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg, err := Get(&Input{File: path, Name: "toolbarr"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err = cfg.Unlock("new-password"); err != nil {
+		t.Fatal(err)
+	}
+
+	assertRadarrSecrets(t, cfg)
 }
 
 func TestPasswordEncryptsSecretsAndRequiresUnlock(t *testing.T) {

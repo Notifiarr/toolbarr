@@ -172,15 +172,17 @@ type ConfigSaved struct {
 // SaveConfigItem saves a single item to the running config and writes the config file.
 func (a *App) SaveConfigItem(name string, value any, reload bool) (*ConfigSaved, error) {
 	a.log.Tracef("Call:SaveConfigItem(%s,%v,%v)", name, value, reload)
-	config := a.config.Settings()
 
-	err := decoder.Decode(config, map[string][]string{name: {fmt.Sprint(value)}})
-	if err != nil {
-		a.log.Errorf("Writing config: decoding '%s' value '%v' error: %v", name, value, err)
-		return nil, errors.New(a.log.Translate("Writing config: decoding '%s' value '%v' error: %v", name, value, err))
-	}
+	var decodeErr error
+	if _, err := a.config.Mutate(func(config *config.Settings) error {
+		decodeErr = decoder.Decode(config, map[string][]string{name: {fmt.Sprint(value)}})
+		return decodeErr
+	}); err != nil {
+		if decodeErr != nil {
+			a.log.Errorf("Writing config: decoding '%s' value '%v' error: %v", name, value, err)
+			return nil, errors.New(a.log.Translate("Writing config: decoding '%s' value '%v' error: %v", name, value, err))
+		}
 
-	if _, err = a.config.Write(config); err != nil {
 		a.log.Errorf("Error writing config: %v", err.Error())
 		return nil, errors.New(a.log.Translate("Error writing config: %v", err.Error()))
 	}

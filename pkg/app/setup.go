@@ -85,12 +85,13 @@ func (a *App) setupMenu() {
 
 // toggleMenuItem powers the app 'Hide' menu.
 func (a *App) toggleMenuItem(item string, value bool) {
-	settings := a.config.Settings()
-	settings.Hide[item] = value
 	name := "Hide." + item
 	msg := a.log.Translate("Saved: '%s' Value: %v", name, value)
 
-	settings, err := a.config.Write(settings)
+	settings, err := a.config.Mutate(func(settings *config.Settings) error {
+		settings.Hide[item] = value
+		return nil
+	})
 	if err != nil {
 		a.log.Errorf("Error writing config: %v", err.Error())
 		a.ErrorDialog(a.log.Translate("Config Problem"), err.Error())

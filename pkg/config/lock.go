@@ -95,7 +95,7 @@ func (c *Config) Unlock(password string) error {
 	}
 
 	if err = decryptSettings(key, settings); err != nil {
-		return ErrWrongPassword
+		return err
 	}
 
 	c.derived = key
@@ -258,19 +258,24 @@ func (c *Config) verifyPassword(password string) error {
 }
 
 func (c *Config) keepLockMetadata(settings *Settings) {
-	if settings == nil || (!c.locked && len(c.derived) == 0) {
+	if settings == nil {
+		return
+	}
+
+	if c.locked && c.disk != nil {
+		settings.SecretSalt = append([]byte(nil), c.disk.SecretSalt...)
+		settings.SecretCheck = c.disk.SecretCheck
+		return
+	}
+
+	if len(c.derived) == 0 {
 		return
 	}
 
 	current := c.Settings()
-	if len(settings.SecretSalt) == 0 && current != nil && len(current.SecretSalt) > 0 {
+	if current != nil && len(current.SecretSalt) > 0 {
 		settings.SecretSalt = append([]byte(nil), current.SecretSalt...)
 		settings.SecretCheck = current.SecretCheck
-	}
-
-	if len(settings.SecretSalt) == 0 && c.disk != nil && len(c.disk.SecretSalt) > 0 {
-		settings.SecretSalt = append([]byte(nil), c.disk.SecretSalt...)
-		settings.SecretCheck = c.disk.SecretCheck
 	}
 }
 

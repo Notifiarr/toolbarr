@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 
+	"github.com/Notifiarr/toolbarr/pkg/config"
 	"github.com/Notifiarr/toolbarr/pkg/starrs"
 )
 
@@ -17,21 +18,21 @@ func (a *App) SaveInstance(idx int, instance starrs.AppConfig, defaultInstance b
 	a.log.Tracef("Call:SaveInstance(%d,%s,%s,%v)", idx, instance.App, instance.Name, defaultInstance)
 
 	msg := a.log.Translate("Saved %s instance configuration!", instance.App)
-	settings := a.config.Settings()
+	settings, err := a.config.Mutate(func(settings *config.Settings) error {
+		if idx >= len(settings.Instances[instance.App]) { // new instance.
+			settings.Instances[instance.App] = append(settings.Instances[instance.App], instance)
+			msg = a.log.Translate("Added new %s instance!", instance.App)
+			idx = len(settings.Instances[instance.App]) - 1
+		} else { // updating an instance.
+			settings.Instances[instance.App][idx] = instance
+		}
 
-	if idx >= len(settings.Instances[instance.App]) { // new instance.
-		settings.Instances[instance.App] = append(settings.Instances[instance.App], instance)
-		msg = a.log.Translate("Added new %s instance!", instance.App)
-		idx = len(settings.Instances[instance.App]) - 1
-	} else { // updating an instance.
-		settings.Instances[instance.App][idx] = instance
-	}
+		if defaultInstance || len(settings.Instances[instance.App]) == 1 {
+			settings.Instance[instance.App] = idx
+		}
 
-	if defaultInstance || len(settings.Instances[instance.App]) == 1 {
-		settings.Instance[instance.App] = idx
-	}
-
-	settings, err := a.config.Write(settings)
+		return nil
+	})
 	if err != nil {
 		return nil, errors.New(a.log.Translate("Error writing config: %v", err.Error()))
 	}
@@ -61,9 +62,15 @@ func (a *App) RemoveInstance(idx int, starrApp string) (*SavedInstance, error) {
 		return &SavedInstance{}, nil
 	}
 
-	settings.Instances[starrApp] = append(app[:idx], app[idx+1:]...)
+	settings, err := a.config.Mutate(func(settings *config.Settings) error {
+		current := settings.Instances[starrApp]
+		if idx < 0 || idx >= len(current) {
+			return nil
+		}
 
-	settings, err := a.config.Write(settings)
+		settings.Instances[starrApp] = append(current[:idx], current[idx+1:]...)
+		return nil
+	})
 	if err != nil {
 		return nil, errors.New(a.log.Translate("Error writing config: %v", err.Error()))
 	}
