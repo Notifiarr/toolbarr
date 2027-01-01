@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Notifiarr/toolbarr/pkg/logs"
+	"golift.io/starr/radarr"
 )
 
 func TestGetNaming(t *testing.T) {
@@ -53,6 +54,24 @@ func TestUpdateNaming(t *testing.T) {
 
 	if saved["renameMovies"] != true {
 		t.Fatal("expected renameMovies to stay true")
+	}
+}
+
+func TestStructMapKeepsFalseNamingFields(t *testing.T) {
+	got := structMap(&radarr.Naming{
+		ID:                       1,
+		RenameMovies:             false,
+		ReplaceIllegalCharacters: false,
+		StandardMovieFormat:      "{Movie Title}",
+		MovieFolderFormat:        "{Movie Title}",
+	})
+
+	if _, ok := got["renameMovies"]; !ok {
+		t.Fatal("expected renameMovies to be present even when false")
+	}
+
+	if _, ok := got["replaceIllegalCharacters"]; !ok {
+		t.Fatal("expected replaceIllegalCharacters to be present even when false")
 	}
 }
 
