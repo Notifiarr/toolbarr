@@ -95,9 +95,13 @@ export function ExportImportLists(arg1:starrs.AppConfig,arg2:starrs.Selected):Pr
 
 export function ExportIndexer(arg1:starrs.AppConfig,arg2:starrs.Selected):Promise<string>;
 
+export function ExportMediaManagement(arg1:starrs.AppConfig):Promise<string>;
+
 export function ExportNaming(arg1:starrs.AppConfig):Promise<string>;
 
 export function ExportQualityProfiles(arg1:starrs.AppConfig,arg2:starrs.Selected):Promise<string>;
+
+export function GetMediaManagement(arg1:starrs.AppConfig):Promise<any>;
 
 export function GetNaming(arg1:starrs.AppConfig):Promise<any>;
 
@@ -110,6 +114,8 @@ export function ImportImportLists(arg1:starrs.AppConfig):Promise<starrs.DataRepl
 export function ImportIndexer(arg1:starrs.AppConfig):Promise<starrs.DataReply>;
 
 export function ImportLists(arg1:starrs.AppConfig):Promise<any>;
+
+export function ImportMediaManagement(arg1:starrs.AppConfig):Promise<starrs.DataReply>;
 
 export function ImportNaming(arg1:starrs.AppConfig):Promise<starrs.DataReply>;
 
@@ -174,6 +180,8 @@ export function UpdateLidarrImportList(arg1:starrs.AppConfig,arg2:boolean,arg3:l
 export function UpdateLidarrIndexer(arg1:starrs.AppConfig,arg2:lidarr.IndexerInput,arg3:boolean):Promise<starrs.DataReply>;
 
 export function UpdateLidarrQualityProfile(arg1:starrs.AppConfig,arg2:lidarr.QualityProfile):Promise<starrs.DataReply>;
+
+export function UpdateMediaManagement(arg1:starrs.AppConfig,arg2:any):Promise<starrs.DataReply>;
 
 export function UpdateNaming(arg1:starrs.AppConfig,arg2:any):Promise<starrs.DataReply>;
 

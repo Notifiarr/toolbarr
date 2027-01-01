@@ -21,7 +21,14 @@
     optionsWithCurrent,
     orderedKeys,
   } from './configFields'
-  import { ExportNaming, ImportNaming, UpdateNaming } from '/wailsjs/go/starrs/Starrs'
+  import {
+    ExportMediaManagement,
+    ExportNaming,
+    ImportMediaManagement,
+    ImportNaming,
+    UpdateMediaManagement,
+    UpdateNaming,
+  } from '/wailsjs/go/starrs/Starrs'
   import { onDestroy } from 'svelte'
   import type { Instance } from '/src/libs/config'
 
@@ -95,7 +102,8 @@
     const requestInstance = instance
     setBusy(true)
     goodMsg = badMsg = ''
-    await UpdateNaming(requestInstance, payload()).then(
+    const update = tab.id == 'Naming' ? UpdateNaming : UpdateMediaManagement
+    await update(requestInstance, payload()).then(
       (resp: any) => {
         if (!stillCurrent(requestKey)) return
         info = resp.Data
@@ -117,7 +125,8 @@
     const requestInstance = instance
     setBusy(true)
     goodMsg = badMsg = ''
-    await ExportNaming(requestInstance).then(
+    const exportFile = tab.id == 'Naming' ? ExportNaming : ExportMediaManagement
+    await exportFile(requestInstance).then(
       (msg: string) => {
         if (!stillCurrent(requestKey)) return
         if (msg != '') {
@@ -140,7 +149,8 @@
     const requestInstance = instance
     setBusy(true)
     goodMsg = badMsg = ''
-    await ImportNaming(requestInstance).then(
+    const importFile = tab.id == 'Naming' ? ImportNaming : ImportMediaManagement
+    await importFile(requestInstance).then(
       (resp: any) => {
         if (!stillCurrent(requestKey)) return
         if (resp && resp.Data) {
