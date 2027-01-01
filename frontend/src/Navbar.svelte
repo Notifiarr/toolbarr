@@ -24,7 +24,8 @@
   import Applogo from '/src/libs/Applogo.svelte'
   import { ToastContainer, FlatToast } from 'svelte-toasts'
   import type { ToastProps } from 'svelte-toasts/types/common'
-  import { app, conf, AllStarrs } from '/src/libs/config'
+  import { app, conf, lock, lockReady, refreshLock, AllStarrs } from '/src/libs/config'
+  import Unlock from '/src/Unlock.svelte'
   import ConfigInput from '/src/libs/Input.svelte'
   import bgVint from '/src/assets/images/vintage-background.png'
   import bgDark from '/src/assets/images/dark-background.png'
@@ -36,6 +37,7 @@
 
   let isOpen = $state(false)
   let pageName = $derived($app.Title ? $app.Title : 'Unknown')
+  let locked = $derived($lock.NeedsUnlock)
   // Keep dark-mode class up to date with dark config setting.
   $effect(() => {
     $conf.Dark
@@ -79,86 +81,95 @@
 </ToastContainer>
 
 <!-- This if statement prevents the app from loading until the config and locale is retrieved from the backend. -->
-{#if Object.keys($conf).length > 0 && $isReady == true}
-  <Navbar color="secondary" dark={$conf.Dark} expand="md py-0">
-    <NavbarBrand
-      onclick={e => (
-        (pageName = $app.Title ? $app.Title : 'Unknown'),
-        e.preventDefault()
-      )}>
-      <Applogo size="25px" app={pageName} />
-      {$_('words.' + pageName) == 'words.' + pageName
-        ? pageName
-        : $_('words.' + pageName)}
-    </NavbarBrand>
-    {#if $conf.Hide.Dark != true}
-      <ConfigInput type="switch" id="Dark" notoast noreload></ConfigInput>
-    {/if}
-    <NavbarToggler onclick={() => (isOpen = !isOpen)} />
-    <Collapse {isOpen} navbar expand="md">
-      <Nav class="ms-auto" navbar>
-        {#each AllStarrs as starrApp}
-          {#if $conf.Hide[starrApp] != true}
-            <Tooltip target={starrApp} class="d-none d-md-block" placement="bottom">
-              {starrApp}
-            </Tooltip>
-            <NavLink id={starrApp} onclick={() => nav(starrApp)}>
-              <Applogo size="20px" app={starrApp} />
-              <span class="d-md-none">{starrApp}</span>
-            </NavLink>
+{#if Object.keys($conf).length > 0 && $isReady == true && $lockReady}
+  {#if locked}
+    <Unlock
+      needsUnlock={$lock.NeedsUnlock}
+      needsSetup={$lock.NeedsSetup}
+      onunlocked={() => refreshLock()} />
+  {:else}
+    <Navbar color="secondary" dark={$conf.Dark} expand="md py-0">
+      <NavbarBrand
+        onclick={e => (
+          (pageName = $app.Title ? $app.Title : 'Unknown'),
+          e.preventDefault()
+        )}>
+        <Applogo size="25px" app={pageName} />
+        {$_('words.' + pageName) == 'words.' + pageName
+          ? pageName
+          : $_('words.' + pageName)}
+      </NavbarBrand>
+      {#if $conf.Hide.Dark != true}
+        <ConfigInput type="switch" id="Dark" notoast noreload></ConfigInput>
+      {/if}
+      <NavbarToggler onclick={() => (isOpen = !isOpen)} />
+      <Collapse {isOpen} navbar expand="md">
+        <Nav class="ms-auto" navbar>
+          {#each AllStarrs as starrApp}
+            {#if $conf.Hide[starrApp] != true}
+              <Tooltip target={starrApp} class="d-none d-md-block" placement="bottom">
+                {starrApp}
+              </Tooltip>
+              <NavLink id={starrApp} onclick={() => nav(starrApp)}>
+                <Applogo size="20px" app={starrApp} />
+                <span class="d-md-none">{starrApp}</span>
+              </NavLink>
+            {/if}
+          {/each}
+          {#if $conf.Hide.Settings != true}
+            <Dropdown nav inNavbar autoClose>
+              <DropdownToggle nav>
+                <Applogo size="20px" app="Settings" />
+                <span class="d-md-none">{$_('words.Configuration')}</span>
+              </DropdownToggle>
+              <DropdownMenu end>
+                <DropdownItem
+                  active={pageName == 'Settings'}
+                  onclick={() => nav('Settings')}>
+                  <Fa primaryColor="sienna" icon={faGear} />
+                  {$_('words.Settings')}
+                </DropdownItem>
+                <DropdownItem
+                  active={pageName == 'Toolbox'}
+                  onclick={() => nav('Toolbox')}>
+                  <Applogo size="19px" app="Toolbox" />
+                  {$_('words.Toolbox')}
+                </DropdownItem>
+                <DropdownItem active={pageName == 'Links'} onclick={() => nav('Links')}>
+                  <Fa primaryColor="dodgerblue" icon={faLink} />
+                  {$_('words.Links')}
+                </DropdownItem>
+                <DropdownItem active={pageName == 'About'} onclick={() => nav('About')}>
+                  <Fa primaryColor="mediumpurple" icon={faBookBible} />
+                  {$_('words.About')}
+                </DropdownItem>
+              </DropdownMenu>
+            </Dropdown>
           {/if}
-        {/each}
-        {#if $conf.Hide.Settings != true}
-          <Dropdown nav inNavbar autoClose>
-            <DropdownToggle nav>
-              <Applogo size="20px" app="Settings" />
-              <span class="d-md-none">{$_('words.Configuration')}</span>
-            </DropdownToggle>
-            <DropdownMenu end>
-              <DropdownItem
-                active={pageName == 'Settings'}
-                onclick={() => nav('Settings')}>
-                <Fa primaryColor="sienna" icon={faGear} />
-                {$_('words.Settings')}
-              </DropdownItem>
-              <DropdownItem active={pageName == 'Toolbox'} onclick={() => nav('Toolbox')}>
-                <Applogo size="19px" app="Toolbox" />
-                {$_('words.Toolbox')}
-              </DropdownItem>
-              <DropdownItem active={pageName == 'Links'} onclick={() => nav('Links')}>
-                <Fa primaryColor="dodgerblue" icon={faLink} />
-                {$_('words.Links')}
-              </DropdownItem>
-              <DropdownItem active={pageName == 'About'} onclick={() => nav('About')}>
-                <Fa primaryColor="mediumpurple" icon={faBookBible} />
-                {$_('words.About')}
-              </DropdownItem>
-            </DropdownMenu>
-          </Dropdown>
-        {/if}
-      </Nav>
-    </Collapse>
-  </Navbar>
-  <br />
+        </Nav>
+      </Collapse>
+    </Navbar>
+    <br />
 
-  <main>
-    <!-- if blocks cause the page to destroy when navigating away, using hidden={false} does not -->
-    {#if pageName == 'About'}
-      <About />
-    {/if}
-    <Landing hidden={pageName != $app.Title} />
-    <Toolbox hidden={pageName != 'Toolbox'} />
-    <Links hidden={pageName != 'Links'} />
-    {#if pageName == 'Settings'}
-      <Settings />
-    {/if}
-    {#each AllStarrs as starrApp}
-      <!-- the key block forces the page to refresh when the hide method is toggled.-->
-      {#key $conf.Hide[starrApp]}
-        <Starr hidden={pageName != starrApp} {starrApp} />
-      {/key}
-    {/each}
-  </main>
+    <main>
+      <!-- if blocks cause the page to destroy when navigating away, using hidden={false} does not -->
+      {#if pageName == 'About'}
+        <About />
+      {/if}
+      <Landing hidden={pageName != $app.Title} />
+      <Toolbox hidden={pageName != 'Toolbox'} />
+      <Links hidden={pageName != 'Links'} />
+      {#if pageName == 'Settings'}
+        <Settings />
+      {/if}
+      {#each AllStarrs as starrApp}
+        <!-- the key block forces the page to refresh when the hide method is toggled.-->
+        {#key $conf.Hide[starrApp]}
+          <Starr hidden={pageName != starrApp} {starrApp} />
+        {/key}
+      {/each}
+    </main>
+  {/if}
 {/if}
 
 <!-- $isReady -->

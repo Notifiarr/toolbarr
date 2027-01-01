@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/Notifiarr/toolbarr/pkg/mnd"
@@ -36,10 +37,15 @@ type Input struct {
 
 // Config provides an interface to read and write config values, thread safe.
 type Config struct {
-	file     string // file read from and written to.
-	settings *Settings
-	ask      chan *Settings
-	rep      chan *Settings
+	file       string // file read from and written to.
+	settings   *Settings
+	disk       *Settings
+	ask        chan *Settings
+	rep        chan *Settings
+	derived    []byte
+	locked     bool
+	needsSetup bool
+	mu         sync.Mutex
 }
 
 // Get opens/reads or creates/writes a config file.
@@ -183,7 +189,14 @@ func (i *Input) openConfigFile() (*Config, error) {
 		return nil, fmt.Errorf("decoding config file:  %s: %w", i.File, err)
 	}
 
-	return i.newConfig(i.setDefaults(&settings)), nil
+	config := i.newConfig(i.setDefaults(&settings))
+	if err = config.prepareLoaded(&settings); err != nil {
+		return nil, err
+	}
+
+	_ = os.Chmod(i.File, mnd.Mode0600)
+
+	return config, nil
 }
 
 // setDefaults only needs to handle "new" things that get added later.

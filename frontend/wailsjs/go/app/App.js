@@ -6,6 +6,10 @@ export function Ask(arg1, arg2) {
   return window['go']['app']['App']['Ask'](arg1, arg2);
 }
 
+export function ChangeConfigPassword(arg1, arg2) {
+  return window['go']['app']['App']['ChangeConfigPassword'](arg1, arg2);
+}
+
 export function CheckUpdate() {
   return window['go']['app']['App']['CheckUpdate']();
 }
@@ -24,6 +28,10 @@ export function ErrorDialog(arg1, arg2) {
 
 export function GetConfig() {
   return window['go']['app']['App']['GetConfig']();
+}
+
+export function GetConfigLock() {
+  return window['go']['app']['App']['GetConfigLock']();
 }
 
 export function Languages() {
@@ -48,6 +56,22 @@ export function PickFolder(arg1) {
 
 export function Quit() {
   return window['go']['app']['App']['Quit']();
+}
+
+export function RemoveConfigPassword(arg1) {
+  return window['go']['app']['App']['RemoveConfigPassword'](arg1);
+}
+
+export function ResetConfigSecrets(arg1) {
+  return window['go']['app']['App']['ResetConfigSecrets'](arg1);
+}
+
+export function SetupConfigPassword(arg1) {
+  return window['go']['app']['App']['SetupConfigPassword'](arg1);
+}
+
+export function UnlockConfig(arg1) {
+  return window['go']['app']['App']['UnlockConfig'](arg1);
 }
 
 export function RemoveInstance(arg1, arg2) {

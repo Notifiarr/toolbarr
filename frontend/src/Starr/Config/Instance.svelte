@@ -10,7 +10,7 @@
     FormGroup,
     Tooltip,
   } from '@sveltestrap/sveltestrap'
-  import { app, conf } from '/src/libs/config'
+  import { app, conf, refreshLock } from '/src/libs/config'
   import { port } from '/src/libs/info'
   import Fa from 'svelte-fa'
   import {
@@ -137,6 +137,7 @@
       },
       err => {
         toast('error', err)
+        refreshLock()
       },
     )
   }

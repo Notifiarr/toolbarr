@@ -1,5 +1,5 @@
 import { writable, readable } from 'svelte/store'
-import { GetConfig, Version } from '/wailsjs/go/app/App'
+import { GetConfig, GetConfigLock, Version } from '/wailsjs/go/app/App'
 
 // This controls tabs and other various pieces of the app.
 export type StarrApp =
@@ -70,9 +70,27 @@ const config: AppConfig = {
 
 const appData: Partial<AppData> = {}
 
+export type LockState = {
+  NeedsUnlock: boolean
+  NeedsSetup: boolean
+  HasPassword: boolean
+}
+
+export const lock = writable({
+  NeedsUnlock: false,
+  NeedsSetup: false,
+  HasPassword: false,
+})
+export const lockReady = writable(false)
 export const conf = writable(config, set => {
   GetConfig().then(v => set(v))
 })
+export async function refreshLock() {
+  lock.set(await GetConfigLock())
+  lockReady.set(true)
+}
+
+refreshLock()
 export const app = readable(appData, set => {
   Version().then(v => set(v))
 })

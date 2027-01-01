@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/Notifiarr/toolbarr/pkg/logs"
+	"github.com/Notifiarr/toolbarr/pkg/mnd"
 	"github.com/Notifiarr/toolbarr/pkg/starrs"
 )
 
@@ -14,11 +15,13 @@ import (
 // Avoid pointers and complex types.
 type Settings struct {
 	logs.LogConfig
-	Dark      bool
-	DevMode   bool
-	Updates   string
-	File      string // should not be changed.
-	Instances starrs.Instances
+	Dark        bool
+	DevMode     bool
+	Updates     string
+	File        string // should not be changed.
+	Instances   starrs.Instances
+	SecretSalt  []byte
+	SecretCheck string
 	Default
 	Hide map[string]bool
 }
@@ -59,21 +62,56 @@ func (c *Config) Update(settings *Settings) *Settings {
 
 // Write writes the config file and updates the running settings.
 func (c *Config) Write(settings *Settings) (*Settings, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return c.writeUnlocked(settings)
+}
+
+// Mutate applies a change to the current settings and writes the config file.
+func (c *Config) Mutate(mutate func(*Settings) error) (*Settings, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	settings := c.Settings()
+	if mutate != nil {
+		if err := mutate(settings); err != nil {
+			return nil, err
+		}
+	}
+
+	return c.writeUnlocked(settings)
+}
+
+func (c *Config) writeUnlocked(settings *Settings) (*Settings, error) {
 	if settings == nil {
 		settings = c.Settings()
 	}
 
 	settings.File = c.file
+	c.keepLockMetadata(settings)
 
-	cnfOpen, err := os.Create(c.file)
+	if c.locked && settingsHavePlainSecrets(settings) {
+		return nil, ErrConfigLocked
+	}
+
+	stored, err := c.writeSecrets(settings)
+	if err != nil {
+		return nil, fmt.Errorf("encrypting config file: %s: %w", c.file, err)
+	}
+
+	cnfOpen, err := os.OpenFile(c.file, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mnd.Mode0600)
 	if err != nil {
 		return nil, fmt.Errorf("creating config file: %s: %w", c.file, err)
 	}
 	defer cnfOpen.Close()
 
-	if err = gob.NewEncoder(cnfOpen).Encode(settings); err != nil {
+	if err = gob.NewEncoder(cnfOpen).Encode(stored); err != nil {
 		return nil, fmt.Errorf("encoding config file: %s: %w", c.file, err)
 	}
+
+	_ = cnfOpen.Chmod(mnd.Mode0600)
+	c.disk = stored.copy()
 
 	return c.Update(settings), nil
 }
@@ -101,6 +139,7 @@ func (s *Settings) copy() *Settings {
 	settings.Hide = make(map[string]bool)
 	settings.Instance = make(map[string]int)
 	settings.Instances = s.Instances.Copy()
+	settings.SecretSalt = append([]byte(nil), s.SecretSalt...)
 
 	maps.Copy(settings.Hide, s.Hide)
 	maps.Copy(settings.Instance, s.Instance)
