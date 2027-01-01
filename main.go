@@ -5,6 +5,7 @@ import (
 	"flag"
 
 	"github.com/Notifiarr/toolbarr/pkg/app"
+	"github.com/Notifiarr/toolbarr/pkg/config"
 	logs "github.com/Notifiarr/toolbarr/pkg/logs"
 	"github.com/Notifiarr/toolbarr/pkg/mnd"
 	"github.com/Notifiarr/toolbarr/pkg/starrs"
@@ -41,6 +42,16 @@ func main() {
 		Starrs:     &starrs.Starrs{},
 	})
 
+	logLevel := logger.DEBUG
+	if conf, err := config.Get(&config.Input{
+		File: configFile,
+		Name: mnd.Name,
+		Dir:  "com.notifiarr." + mnd.Name,
+	}); err == nil {
+		app.UseConfig(conf)
+		logLevel = logs.WailsLevel(conf.Settings().LogConfig.Level)
+	}
+
 	if mnd.IsWindows {
 		fileMenu.AddText("Exit", keys.OptionOrAlt("f4"), func(_ *menu.CallbackData) { app.Quit() })
 	} else {
@@ -61,8 +72,8 @@ func main() {
 		Menu:               appMenu,
 		Bind:               []any{app, app.Starrs},
 		Logger:             log.Wails,
-		LogLevel:           logger.DEBUG,
-		LogLevelProduction: logger.INFO,
+		LogLevel:           logLevel,
+		LogLevelProduction: logLevel,
 	})
 	if err != nil {
 		panic("Error: " + err.Error())

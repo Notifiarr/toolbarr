@@ -33,6 +33,11 @@ func New(logger *logs.Logger, config *Config) *App {
 	return &App{log: logger, Config: config}
 }
 
+// UseConfig stores a config loaded before the Wails runtime starts.
+func (a *App) UseConfig(conf *config.Config) {
+	a.config = conf
+}
+
 // Startup is called when the app starts.
 // The context is saved so runtime methods may be called.
 func (a *App) Startup(ctx context.Context) {
@@ -40,20 +45,23 @@ func (a *App) Startup(ctx context.Context) {
 
 	defer a.log.CapturePanic()
 
-	conf, err := config.Get(&config.Input{
-		File: a.ConfigFile,
-		Name: mnd.Name,
-		Dir:  "com.notifiarr." + mnd.Name,
-	})
-	if err != nil {
-		a.ErrorDialog(a.log.Translate("Config Problem"), err.Error())
-		a.Quit()
+	if a.config == nil {
+		conf, err := config.Get(&config.Input{
+			File: a.ConfigFile,
+			Name: mnd.Name,
+			Dir:  "com.notifiarr." + mnd.Name,
+		})
+		if err != nil {
+			a.ErrorDialog(a.log.Translate("Config Problem"), err.Error())
+			a.Quit()
 
-		return
+			return
+		}
+
+		a.config = conf
 	}
 
-	a.config = conf
-	a.log.Setup(ctx, conf.Settings().LogConfig)
+	a.log.Setup(ctx, a.config.Settings().LogConfig)
 	starrs.Startup(ctx, a.Starrs, a.log, a)
 	a.setupMenu()
 }
