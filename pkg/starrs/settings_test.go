@@ -2,9 +2,11 @@ package starrs
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -78,6 +80,24 @@ func TestGetMediaManagement(t *testing.T) {
 	}
 }
 
+func TestSystemStatus(t *testing.T) {
+	starrs, config := radarrTestStarrs(t)
+
+	status, err := starrs.SystemStatus(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	encoded, err := json.Marshal(status)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(string(encoded), `"appName":"Radarr"`) {
+		t.Fatalf("status %s", encoded)
+	}
+}
+
 func TestSettingsRejectProwlarrNaming(t *testing.T) {
 	starrs := &Starrs{ctx: context.Background(), log: logs.New()}
 	_, err := starrs.GetNaming(&AppConfig{
@@ -124,6 +144,8 @@ func radarrSettingsHandler(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, string(body))
 	case r.Method == http.MethodGet && r.URL.Path == "/api/v3/config/mediaManagement":
 		writeJSON(w, `{"id":1,"recycleBinCleanupDays":7,"recycleBin":"","chownGroup":"","enableMediaInfo":false}`)
+	case r.Method == http.MethodGet && r.URL.Path == "/api/v3/system/status":
+		writeJSON(w, `{"appName":"Radarr","instanceName":"Radarr","version":"5.0.0","osName":"linux"}`)
 	default:
 		http.NotFound(w, r)
 	}

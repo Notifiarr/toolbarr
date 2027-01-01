@@ -10,6 +10,7 @@
   import qualityProfiles from '../QualityProfiles.svelte'
   import naming from '../Naming.svelte'
   import mediaManagement from '../MediaManagement.svelte'
+  import systemStatus from '../SystemStatus.svelte'
   import {
     AppProfiles,
     Indexers,
@@ -20,6 +21,7 @@
     QualityProfiles,
     GetNaming,
     GetMediaManagement,
+    SystemStatus,
   } from '/wailsjs/go/starrs/Starrs'
 
   export type Tab = {
@@ -48,6 +50,7 @@
     { data: ImportLists, id: 'ImportLists', component: importLists },
     { data: GetNaming, id: 'Naming', component: naming },
     { data: GetMediaManagement, id: 'MediaManagement', component: mediaManagement },
+    { data: SystemStatus, id: 'SystemStatus', component: systemStatus },
   ])
 
   const tabs = {
@@ -55,6 +58,7 @@
     Prowlarr: commonTabs.concat([
       { data: AppProfiles, id: 'AppProfiles', component: appProfiles },
       { data: CustomFilters, id: 'CustomFilters', component: customFilters },
+      { data: SystemStatus, id: 'SystemStatus', component: systemStatus },
     ]),
     Radarr: starrTabs,
     Readarr: starrTabs,

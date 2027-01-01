@@ -204,6 +204,8 @@
         "BlockLists": "Block Lists",
         "Naming": "Naming",
         "MediaManagement": "Media Management",
+        "SystemStatus": "System Status",
+        "SystemStatusHelp": "These values come from the instance and are read-only. Hover a label for an explanation.",
         "ConfigFormHelp": "Change the settings below, then save. Each setting includes a short explanation. Export writes the instance settings to a file. Import loads a file into the form so you can review it before saving.",
         "DBTools": "DB&nbsp;Tools",
         "DBTool": "DB Tool",
