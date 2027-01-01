@@ -49,7 +49,7 @@ func main() {
 		Dir:  "com.notifiarr." + mnd.Name,
 	}); err == nil {
 		app.UseConfig(conf)
-		logLevel = logs.WailsLevel(conf.Settings().LogConfig.Level)
+		logLevel = logs.WailsLevel(conf.Settings().Level)
 	}
 
 	if mnd.IsWindows {
