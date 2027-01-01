@@ -35,22 +35,23 @@ func main() {
 	fileMenu := appMenu.AddSubmenu("File")
 	appMenu.Append(menu.EditMenu())
 
-	app := app.New(log, &app.Config{
-		Logger:     log,
-		ConfigFile: configFile,
-		AppMenu:    appMenu,
-		Starrs:     &starrs.Starrs{},
-	})
-
+	var loaded *config.Config
 	logLevel := logger.DEBUG
 	if conf, err := config.Get(&config.Input{
 		File: configFile,
 		Name: mnd.Name,
 		Dir:  "com.notifiarr." + mnd.Name,
 	}); err == nil {
-		app.UseConfig(conf)
+		loaded = conf
 		logLevel = logs.WailsLevel(conf.Settings().Level)
 	}
+
+	app := app.New(log, &app.Config{
+		Logger:     log,
+		ConfigFile: configFile,
+		AppMenu:    appMenu,
+		Starrs:     &starrs.Starrs{},
+	}, loaded)
 
 	if mnd.IsWindows {
 		fileMenu.AddText("Exit", keys.OptionOrAlt("f4"), func(_ *menu.CallbackData) { app.Quit() })

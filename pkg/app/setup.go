@@ -29,13 +29,9 @@ type Config struct {
 }
 
 // New creates a new App application struct.
-func New(logger *logs.Logger, config *Config) *App {
-	return &App{log: logger, Config: config}
-}
-
-// UseConfig stores a config loaded before the Wails runtime starts.
-func (a *App) UseConfig(conf *config.Config) {
-	a.config = conf
+// loaded may be nil; Startup loads the config file when it is missing.
+func New(logger *logs.Logger, config *Config, loaded *config.Config) *App {
+	return &App{log: logger, Config: config, config: loaded}
 }
 
 // Startup is called when the app starts.
