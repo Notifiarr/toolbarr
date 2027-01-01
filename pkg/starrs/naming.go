@@ -118,8 +118,11 @@ func (s *Starrs) ExportNaming(config *AppConfig) (string, error) {
 	s.log.Tracef("Call:ExportNaming(%s, %s)", config.App, config.Name)
 
 	naming, err := s.naming(config)
+	if err != nil {
+		return s.exportConfig(Naming, config, naming, err)
+	}
 
-	return s.exportConfig(Naming, config, naming, err)
+	return s.exportConfig(Naming, config, structMap(naming), nil)
 }
 
 func (s *Starrs) ImportNaming(config *AppConfig) (*DataReply, error) {

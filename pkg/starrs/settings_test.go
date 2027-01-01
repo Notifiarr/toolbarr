@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Notifiarr/toolbarr/pkg/logs"
+	"golift.io/starr/radarr"
 )
 
 func TestGetNaming(t *testing.T) {
@@ -58,6 +59,24 @@ func TestUpdateNaming(t *testing.T) {
 	}
 }
 
+func TestStructMapKeepsFalseNamingFields(t *testing.T) {
+	got := structMap(&radarr.Naming{
+		ID:                       1,
+		RenameMovies:             false,
+		ReplaceIllegalCharacters: false,
+		StandardMovieFormat:      "{Movie Title}",
+		MovieFolderFormat:        "{Movie Title}",
+	})
+
+	if _, ok := got["renameMovies"]; !ok {
+		t.Fatal("expected renameMovies to be present even when false")
+	}
+
+	if _, ok := got["replaceIllegalCharacters"]; !ok {
+		t.Fatal("expected replaceIllegalCharacters to be present even when false")
+	}
+}
+
 func TestGetMediaManagement(t *testing.T) {
 	starrs, config := radarrTestStarrs(t)
 
@@ -74,6 +93,19 @@ func TestGetMediaManagement(t *testing.T) {
 	if got["recycleBinCleanupDays"] != int64(7) {
 		t.Fatalf("recycle days %v", got["recycleBinCleanupDays"])
 	}
+
+	if _, ok := got["enableMediaInfo"]; !ok {
+		t.Fatal("expected enableMediaInfo to be present even when false")
+	}
+}
+
+func TestStructMapKeepsFalseMediaManagementFields(t *testing.T) {
+	got := structMap(&radarr.MediaManagement{
+		ID:              1,
+		EnableMediaInfo: false,
+		RecycleBin:      "",
+		ChownGroup:      "",
+	})
 
 	if _, ok := got["enableMediaInfo"]; !ok {
 		t.Fatal("expected enableMediaInfo to be present even when false")

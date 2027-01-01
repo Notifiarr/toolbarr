@@ -118,8 +118,11 @@ func (s *Starrs) ExportMediaManagement(config *AppConfig) (string, error) {
 	s.log.Tracef("Call:ExportMediaManagement(%s, %s)", config.App, config.Name)
 
 	media, err := s.mediaManagement(config)
+	if err != nil {
+		return s.exportConfig(MediaManagement, config, media, err)
+	}
 
-	return s.exportConfig(MediaManagement, config, media, err)
+	return s.exportConfig(MediaManagement, config, structMap(media), nil)
 }
 
 func (s *Starrs) ImportMediaManagement(config *AppConfig) (*DataReply, error) {
