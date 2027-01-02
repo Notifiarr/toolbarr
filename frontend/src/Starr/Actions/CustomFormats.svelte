@@ -405,176 +405,178 @@
     {editor.id ? $_('instances.EditCustomFormat') : $_('instances.AddCustomFormat')}
   </ModalHeader>
   <ModalBody>
-    <FormGroup>
-      <InputGroup>
-        <InputGroupText id="cf-format-name">{$_('words.Name')}</InputGroupText>
-        <Input
-          bind:value={editor.name}
-          disabled={updating}
-          aria-labelledby="cf-format-name" />
-      </InputGroup>
-    </FormGroup>
-    <FormGroup>
-      <InputGroup>
-        <InputGroupText id="rename-edit">
-          {$_('instances.IncludeCFWhenRenaming')}
-        </InputGroupText>
-        <Tooltip target="rename-edit">
-          {$_('instances.IncludeCFWhenRenamingHelp')}
-        </Tooltip>
-        <Input
-          type="select"
-          bind:value={editor.includeCustomFormatWhenRenaming}
-          disabled={updating}
-          aria-labelledby="rename-edit">
-          <option value={true}>{$_('configvalues.Enabled')}</option>
-          <option value={false}>{$_('configvalues.Disabled')}</option>
-        </Input>
-      </InputGroup>
-    </FormGroup>
-
-    <h5>{$_('instances.Conditions')}</h5>
-    <p>{$_('instances.ConditionsHelp')}</p>
-
-    {#each editor.specifications as spec, specIdx (spec.uid)}
-      <div class="editor-condition">
+    <div class="config-modal-form">
+      <FormGroup>
         <InputGroup>
-          <InputGroupText id={conditionFieldID('name', specIdx)}>
-            {$_('words.Name')}
-          </InputGroupText>
+          <InputGroupText id="cf-format-name">{$_('words.Name')}</InputGroupText>
           <Input
-            bind:value={spec.name}
+            bind:value={editor.name}
             disabled={updating}
-            aria-labelledby={conditionFieldID('name', specIdx)} />
-          <Button
-            color="danger"
-            disabled={updating}
-            onclick={() => removeCondition(specIdx)}>
-            {$_('words.Delete')}
-          </Button>
+            aria-labelledby="cf-format-name" />
         </InputGroup>
-        <div class="text-muted mb-2">
-          {spec.implementationName || spec.implementation}
-          {#if spec.infoLink}
-            <open-browser href={spec.infoLink}>
-              {$_('instances.ConditionDocs')}
-            </open-browser>
-          {/if}
-        </div>
-        <InputGroup class="mb-2">
-          <InputGroupText id={conditionFieldID('negate', specIdx)}>
-            {$_('instances.Negate')}
+      </FormGroup>
+      <FormGroup>
+        <InputGroup>
+          <InputGroupText id="rename-edit">
+            {$_('instances.IncludeCFWhenRenaming')}
           </InputGroupText>
-          <Tooltip target={conditionFieldID('negate', specIdx)}>
-            {$_('instances.NegateHelp')}
+          <Tooltip target="rename-edit">
+            {$_('instances.IncludeCFWhenRenamingHelp')}
           </Tooltip>
           <Input
             type="select"
-            bind:value={spec.negate}
+            bind:value={editor.includeCustomFormatWhenRenaming}
             disabled={updating}
-            aria-labelledby={conditionFieldID('negate', specIdx)}>
+            aria-labelledby="rename-edit">
             <option value={true}>{$_('configvalues.Enabled')}</option>
             <option value={false}>{$_('configvalues.Disabled')}</option>
           </Input>
         </InputGroup>
-        <InputGroup class="mb-2">
-          <InputGroupText id={conditionFieldID('required', specIdx)}>
-            {$_('instances.Required')}
-          </InputGroupText>
-          <Tooltip target={conditionFieldID('required', specIdx)}>
-            {$_('instances.RequiredHelp')}
-          </Tooltip>
-          <Input
-            type="select"
-            bind:value={spec.required}
-            disabled={updating}
-            aria-labelledby={conditionFieldID('required', specIdx)}>
-            <option value={true}>{$_('configvalues.Enabled')}</option>
-            <option value={false}>{$_('configvalues.Disabled')}</option>
-          </Input>
-        </InputGroup>
-        {#each spec.fields as field, fieldIdx (field.name + fieldIdx)}
-          <InputGroup class="mb-2">
-            <InputGroupText id={fieldID(specIdx, fieldIdx)}>
-              {field.label || field.name}
+      </FormGroup>
+
+      <h5>{$_('instances.Conditions')}</h5>
+      <p>{$_('instances.ConditionsHelp')}</p>
+
+      {#each editor.specifications as spec, specIdx (spec.uid)}
+        <div class="editor-condition">
+          <InputGroup>
+            <InputGroupText id={conditionFieldID('name', specIdx)}>
+              {$_('words.Name')}
             </InputGroupText>
-            {#if field.helpText}
-              <Tooltip target={fieldID(specIdx, fieldIdx)}>
-                {field.helpText}
-              </Tooltip>
-            {/if}
-            {#if field.type == 'select'}
-              <Input
-                type="select"
-                bind:value={field.value}
-                disabled={updating}
-                aria-labelledby={fieldID(specIdx, fieldIdx)}>
-                {#each fieldOptions(field) as option (String(option.value))}
-                  <option value={option.value}>{option.name}</option>
-                {/each}
-              </Input>
-            {:else if field.type == 'checkbox' || typeof field.value == 'boolean'}
-              <Input
-                type="select"
-                bind:value={field.value}
-                disabled={updating}
-                aria-labelledby={fieldID(specIdx, fieldIdx)}>
-                <option value={true}>{$_('configvalues.Enabled')}</option>
-                <option value={false}>{$_('configvalues.Disabled')}</option>
-              </Input>
-            {:else if field.type == 'number' || field.name == 'min' || field.name == 'max'}
-              <Input
-                type="number"
-                bind:value={field.value}
-                disabled={updating}
-                aria-labelledby={fieldID(specIdx, fieldIdx)} />
-            {:else}
-              <Input
-                type="text"
-                bind:value={field.value}
-                disabled={updating}
-                aria-labelledby={fieldID(specIdx, fieldIdx)} />
-            {/if}
+            <Input
+              bind:value={spec.name}
+              disabled={updating}
+              aria-labelledby={conditionFieldID('name', specIdx)} />
+            <Button
+              color="danger"
+              disabled={updating}
+              onclick={() => removeCondition(specIdx)}>
+              {$_('words.Delete')}
+            </Button>
           </InputGroup>
-        {/each}
-      </div>
-    {/each}
-
-    <InputGroup class="mt-2">
-      <InputGroupText id="cf-add-condition">
-        {$_('instances.AddCondition')}
-      </InputGroupText>
-      {#key addConditionKey}
-        <Input
-          type="select"
-          bind:value={addConditionValue}
-          disabled={updating || !schema.length}
-          aria-labelledby="cf-add-condition"
-          onchange={() => {
-            if (!addConditionValue) return
-            const [implementation, preset] = addConditionValue.split('::')
-            addCondition(implementation, preset)
-            addConditionValue = ''
-            addConditionKey += 1
-          }}>
-          <option value="">{$_('instances.ChooseCondition')}</option>
-          {#each schema as item (item.implementation)}
-            <option value={item.implementation}>
-              {item.implementationName || item.implementation}
-            </option>
-            {#each item.presets ?? [] as preset (item.implementation + preset.name)}
-              <option value={item.implementation + '::' + preset.name}>
-                {item.implementationName}: {preset.name}
-              </option>
-            {/each}
+          <div class="text-muted mb-2">
+            {spec.implementationName || spec.implementation}
+            {#if spec.infoLink}
+              <open-browser href={spec.infoLink}>
+                {$_('instances.ConditionDocs')}
+              </open-browser>
+            {/if}
+          </div>
+          <InputGroup class="mb-2">
+            <InputGroupText id={conditionFieldID('negate', specIdx)}>
+              {$_('instances.Negate')}
+            </InputGroupText>
+            <Tooltip target={conditionFieldID('negate', specIdx)}>
+              {$_('instances.NegateHelp')}
+            </Tooltip>
+            <Input
+              type="select"
+              bind:value={spec.negate}
+              disabled={updating}
+              aria-labelledby={conditionFieldID('negate', specIdx)}>
+              <option value={true}>{$_('configvalues.Enabled')}</option>
+              <option value={false}>{$_('configvalues.Disabled')}</option>
+            </Input>
+          </InputGroup>
+          <InputGroup class="mb-2">
+            <InputGroupText id={conditionFieldID('required', specIdx)}>
+              {$_('instances.Required')}
+            </InputGroupText>
+            <Tooltip target={conditionFieldID('required', specIdx)}>
+              {$_('instances.RequiredHelp')}
+            </Tooltip>
+            <Input
+              type="select"
+              bind:value={spec.required}
+              disabled={updating}
+              aria-labelledby={conditionFieldID('required', specIdx)}>
+              <option value={true}>{$_('configvalues.Enabled')}</option>
+              <option value={false}>{$_('configvalues.Disabled')}</option>
+            </Input>
+          </InputGroup>
+          {#each spec.fields as field, fieldIdx (field.name + fieldIdx)}
+            <InputGroup class="mb-2">
+              <InputGroupText id={fieldID(specIdx, fieldIdx)}>
+                {field.label || field.name}
+              </InputGroupText>
+              {#if field.helpText}
+                <Tooltip target={fieldID(specIdx, fieldIdx)}>
+                  {field.helpText}
+                </Tooltip>
+              {/if}
+              {#if field.type == 'select'}
+                <Input
+                  type="select"
+                  bind:value={field.value}
+                  disabled={updating}
+                  aria-labelledby={fieldID(specIdx, fieldIdx)}>
+                  {#each fieldOptions(field) as option (String(option.value))}
+                    <option value={option.value}>{option.name}</option>
+                  {/each}
+                </Input>
+              {:else if field.type == 'checkbox' || typeof field.value == 'boolean'}
+                <Input
+                  type="select"
+                  bind:value={field.value}
+                  disabled={updating}
+                  aria-labelledby={fieldID(specIdx, fieldIdx)}>
+                  <option value={true}>{$_('configvalues.Enabled')}</option>
+                  <option value={false}>{$_('configvalues.Disabled')}</option>
+                </Input>
+              {:else if field.type == 'number' || field.name == 'min' || field.name == 'max'}
+                <Input
+                  type="number"
+                  bind:value={field.value}
+                  disabled={updating}
+                  aria-labelledby={fieldID(specIdx, fieldIdx)} />
+              {:else}
+                <Input
+                  type="text"
+                  bind:value={field.value}
+                  disabled={updating}
+                  aria-labelledby={fieldID(specIdx, fieldIdx)} />
+              {/if}
+            </InputGroup>
           {/each}
-        </Input>
-      {/key}
-    </InputGroup>
+        </div>
+      {/each}
 
-    {#if editorError}
-      <Alert class="mt-2" color="danger">{editorError}</Alert>
-    {/if}
+      <InputGroup class="mt-2">
+        <InputGroupText id="cf-add-condition">
+          {$_('instances.AddCondition')}
+        </InputGroupText>
+        {#key addConditionKey}
+          <Input
+            type="select"
+            bind:value={addConditionValue}
+            disabled={updating || !schema.length}
+            aria-labelledby="cf-add-condition"
+            onchange={() => {
+              if (!addConditionValue) return
+              const [implementation, preset] = addConditionValue.split('::')
+              addCondition(implementation, preset)
+              addConditionValue = ''
+              addConditionKey += 1
+            }}>
+            <option value="">{$_('instances.ChooseCondition')}</option>
+            {#each schema as item (item.implementation)}
+              <option value={item.implementation}>
+                {item.implementationName || item.implementation}
+              </option>
+              {#each item.presets ?? [] as preset (item.implementation + preset.name)}
+                <option value={item.implementation + '::' + preset.name}>
+                  {item.implementationName}: {preset.name}
+                </option>
+              {/each}
+            {/each}
+          </Input>
+        {/key}
+      </InputGroup>
+
+      {#if editorError}
+        <Alert class="mt-2" color="danger">{editorError}</Alert>
+      {/if}
+    </div>
   </ModalBody>
   <ModalFooter>
     <Button color="secondary" onclick={() => (editorOpen = false)}>
@@ -599,5 +601,11 @@
     border-radius: 0.375rem;
     padding: 0.75rem;
     margin-bottom: 0.75rem;
+  }
+
+  .config-modal-form :global(.input-group),
+  .config-modal-form :global(.mb-2),
+  .config-modal-form :global(.mb-3) {
+    margin-bottom: 3px !important;
   }
 </style>

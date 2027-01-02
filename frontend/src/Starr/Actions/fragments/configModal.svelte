@@ -50,7 +50,9 @@
   </ModalHeader>
 
   <ModalBody>
-    {@render children?.()}
+    <div class="config-modal-form">
+      {@render children?.()}
+    </div>
   </ModalBody>
 
   <ModalFooter>
@@ -70,3 +72,11 @@
     </Button>
   </ModalFooter>
 </Modal>
+
+<style>
+  .config-modal-form :global(#input),
+  .config-modal-form :global(.input-group),
+  .config-modal-form :global(.mb-3) {
+    margin-bottom: 3px !important;
+  }
+</style>

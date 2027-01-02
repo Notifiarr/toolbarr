@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="768" viewBox="0 0 1152 768" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="48%" r="74%">
+      <stop offset="0%" stop-color="#2c2c2d"/>
+      <stop offset="22%" stop-color="#262627"/>
+      <stop offset="48%" stop-color="#1b1b1c"/>
+      <stop offset="74%" stop-color="#101010"/>
+      <stop offset="100%" stop-color="#090909"/>
+    </radialGradient>
+    <filter id="grain" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="4" seed="6" stitchTiles="stitch" result="noise"/>
+      <feColorMatrix in="noise" type="matrix" values="0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0 0 0 0 1" result="gray"/>
+      <feComposite in="SourceGraphic" in2="gray" operator="arithmetic" k1="0" k2="1" k3="0.16" k4="-0.08" result="grained"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" seed="2" stitchTiles="stitch" result="cloud"/>
+      <feColorMatrix in="cloud" type="matrix" values="0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0 0 0 0 1" result="cloudgray"/>
+      <feComposite in="grained" in2="cloudgray" operator="arithmetic" k1="0" k2="1" k3="0.10" k4="-0.05"/>
+    </filter>
+  </defs>
+  <rect width="1152" height="768" fill="url(#g)" filter="url(#grain)"/>
+</svg>

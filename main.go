@@ -62,7 +62,7 @@ func main() {
 	// Create application with options
 	err := wails.Run(&options.App{
 		Title:              mnd.Title,
-		Width:              1024,
+		Width:              1200,
 		Height:             720,
 		MinWidth:           480,
 		MinHeight:          600,

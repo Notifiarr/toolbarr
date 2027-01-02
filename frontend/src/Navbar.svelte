@@ -27,8 +27,7 @@
   import { app, conf, lock, lockReady, refreshLock, AllStarrs } from '/src/libs/config'
   import Unlock from '/src/Unlock.svelte'
   import ConfigInput from '/src/libs/Input.svelte'
-  import bgVint from '/src/assets/images/vintage-background.png'
-  import bgDark from '/src/assets/images/dark-background.png'
+  import bgDark from '/src/assets/images/dark-background.svg'
   import { _, isReady } from '/src/libs/Translate.svelte'
   import { toast } from '/src/libs/funcs'
   import darkCSS from '/src/assets/bootstrap.darkly.css?url'
@@ -66,8 +65,7 @@
 </script>
 
 <svelte:head>
-  <!-- Preload these to prevent a white page for a moment when switching dark on/off. -->
-  <link rel="preload" as="image" href={bgVint} />
+  <!-- Preload the dark background so switching modes does not flash. -->
   <link rel="preload" as="image" href={bgDark} />
   <link rel="stylesheet" href={$conf.Dark ? darkCSS : liteCSS} />
   <link rel="stylesheet" href={icons} />

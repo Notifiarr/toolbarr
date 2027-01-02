@@ -63,6 +63,7 @@
         "Links": "Links",
         "Date": "Date",
         "About": "About",
+        "HelpFor": "Help for {name}",
         "Current": "Current",
         "None": "None",
         "Yes": "Yes",
@@ -88,6 +89,7 @@
         "DBPath": "DB Path",
         "Test": "Test",
         "Save": "Save",
+        "Export": "Export",
         "Delete": "Delete",
         "Reset": "Reset",
         "Unsaved": "Unsaved",
@@ -178,9 +180,9 @@
         "Visitthesausagefactory": "Visit the sausage factory.",
         "Foryournotificationsneeds": "For your notifications needs.",
         "Codecookincollaborators": "Code cookin' collaborators.",
-        "toolbarDescription": "Toolbarr fixes problems with Starr apps. It comes with a five starr rating from <a href=\"{url}\">Toys Arr Us</a>.",
+        "toolbarDescription": "Toolbarr fixes problems with Starr apps.",
+        "NeedHelp": "Please <a href=\"{githubURL}\">open an issue on GitHub</a> or <a href=\"{discordURL}\">come talk to us on Discord</a> if you have questions or need help.",
         "CreatedbyGoLift": "Created by <a href=\"{goLiftURL}\">Go Lift</a> for <a href=\"{notifiarrURL}\">Notifiarr</a>.",
-        "Backgroundbyrawpixel": "Backgrounds by <a href=\"{rawPixelURL}\">rawpixel</a> on <a href=\"{freepikURL}\">Freepik</a>.",
         "WritteninSvelte": "Written in <a href=\"{svelteURL}\">Svelte</a> using <a href=\"{wailsURL}\">Wails</a>."
     },
     "instances": {

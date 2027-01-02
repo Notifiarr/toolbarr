@@ -4,6 +4,7 @@ import {
   coerceConfig,
   fieldHelpText,
   fieldLabel,
+  normalizeChmod,
   optionsFor,
   optionsWithCurrent,
   orderedKeys,
@@ -50,6 +51,28 @@ describe('configFields', () => {
     expect(optionsFor('Radarr', 'colonReplacementFormat')?.map(o => o.value)).toContain(
       'smart',
     )
+  })
+
+  it('returns directory chmod options with rwx labels', () => {
+    expect(optionsFor('Radarr', 'chmodFolder')).toEqual([
+      { value: '0700', label: '0700 (rwx------)' },
+      { value: '0750', label: '0750 (rwxr-x---)' },
+      { value: '0755', label: '0755 (rwxr-xr-x)' },
+      { value: '0770', label: '0770 (rwxrwx---)' },
+      { value: '0775', label: '0775 (rwxrwxr-x)' },
+      { value: '0777', label: '0777 (rwxrwxrwx)' },
+    ])
+  })
+
+  it('pads a three-digit chmod value to four digits', () => {
+    expect(normalizeChmod('755')).toBe('0755')
+    expect(normalizeChmod('0755')).toBe('0755')
+    expect(
+      optionsWithCurrent(optionsFor('Radarr', 'chmodFolder'), '755')?.map(o => o.value),
+    ).toEqual(['0700', '0750', '0755', '0770', '0775', '0777'])
+    expect(coerceConfig({ chmodFolder: '755' }, { chmodFolder: '755' })).toEqual({
+      chmodFolder: '0755',
+    })
   })
 
   it('keeps an unknown current value in the select', () => {

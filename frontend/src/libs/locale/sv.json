@@ -95,7 +95,6 @@
         "Checkforupdate": "Sök efter uppdatering",
         "Clickabuttontouseit": "Klicka på en knapp för att använda den.",
         "AppInfo": "App info",
-        "Backgroundbyrawpixel": "Bakgrunder av <a href=\"{rawPixelURL}\">rawpixel</a> på <a href=\"{freepikURL}\">Freepik</a>.",
         "Codecookincollaborators": "Koda samarbetspartners.",
         "CreatedbyGoLift": "Skapad av <a href=\"{goLiftURL}\">Go Lift</a> för <a href=\"{notifiarrURL}\">Notifiarr</a>.",
         "Diskimagedownloaded": "Diskavbildning har laddats ner!",
@@ -111,7 +110,7 @@
         "Up-to-date": "Aktuell!",
         "UpdateAvailable": "Uppdatering tillgänglig!",
         "Useyourpackagemanager": "Använd din pakethanterare för att installera uppdateringen.",
-        "toolbarDescription": "Toolbarr fixar problem med Starr-appar. Den kommer med fem stjärnor från <a href=\"{url}\">Toys Arr Us</a>.",
+        "toolbarDescription": "Toolbarr fixar problem med Starr-appar.",
         "WritteninSvelte": "Skrivet på <a href=\"{svelteURL}\">Svelte</a> med <a href=\"{wailsURL}\">Wails</a>.",
         "Thatwascool": "Det var coolt.",
         "Visitthesausagefactory": "Besök korvfabriken."

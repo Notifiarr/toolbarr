@@ -37,6 +37,33 @@ const namingSeparatorOptions: ConfigOption[] = [
   { value: '-', label: 'Dash (-)' },
 ]
 
+function rwx(bits: number): string {
+  return (bits & 4 ? 'r' : '-') + (bits & 2 ? 'w' : '-') + (bits & 1 ? 'x' : '-')
+}
+
+function chmodOption(octal: string): ConfigOption {
+  const n = Number.parseInt(octal, 8)
+  return {
+    value: octal,
+    label: `${octal} (${rwx((n >> 6) & 7)}${rwx((n >> 3) & 7)}${rwx(n & 7)})`,
+  }
+}
+
+const chmodFolderOptions: ConfigOption[] = [
+  '0700',
+  '0750',
+  '0755',
+  '0770',
+  '0775',
+  '0777',
+].map(chmodOption)
+
+export function normalizeChmod(value: unknown): string {
+  const raw = String(value ?? '').trim()
+  if (!/^[0-7]{3,4}$/.test(raw)) return raw
+  return raw.padStart(4, '0')
+}
+
 const radarrColonOptions: ConfigOption[] = [
   { value: 'delete', label: 'Delete' },
   { value: 'dash', label: 'Replace with Dash' },
@@ -412,7 +439,7 @@ const fieldHelp: Record<string, string> = {
     'When enabled, the app reads resolution, runtime, and codec details from files. This can cause high disk or network activity during scans.',
   setPermissionsLinux:
     'When enabled, chmod runs when files are imported or renamed. This does not work on Windows.',
-  chmodFolder: 'Octal permission applied to folders, for example 755.',
+  chmodFolder: 'Unix permission applied to folders, for example 0755.',
   chownGroup:
     'Group name or gid used when setting folder ownership. Leave empty to skip.',
   useScriptImport:
@@ -460,6 +487,8 @@ export function optionsFor(app: string, key: string): ConfigOption[] | undefined
       return namingSeparatorOptions
     case 'fileDate':
       return fileDateOptions[app]
+    case 'chmodFolder':
+      return chmodFolderOptions
     case 'colonReplacementFormat':
       if (app == 'Radarr') return radarrColonOptions
       if (app == 'Sonarr' || app == 'Whisparr') return sonarrColonOptions
@@ -476,8 +505,10 @@ export function optionsWithCurrent(
   value: unknown,
 ): ConfigOption[] | undefined {
   if (!options) return undefined
-  if (options.some(option => option.value == value)) return options
-  return [...options, { value: value as string | number, label: String(value) }]
+  const current =
+    options === chmodFolderOptions ? normalizeChmod(value) : (value as string | number)
+  if (options.some(option => option.value == current)) return options
+  return [...options, { value: current, label: String(value) }]
 }
 
 export function coerceConfig(
@@ -488,6 +519,9 @@ export function coerceConfig(
   for (const [key, value] of Object.entries(original)) {
     if (typeof value == 'number') out[key] = Number(out[key])
     if (typeof value == 'boolean') out[key] = asBoolean(out[key])
+  }
+  if (out.chmodFolder != undefined && out.chmodFolder != '') {
+    out.chmodFolder = normalizeChmod(out.chmodFolder)
   }
   return out
 }

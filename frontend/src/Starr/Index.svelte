@@ -24,7 +24,7 @@
 </script>
 
 <BackgroundLogo {hidden} url="starr">
-  <div class="container">
+  <div class="container-fluid">
     <Nav tabs>
       <NavItem>
         <NavLink href="#" active={tab == 'Config'} onclick={e => selectTab(e, 'Config')}>
@@ -67,12 +67,12 @@
 </BackgroundLogo>
 
 <style>
-  .container :global(.superbadge) {
+  .container-fluid :global(.superbadge) {
     vertical-align: top;
     font-size: 9px;
   }
 
-  .container :global(.setting-name) {
+  .container-fluid :global(.setting-name) {
     min-width: max-content;
     width: 25%;
     max-width: 160px;

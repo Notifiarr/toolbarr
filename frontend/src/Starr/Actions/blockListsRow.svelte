@@ -206,9 +206,9 @@
 
   .popover-content :global(.popover) {
     background-color: #cdf6dd;
-    max-width: calc(100vw - 15px);
+    max-width: 80vw;
     width: max-content;
-    min-width: 465px;
+    min-width: min(465px, 80vw);
     margin: 5px !important;
   }
 

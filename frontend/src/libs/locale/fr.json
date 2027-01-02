@@ -113,7 +113,6 @@
     },
     "aboutPage": {
         "justWaitin": "J'attends juste que quelque chose se passe.",
-        "Backgroundbyrawpixel": "Arrière-plans par <a href=\"{rawPixelURL}\">rawpixel</a> sur <a href=\"{freepikURL}\">Freepik</a>.",
         "Checkingforupdate": "Vérification de la mise à jour...",
         "Thatwascool": "C'était cool.",
         "Useyourpackagemanager": "Utilisez votre gestionnaire de packages pour installer la mise à jour.",
@@ -131,7 +130,7 @@
         "RunningSince": "En cours d'exécution depuis",
         "Visitthesausagefactory": "Visite de la fabrique de saucisses.",
         "Foryournotificationsneeds": "Pour vos besoins de notifications.",
-        "toolbarDescription": "La barre d'outils corrige les problèmes avec les applications Starr. Il est livré avec une note cinq étoiles de <a href=\"{url}\">Toys Arr Us</a>.",
+        "toolbarDescription": "La barre d'outils corrige les problèmes avec les applications Starr.",
         "CreatedbyGoLift": "Créé par <a href=\"{goLiftURL}\">Go Lift</a> pour <a href=\"{notifiarrURL}\">Notifiarr</a>.",
         "WritteninSvelte": "Écrit en <a href=\"{svelteURL}\">Svelte</a> en utilisant <a href=\"{wailsURL}\">Wails</a>.",
         "Codecookincollaborators": "Collaborateurs de code.",

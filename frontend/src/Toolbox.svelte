@@ -7,7 +7,7 @@
 </script>
 
 <BGLogo {hidden} url="notifiarr">
-  <Container>
+  <Container fluid>
     <Row>
       <h1>{$_('OtherTools')}</h1>
       <Card body color="danger">{$_('incompletePage')}</Card>

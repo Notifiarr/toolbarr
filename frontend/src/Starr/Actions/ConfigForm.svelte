@@ -3,15 +3,18 @@
   import {
     Alert,
     Button,
+    Card,
     Collapse,
     FormGroup,
     Input,
     InputGroup,
     InputGroupText,
-    Tooltip,
   } from '@sveltestrap/sveltestrap'
   import { toast } from '/src/libs/funcs'
   import { _ } from '/src/libs/Translate.svelte'
+  import Fa from 'svelte-fa'
+  import { faCircleInfo } from '@fortawesome/free-solid-svg-icons'
+  import { slide } from 'svelte/transition'
   import {
     cloneConfig,
     coerceConfig,
@@ -45,6 +48,7 @@
   let saved = $state(JSON.stringify(initial))
   let goodMsg = $state('')
   let badMsg = $state('')
+  let help = $state('')
   let dirty = $derived(JSON.stringify(coerceConfig(form, cloneConfig(info))) !== saved)
   let alive = true
   onDestroy(() => {
@@ -79,6 +83,10 @@
 
   function fieldOptions(key: string) {
     return optionsWithCurrent(optionsFor(instance?.App, key), form[key])
+  }
+
+  function toggleHelp(key: string) {
+    help = help == key ? '' : key
   }
 
   $effect(() => {
@@ -179,12 +187,20 @@
   {#each fields as key (key)}
     <FormGroup>
       <InputGroup>
+        {#if fieldHelpText(key)}
+          <Button
+            color="secondary"
+            outline
+            type="button"
+            aria-expanded={help == key}
+            aria-label={$_('words.HelpFor', { values: { name: fieldLabel(key) } })}
+            onclick={() => toggleHelp(key)}>
+            <Fa icon={faCircleInfo} />
+          </Button>
+        {/if}
         <InputGroupText class="setting-name" id={'cfg-' + key}>
           {fieldLabel(key)}
         </InputGroupText>
-        {#if fieldHelpText(key)}
-          <Tooltip target={'cfg-' + key}>{fieldHelpText(key)}</Tooltip>
-        {/if}
         {#if typeof cloneConfig(info)[key] == 'boolean'}
           <Input
             type="select"
@@ -218,8 +234,12 @@
             aria-labelledby={'cfg-' + key} />
         {/if}
       </InputGroup>
-      {#if fieldHelpText(key)}
-        <div class="setting-help">{fieldHelpText(key)}</div>
+      {#if help == key}
+        <div transition:slide>
+          <Card body class="mt-1 mb-0" color="warning" outline>
+            {fieldHelpText(key)}
+          </Card>
+        </div>
       {/if}
     </FormGroup>
   {/each}
@@ -250,12 +270,9 @@
     width: 22rem !important;
     max-width: 22rem !important;
     white-space: normal;
-    cursor: help;
   }
 
-  .setting-help {
-    margin: 0.2rem 0 0.15rem 0.15rem;
-    color: var(--bs-secondary-color, #6c757d);
-    font-size: 0.875rem;
+  #config-form :global(.mb-3) {
+    margin-bottom: 3px !important;
   }
 </style>
