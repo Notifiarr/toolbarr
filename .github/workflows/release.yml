@@ -35,7 +35,7 @@ jobs:
     strategy:
       matrix:
         platform: [macos-latest, ubuntu-latest]
-    runs-on: ${{ matrix.platform }}
+    runs-on: ${{ matrix.platform == 'macos-latest' && fromJSON('{"group":"macos-self-hosted"}') || matrix.platform }}
     permissions:
       contents: read
       id-token: write
