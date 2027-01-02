@@ -8,7 +8,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu, macos, windows]
-    runs-on: ${{ matrix.os }}-latest
+    runs-on: ${{ matrix.os == 'macos' && fromJSON('{"group":"macos-self-hosted"}') || format('{0}-latest', matrix.os) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -35,7 +35,8 @@ jobs:
       matrix:
         os: [darwin]
     name: golangci-lint
-    runs-on: macos-latest
+    runs-on:
+      group: macos-self-hosted
     env:
       GOOS: ${{ matrix.os }}
     steps:
